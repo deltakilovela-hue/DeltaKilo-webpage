@@ -166,6 +166,9 @@
   .calc-out .fine{font-size:12px;color:#A9B89A;margin-top:12px}
 
   /* videos/galería */
+  .promo{margin-top:40px;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 24px 60px rgba(23,38,10,.18);aspect-ratio:16/9}
+  .promo video{width:100%;height:100%;object-fit:cover}
+  .promo-cap{margin-top:12px;font-size:13px;color:var(--muted);text-align:center}
   .gal{display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:280px 280px;gap:14px;margin-top:44px}
   .gal img{width:100%;height:100%;object-fit:cover;border-radius:16px}
   .gal .v{grid-row:span 2;position:relative;border-radius:16px;overflow:hidden;background:#000}
@@ -395,6 +398,8 @@
     <span class="eyebrow rv">Así se ve hoy</span>
     <h2 class="h sec-t rv">Conoce el terreno</h2>
     <p class="sec-s rv">Fotos y videos tomados en el fraccionamiento. Si quieres verlo en persona, agenda tu visita.</p>
+    <div class="promo rv"><video src="media/promo-16x9.mp4" poster="media/promo-16x9.jpg" controls playsinline preload="none" aria-label="Video del fraccionamiento: trazo de las 5 manzanas sobre la vista aérea, medidas y precios"></video></div>
+    <p class="promo-cap">Dale play con sonido · Trazo y medidas aproximadas, sujetos al plano oficial E-5.</p>
     <div class="gal rv">
       <div class="v"><video src="media/terreno-1.mp4" poster="media/terreno-1.jpg" muted loop playsinline preload="none" controls aria-label="Video desde el terreno: trazo y nivelación"></video><span class="cap">Video desde el terreno</span></div>
       <img class="wide" src="assets/aerea-2.jpg" alt="Vista aérea del terreno junto a La Presa" loading="lazy">
