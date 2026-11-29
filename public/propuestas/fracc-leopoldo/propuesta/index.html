@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Propuesta — Fracc. Leopoldo López Esquivel × Delta Kilo</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Delta Kilo Soluciones" />
+  <meta property="og:title" content="Propuesta comercial — Fraccionamiento Leopoldo López Esquivel × Delta Kilo" />
+  <meta property="og:image" content="https://propuestas.deltakilo.com.mx/fracc-leopoldo/propuesta/assets/aerea-1.jpg" />
+  <meta property="og:url" content="https://propuestas.deltakilo.com.mx/fracc-leopoldo/propuesta/" />
+  <meta property="og:description" content="Ecosistema de atracción y calificación de compradores para los 162 lotes del Fraccionamiento Leopoldo López Esquivel, en La Presa, Santiago Ixcuintla." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --teal:   #00C8C8;
+      --tdim:   rgba(0,200,200,0.12);
+      --tglow:  rgba(0,200,200,0.25);
+      --leaf:   #9CCB6B;
+      --ldim:   rgba(156,203,107,0.1);
+      --lborder:rgba(156,203,107,0.25);
+      --hot:    #FF8A4C;
+      --bg:     #05080A;
+      --card:   #0B1013;
+      --border: rgba(255,255,255,0.07);
+      --text:   #FFFFFF;
+      --muted:  #8A9AA6;
+      --serif:  'Cormorant Garamond', Georgia, serif;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Geist', system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    img { max-width: 100%; display: block; }
+    .c { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+    a { color: inherit; text-decoration: none; }
+    .tc { color: var(--teal); }
+    .lc { color: var(--leaf); }
+
+    /* ── NAVBAR ─────────────────────────────── */
+    nav {
+      position: sticky; top: 0; z-index: 99;
+      background: rgba(5,8,10,0.9); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 62px; max-width: 1040px; margin: 0 auto; padding: 0 28px;
+    }
+    .nav-logos { display: flex; align-items: center; gap: 16px; }
+    .nav-dk { height: 28px; width: auto; }
+    .nav-sep { width: 1px; height: 26px; background: rgba(255,255,255,0.12); }
+    .nav-lle { height: 40px; width: auto; background: #fff; border-radius: 8px; padding: 3px 6px; }
+    .nav-badge {
+      font-size: 11px; font-weight: 600; color: var(--leaf);
+      background: var(--ldim); border: 1px solid var(--lborder);
+      border-radius: 100px; padding: 4px 14px; letter-spacing: .04em;
+    }
+    @media(max-width:600px){ .nav-badge { display: none; } }
+
+    /* ── STRIP ──────────────────────────────── */
+    .strip { background: #070B0C; border-bottom: 1px solid rgba(156,203,107,0.12); padding: 16px 0; }
+    .strip-inner { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+    .strip-tag { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--leaf); }
+    .strip-tag b {
+      font-style: normal; font-weight: 600; font-family: 'Geist', sans-serif;
+      font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--muted); display: block; margin-bottom: 1px;
+    }
+    .strip-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.08); }
+    .strip-stats { display: flex; gap: 28px; flex-wrap: wrap; }
+    .sstat { display: flex; flex-direction: column; }
+    .sstat-n { font-size: 16px; font-weight: 800; }
+    .sstat-n span { color: var(--leaf); }
+    .sstat-l { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    /* ── HERO ───────────────────────────────── */
+    .hero { position: relative; overflow: hidden; min-height: 620px; display: flex; align-items: flex-end; padding: 120px 0 72px; }
+    .hero-bg { position: absolute; inset: 0; background: url('assets/aerea-1.jpg') center 60% / cover no-repeat; }
+    .hero-bg::after {
+      content: ''; position: absolute; inset: 0;
+      background:
+        linear-gradient(180deg, rgba(5,8,10,0.30) 0%, rgba(5,8,10,0.55) 45%, rgba(5,8,10,0.97) 100%),
+        linear-gradient(90deg, rgba(5,8,10,0.78) 0%, transparent 72%);
+    }
+    .hero .c { position: relative; width: 100%; }
+    .hero-pill {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+      color: var(--teal); background: rgba(0,200,200,0.14); border: 1px solid rgba(0,200,200,0.25);
+      border-radius: 100px; padding: 5px 16px; margin-bottom: 26px; backdrop-filter: blur(6px);
+    }
+    .hero h1 { font-size: clamp(34px, 5.8vw, 64px); font-weight: 900; line-height: 1.08; letter-spacing: -.025em; max-width: 760px; }
+    .hero-italic { display: block; font-family: var(--serif); font-style: italic; font-size: clamp(22px, 3.2vw, 36px); color: var(--leaf); margin: 12px 0 22px; max-width: 760px; }
+    .hero p { font-size: 17px; color: #C5CFD8; max-width: 580px; line-height: 1.7; margin-bottom: 36px; }
+    .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-p {
+      font-size: 15px; font-weight: 700; color: #05080A; background: var(--teal);
+      border-radius: 10px; padding: 13px 30px; display: inline-block; transition: transform .2s, box-shadow .2s;
+    }
+    .btn-p:hover { transform: translateY(-2px); box-shadow: 0 8px 28px var(--tglow); }
+    .btn-s {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(5,8,10,0.4);
+      border-radius: 10px; padding: 12px 28px; display: inline-block;
+    }
+
+    /* ── SECTION BASE ───────────────────────── */
+    section { padding: 88px 0; border-top: 1px solid var(--border); }
+    .s-label { font-size: 11px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--teal); display: block; margin-bottom: 12px; }
+    .s-title { font-size: clamp(26px, 3.8vw, 40px); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+    .s-title em { font-family: var(--serif); font-weight: 500; color: var(--leaf); }
+    .s-sub { font-size: 16px; color: var(--muted); line-height: 1.7; margin-top: 12px; max-width: 660px; }
+
+    /* ── PRODUCTO ───────────────────────────── */
+    .prod-wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; margin-top: 44px; }
+    @media(max-width:820px){ .prod-wrap { grid-template-columns: 1fr; } }
+    .prod-list { display: flex; flex-direction: column; gap: 18px; }
+    .prod-item { display: flex; gap: 14px; }
+    .prod-ico {
+      flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px;
+      background: var(--ldim); border: 1px solid var(--lborder);
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    .prod-item h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .prod-item p { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+    .prod-mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 200px 200px; gap: 10px; }
+    .prod-mosaic img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+    .prod-mosaic img:first-child { grid-row: span 2; background: #fff; object-fit: contain; padding: 8px; }
+
+    .typ-table { margin-top: 40px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .typ-row { display: grid; grid-template-columns: 1fr .7fr 1fr 1fr 1fr 1.1fr; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 13.5px; align-items: center; }
+    .typ-row:last-child { border-bottom: none; }
+    .typ-row.head { background: var(--card); font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+    .typ-row b { font-weight: 700; }
+    .typ-row .lc { font-weight: 700; }
+    .typ-note { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+    @media(max-width:700px){
+      .typ-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+      .typ-row.head { display: none; }
+      .typ-row > span[data-k]::before { content: attr(data-k) ' '; color: var(--muted); font-size: 11.5px; }
+    }
+
+    /* ── COMPRADORES ────────────────────────── */
+    .who-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+    @media(max-width:860px){ .who-grid { grid-template-columns: 1fr; } }
+    .who { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; border-top: 2px solid rgba(156,203,107,0.5); }
+    .who .ico { font-size: 24px; margin-bottom: 10px; }
+    .who h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .who p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .who dl { margin-top: 14px; display: grid; gap: 8px; }
+    .who dt { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--leaf); }
+    .who dd { font-size: 13px; color: #C9D3DB; line-height: 1.5; }
+
+    /* ── SISTEMA ────────────────────────────── */
+    .sol-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center; margin-top: 44px; }
+    @media(max-width:820px){ .sol-wrap { grid-template-columns: 1fr; } }
+    .sol-copy h3 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 800; line-height: 1.2; }
+    .sol-copy p { font-size: 15px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+    .sol-diagram { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; }
+    .fl-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+    .fl-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .chip { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 100px; }
+    .chip-s { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #AAB6C2; }
+    .chip-p { background: var(--tdim); border: 1px solid rgba(0,200,200,0.22); color: var(--teal); }
+    .chip-l { background: var(--ldim); border: 1px solid var(--lborder); color: var(--leaf); }
+    .chip-h { background: rgba(255,138,76,0.1); border: 1px solid rgba(255,138,76,0.3); color: var(--hot); }
+    .arr { text-align: center; color: var(--teal); font-size: 16px; margin: 8px 0; }
+
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: 52px; }
+    .f-card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 24px; position: relative; overflow: hidden; transition: border-color .22s, transform .22s; }
+    .f-card:hover { border-color: rgba(0,200,200,0.28); transform: translateY(-2px); }
+    .f-num { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--teal); margin-bottom: 8px; }
+    .f-ico { width: 42px; height: 42px; font-size: 19px; background: var(--tdim); border: 1px solid rgba(0,200,200,0.14); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .f-card h3 { font-size: 15px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+    .f-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .f-tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--leaf); background: var(--ldim); border-radius: 100px; padding: 3px 9px; margin-top: 12px; }
+
+    /* ── FILTRO ─────────────────────────────── */
+    .flt-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 44px; align-items: start; }
+    @media(max-width:900px){ .flt-wrap { grid-template-columns: 1fr; } }
+    .steps { list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 10px; }
+    .steps li { counter-increment: s; display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 16px; }
+    .steps li::before {
+      content: counter(s); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--tdim); border: 1px solid rgba(0,200,200,0.25); color: var(--teal);
+      font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+    .steps h4 { font-size: 14px; font-weight: 700; line-height: 1.35; }
+    .steps p { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+    .steps li.key { border-color: rgba(255,138,76,0.35); }
+    .steps li.key::before { background: rgba(255,138,76,0.12); border-color: rgba(255,138,76,0.4); color: var(--hot); }
+
+    .phone { background: #0E1417; border: 1px solid rgba(255,255,255,0.1); border-radius: 26px; padding: 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); max-width: 430px; margin: 0 auto; }
+    .ph-top { display: flex; align-items: center; gap: 10px; padding: 6px 8px 12px; border-bottom: 1px solid var(--border); }
+    .ph-av { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .ph-av img { width: 30px; }
+    .ph-top b { font-size: 13.5px; display: block; }
+    .ph-top span { font-size: 11px; color: var(--leaf); }
+    .chat { display: flex; flex-direction: column; gap: 8px; padding: 14px 4px 4px; }
+    .msg { max-width: 84%; font-size: 13px; line-height: 1.5; padding: 9px 12px; border-radius: 14px; }
+    .msg.in { align-self: flex-start; background: #1A2226; border-bottom-left-radius: 4px; }
+    .msg.out { align-self: flex-end; background: #0F4D44; border-bottom-right-radius: 4px; }
+    .msg small { display: block; font-size: 10px; color: rgba(255,255,255,0.45); text-align: right; margin-top: 3px; }
+    .crm { margin-top: 12px; background: var(--card); border: 1px dashed rgba(0,200,200,0.35); border-radius: 14px; padding: 14px 16px; font-size: 12.5px; }
+    .crm .k { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--teal); margin-bottom: 8px; }
+    .crm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; color: var(--muted); }
+    .crm-grid b { color: var(--text); font-weight: 600; }
+    .crm-state { margin-top: 10px; font-weight: 700; color: var(--hot); }
+    .demo-note { font-size: 11.5px; color: var(--muted); text-align: center; margin-top: 10px; }
+
+    .score { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 40px; }
+    @media(max-width:860px){ .score { grid-template-columns: repeat(2, 1fr); } }
+    @media(max-width:480px){ .score { grid-template-columns: 1fr; } }
+    .sc { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 18px; }
+    .sc h4 { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+    .sc p { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .sc .go { display: block; margin-top: 10px; font-size: 12px; font-weight: 700; }
+    .sc.hot { border-color: rgba(255,138,76,0.4); background: linear-gradient(165deg, rgba(255,138,76,0.08), var(--card) 60%); }
+    .sc.hot .go { color: var(--hot); }
+    .sc .go.t { color: var(--teal); }
+    .sc .go.m { color: var(--muted); }
+
+    /* ── META / EMBUDO ──────────────────────── */
+    .goal-wrap { display: grid; grid-template-columns: 1fr 1.2fr; gap: 44px; margin-top: 44px; align-items: start; }
+    @media(max-width:820px){ .goal-wrap { grid-template-columns: 1fr; } }
+    .goal-card { background: linear-gradient(160deg, var(--card), #0A0F0B); border: 1px solid var(--lborder); border-radius: 18px; padding: 32px; }
+    .goal-card .k { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .goal-card .big { font-size: 56px; font-weight: 900; line-height: 1; margin: 10px 0 6px; }
+    .goal-card .big span { font-size: 18px; color: var(--muted); font-weight: 600; }
+    .goal-card p { font-size: 13.5px; color: var(--muted); line-height: 1.65; margin-top: 10px; }
+    .funnel { display: flex; flex-direction: column; gap: 8px; }
+    .fn-step { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; margin: 0 auto; width: 100%; }
+    .fn-step:nth-child(2){ width: 93%; } .fn-step:nth-child(3){ width: 86%; }
+    .fn-step:nth-child(4){ width: 79%; } .fn-step:nth-child(5){ width: 72%; border-color: rgba(0,200,200,0.35); background: var(--tdim); }
+    .fn-step h4 { font-size: 14px; font-weight: 700; }
+    .fn-step p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .fn-n { font-size: 15px; font-weight: 800; white-space: nowrap; }
+    .fn-note { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.6; text-align: center; }
+    @media(max-width:520px){ .fn-step { width: 100% !important; } }
+
+    /* ── ROADMAP ────────────────────────────── */
+    .road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 44px; }
+    @media(max-width:860px){ .road { grid-template-columns: repeat(2, 1fr); } }
+    @media(max-width:520px){ .road { grid-template-columns: 1fr; } }
+    .r-card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 22px; }
+    .r-when { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--leaf); }
+    .r-card h3 { font-size: 17px; font-weight: 800; margin: 6px 0 12px; }
+    .r-card ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .r-card li { font-size: 12.5px; color: var(--muted); line-height: 1.5; padding-left: 14px; position: relative; }
+    .r-card li::before { content: ''; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--teal); }
+
+    /* ── INCLUYE ────────────────────────────── */
+    .inc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 44px; }
+    @media(max-width:820px){ .inc-cols { grid-template-columns: 1fr; } }
+    .inc-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; }
+    .inc-box .k { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--teal); }
+    .inc-box h3 { font-size: 19px; font-weight: 800; margin: 6px 0 16px; }
+    .inc-box ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .inc-box li { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.5; color: #C9D3DB; }
+    .inc-box li::before { content: '✓'; color: var(--leaf); font-weight: 800; flex-shrink: 0; }
+    .inc-box li b { color: var(--text); }
+    .inc-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+    @media(max-width:480px){ .inc-tiles { grid-template-columns: repeat(2, 1fr); } }
+    .inc-tile { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .inc-tile .n { font-size: 26px; font-weight: 900; color: var(--teal); line-height: 1; }
+    .inc-tile p { font-size: 11.5px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+    .inc-fine { margin-top: 18px; padding: 18px 22px; border: 1px solid var(--border); border-radius: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.75; }
+    .inc-fine b { color: var(--text); }
+
+    /* ── INVERSIÓN ──────────────────────────── */
+    .inv-wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; margin-top: 44px; align-items: stretch; }
+    @media(max-width:860px){ .inv-wrap { grid-template-columns: 1fr; } }
+    .plan {
+      border: 1px solid rgba(156,203,107,0.45); border-radius: 18px; padding: 32px 28px; position: relative;
+      background: linear-gradient(165deg, #0E150C, var(--card) 55%); box-shadow: 0 20px 60px rgba(156,203,107,0.07);
+    }
+    .plan-badge { position: absolute; top: -12px; left: 28px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #05080A; background: var(--leaf); border-radius: 100px; padding: 4px 12px; }
+    .plan h3 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+    .plan .who-p { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+    .price-rows { margin-top: 22px; display: flex; flex-direction: column; }
+    .pr { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .pr:last-child { border-bottom: none; }
+    .pr .l { font-size: 14px; font-weight: 700; }
+    .pr .l small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+    .pr .v { font-size: 22px; font-weight: 900; white-space: nowrap; }
+    .pr .v span { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .pr.bonus .v { color: var(--leaf); }
+    .ex { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; }
+    .ex .k { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .ex h4 { font-size: 17px; font-weight: 800; margin: 6px 0 16px; }
+    .ex-row { display: flex; justify-content: space-between; font-size: 13.5px; padding: 8px 0; color: #C9D3DB; border-bottom: 1px dashed var(--border); }
+    .ex-row.tot { border-bottom: none; font-size: 16px; font-weight: 800; color: var(--text); padding-top: 12px; }
+    .ex p { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 14px; }
+    .ex .why { margin-top: auto; padding-top: 16px; }
+    .ex .why b { color: var(--leaf); }
+
+    /* ── RECOMENDACIONES / NECESITAMOS ─────── */
+    .need-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 36px; }
+    .need { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .need-n { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--ldim); border: 1px solid var(--lborder); color: var(--leaf); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .need p { font-size: 13.5px; line-height: 1.5; font-weight: 600; }
+    .need p span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+    .tips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 36px; }
+    @media(max-width:760px){ .tips { grid-template-columns: 1fr; } }
+    .tip { background: var(--tdim); border: 1px solid rgba(0,200,200,0.18); border-radius: 13px; padding: 20px 22px; }
+    .tip h3 { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+    .tip p { font-size: 13px; color: #B8C6CF; line-height: 1.6; }
+
+    /* ── CTA ────────────────────────────────── */
+    .cta { padding: 100px 0; text-align: center; position: relative; overflow: hidden; }
+    .cta::before {
+      content: ''; position: absolute; bottom: -80px; left: 50%; transform: translateX(-50%);
+      width: 640px; height: 440px; max-width: 100%;
+      background: radial-gradient(ellipse, rgba(0,200,200,0.1) 0%, rgba(156,203,107,0.06) 40%, transparent 70%);
+      pointer-events: none;
+    }
+    .cta h2 { font-size: clamp(28px, 5vw, 50px); font-weight: 900; letter-spacing: -.025em; line-height: 1.1; }
+    .cta-serif { display: block; font-family: var(--serif); font-style: italic; font-size: clamp(20px, 3.4vw, 34px); color: var(--leaf); margin: 10px 0 20px; }
+    .cta p { font-size: 16px; color: var(--muted); max-width: 520px; margin: 0 auto 34px; line-height: 1.7; }
+    .cta .hero-btns { justify-content: center; }
+    .cta-note { font-size: 12px; color: var(--muted); margin-top: 22px; }
+
+    footer { border-top: 1px solid var(--border); padding: 28px 0; text-align: center; }
+    footer p { font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+    .to-top {
+      position: fixed; right: 18px; bottom: 18px; z-index: 90;
+      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
+      background: var(--teal); color: #05080A; border-radius: 100px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.45);
+      opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s, transform .2s, visibility .2s;
+    }
+    .to-top.show { opacity: 1; visibility: visible; transform: none; }
+
+    @media(max-width:600px){
+      .c, .nav-inner, .strip-inner { padding-left: 16px; padding-right: 16px; }
+      .hero { min-height: 560px; padding: 90px 0 52px; }
+      section { padding: 60px 0; }
+      .hero-btns { flex-direction: column; align-items: stretch; text-align: center; }
+      .strip-divider { display: none; }
+      .strip-inner { gap: 14px; }
+      .strip-stats { gap: 18px; }
+      .prod-mosaic { grid-template-rows: 150px 150px; }
+      .goal-card, .plan, .ex, .inc-box { padding: 22px; }
+      .pr .v { font-size: 19px; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 0; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      nav { position: static; }
+      .to-top { display: none; }
+      section { padding: 48px 0; }
+      .f-card, .who, .r-card, .need, .tip, .sc, .steps li, .inc-box, .plan, .ex, .goal-card, .phone, .typ-table { break-inside: avoid; }
+      #filtro, #inversion, #meta, #incluye { break-before: page; }
+      .s-label, .s-title, .s-sub, .sol-copy h3 { break-after: avoid; }
+      .flt-wrap, .goal-wrap, .inv-wrap { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logos" href="#" aria-label="Ir al inicio de la propuesta">
+      <img class="nav-dk" src="assets/delta-kilo-logo.png" alt="Delta Kilo" />
+      <div class="nav-sep"></div>
+      <img class="nav-lle" src="assets/logo-lle.png" alt="Fraccionamiento Leopoldo López Esquivel" />
+    </a>
+    <span class="nav-badge">Propuesta confidencial</span>
+  </div>
+</nav>
+
+<div class="strip">
+  <div class="strip-inner">
+    <div class="strip-tag"><b>Preparado para</b>Fracc. Leopoldo López Esquivel · La Presa, Santiago Ixcuintla</div>
+    <div class="strip-divider"></div>
+    <div class="strip-stats">
+      <div class="sstat"><div class="sstat-n"><span>162</span> lotes</div><div class="sstat-l">5 manzanas · 3.55 ha</div></div>
+      <div class="sstat"><div class="sstat-n">120–200 <span>m²</span></div><div class="sstat-l">Uso habitacional</div></div>
+      <div class="sstat"><div class="sstat-n">desde <span>$4,833</span></div><div class="sstat-l">al mes, a 24 meses</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-bg" role="img" aria-label="Vista aérea del terreno del fraccionamiento, con La Presa y Santiago Ixcuintla al fondo"></div>
+  <div class="c">
+    <div class="hero-pill">Propuesta comercial · Venta de lotes</div>
+    <h1>162 lotes listos para tener dueño.</h1>
+    <span class="hero-italic">Nosotros le traemos al comprador correcto, con sus dudas resueltas y la cita en la agenda.</span>
+    <p>Un sistema que atrae interesados, platica con ellos las 24 horas, los filtra y solo agenda llamada o visita cuando ya están listos para comprar. Su equipo dedica su tiempo a cerrar.</p>
+    <div class="hero-btns">
+      <a href="#filtro" class="btn-p">Ver cómo filtramos</a>
+      <a href="#inversion" class="btn-s">Ver la inversión</a>
+      <a href="../" class="btn-s">← Volver a la página de muestra</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── PRODUCTO ─────────────────────────────── -->
+<section id="producto">
+  <div class="c">
+    <span class="s-label">Lo que entendimos</span>
+    <h2 class="s-title">Un terreno propio, <em>a mensualidades que caben en el bolsillo.</em></h2>
+    <p class="s-sub">Antes de proponer una sola campaña estudiamos el plano, los precios y la ubicación. Esto es lo que vamos a vender.</p>
+
+    <div class="prod-wrap">
+      <div class="prod-list">
+        <div class="prod-item">
+          <div class="prod-ico">📍</div>
+          <div><h3>Junto a La Presa, a minutos de Santiago</h3><p>Pegado a la zona urbana de La Presa, cruzando el puente desde el centro de Santiago Ixcuintla. No es un terreno aislado: el pueblo ya está ahí.</p></div>
+        </div>
+        <div class="prod-item">
+          <div class="prod-ico">🗺️</div>
+          <div><h3>Proyecto urbano completo</h3><p>162 lotes en 5 manzanas, con vialidades internas, área verde, área de donación y planta de tratamiento, según el Programa Parcial de Urbanización.</p></div>
+        </div>
+        <div class="prod-item">
+          <div class="prod-ico">💳</div>
+          <div><h3>Contado o financiado directo</h3><p>20 % de enganche y 24 mensualidades, sin trámite bancario. Eso abre la puerta a quien hoy renta y a quien manda dinero desde Estados Unidos.</p></div>
+        </div>
+      </div>
+      <div class="prod-mosaic">
+        <img src="assets/plano.jpg" alt="Plano de lotificación del fraccionamiento" loading="lazy" />
+        <img src="assets/aerea-2.jpg" alt="Vista aérea del terreno y La Presa" loading="lazy" />
+        <img src="assets/ubicacion.jpg" alt="Ubicación entre Santiago Ixcuintla y La Presa" loading="lazy" />
+      </div>
+    </div>
+
+    <div class="typ-table" role="table" aria-label="Lista de precios">
+      <div class="typ-row head" role="row"><span>Lote</span><span>m²</span><span>Contado</span><span>Financiado</span><span>Enganche</span><span>Mensualidad</span></div>
+      <div class="typ-row" role="row"><b>8 × 15</b><span data-k="m²">120</span><span data-k="Contado">$100,000</span><span data-k="Financiado">$145,000</span><span data-k="Enganche">$29,000</span><span class="lc" data-k="Mensual">$4,833</span></div>
+      <div class="typ-row" role="row"><b>8 × 18</b><span data-k="m²">144</span><span data-k="Contado">$120,000</span><span data-k="Financiado">$174,000</span><span data-k="Enganche">$34,800</span><span class="lc" data-k="Mensual">$5,800</span></div>
+      <div class="typ-row" role="row"><b>10 × 18</b><span data-k="m²">180</span><span data-k="Contado">$150,000</span><span data-k="Financiado">$217,500</span><span data-k="Enganche">$43,500</span><span class="lc" data-k="Mensual">$7,250</span></div>
+      <div class="typ-row" role="row"><b>10 × 20 Calzada</b><span data-k="m²">200</span><span data-k="Contado">$200,000</span><span data-k="Financiado">$290,000</span><span data-k="Enganche">$58,000</span><span class="lc" data-k="Mensual">$9,667</span></div>
+    </div>
+    <p class="typ-note">Lista de precios vigente compartida por el desarrollo. El asistente de IA y la página trabajarán siempre con la lista y el inventario que ustedes nos confirmen.</p>
+  </div>
+</section>
+
+<!-- ── COMPRADORES ──────────────────────────── -->
+<section id="compradores">
+  <div class="c">
+    <span class="s-label">A quién le vamos a hablar</span>
+    <h2 class="s-title">Tres compradores, <em>tres conversaciones distintas.</em></h2>
+    <p class="s-sub">Cada uno llega por un canal diferente y se convence con argumentos diferentes. Por eso cada uno tiene sus propios anuncios y su propia ruta en el asistente.</p>
+    <div class="who-grid">
+      <div class="who">
+        <div class="ico">👨‍👩‍👧</div>
+        <h3>Familias de la región</h3>
+        <p>Rentan o viven con la familia y quieren algo propio en Santiago, La Presa o los alrededores.</p>
+        <dl><dt>Qué les mueve</dt><dd>Dejar de pagar renta; una mensualidad parecida a lo que ya pagan.</dd><dt>Cómo cierran</dt><dd>Visita al terreno con la familia completa.</dd></dl>
+      </div>
+      <div class="who">
+        <div class="ico">🌎</div>
+        <h3>Paisanos en Estados Unidos</h3>
+        <p>Nayaritas que trabajan fuera y quieren un patrimonio en su tierra para volver o para su familia.</p>
+        <dl><dt>Qué les mueve</dt><dd>Invertir sus dólares en algo seguro y que puedan ver.</dd><dt>Cómo cierran</dt><dd>Recorrido por videollamada desde el terreno y trato con un familiar aquí.</dd></dl>
+      </div>
+      <div class="who">
+        <div class="ico">📈</div>
+        <h3>Inversionistas de la región</h3>
+        <p>Personas de Tepic, Tuxpan, Santiago o la costa que buscan comprar barato y vender o construir después.</p>
+        <dl><dt>Qué les mueve</dt><dd>Precio por m² de entrada y plusvalía de una zona que crece.</dd><dt>Cómo cierran</dt><dd>Llamada con números claros y, si hay interés, varios lotes.</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SISTEMA ──────────────────────────────── -->
+<section id="sistema">
+  <div class="c">
+    <span class="s-label">El ecosistema</span>
+    <h2 class="s-title">De un anuncio a una visita, <em>sin que nadie se quede sin respuesta.</em></h2>
+
+    <div class="sol-wrap">
+      <div class="sol-copy">
+        <h3>Su equipo solo atiende a quien ya está listo.</h3>
+        <p>Hoy cada interesado le escribe al mismo teléfono y hay que contestarle uno por uno las mismas preguntas: precio, ubicación, servicios, cómo se paga. Muchos solo están curioseando.</p>
+        <p>Con el sistema, un asistente de IA contesta al momento, a cualquier hora, resuelve esas dudas y le hace al interesado las preguntas que importan. Cuando tiene todo, le ofrece una cita. Los que todavía no están listos reciben seguimiento automático hasta que lo estén.</p>
+      </div>
+      <div class="sol-diagram" aria-label="Diagrama del flujo del sistema">
+        <div class="fl-label">Atracción</div>
+        <div class="fl-row"><span class="chip chip-s">Facebook</span><span class="chip chip-s">Instagram</span><span class="chip chip-s">Anuncios a WhatsApp</span><span class="chip chip-s">Lona con QR</span><span class="chip chip-s">Referidos</span></div>
+        <div class="arr">↓</div>
+        <div class="fl-label">Conversación 24/7</div>
+        <div class="fl-row"><span class="chip chip-p">Asistente IA en WhatsApp, Messenger e Instagram</span><span class="chip chip-p">Página con plano de lotes</span></div>
+        <div class="arr">↓</div>
+        <div class="fl-label">Filtro</div>
+        <div class="fl-row"><span class="chip chip-p">Recorrido de Reconocimiento</span><span class="chip chip-s">Puntaje en el CRM</span></div>
+        <div class="arr">↓</div>
+        <div class="fl-label">Resultado</div>
+        <div class="fl-row"><span class="chip chip-h">🔥 Visita o videollamada agendada</span><span class="chip chip-l">Seguimiento a los que aún no están listos</span></div>
+      </div>
+    </div>
+
+    <div class="feat-grid">
+      <div class="f-card"><div class="f-num">01</div><div class="f-ico">📣</div><h3>Pauta en Meta</h3><p>Anuncios en Facebook e Instagram que abren la conversación directo en WhatsApp. Campañas separadas para la región y para paisanos en EE. UU.</p><span class="f-tag">Tango · pauta</span></div>
+      <div class="f-card"><div class="f-num">02</div><div class="f-ico">🗺️</div><h3>Página con plano interactivo</h3><p>Cada lote con su color: disponible, apartado o vendido. Calculadora de mensualidades, ubicación, galería y preguntas frecuentes.</p><span class="f-tag">Echo · diseño y web</span></div>
+      <div class="f-card"><div class="f-num">03</div><div class="f-ico">🤖</div><h3>Asistente de IA</h3><p>Responde en segundos, de día y de noche, con la información real del fraccionamiento. Hace el recorrido de reconocimiento y agenda solo a los calificados.</p><span class="f-tag">Lima · leads</span></div>
+      <div class="f-card"><div class="f-num">04</div><div class="f-ico">🗂️</div><h3>CRM y seguimiento</h3><p>Todos los interesados en un solo lugar, con su etapa, sus respuestas y su historial. Recordatorios de cita, aviso si alguien no llega y seguimiento automático.</p><span class="f-tag">Lima · CRM</span></div>
+      <div class="f-card"><div class="f-num">05</div><div class="f-ico">🎬</div><h3>Contenido</h3><p>Videos con el dron, recorridos del terreno, explicaciones del financiamiento y diseños para anuncios y redes.</p><span class="f-tag">Vox + Echo · contenido</span></div>
+      <div class="f-card"><div class="f-num">06</div><div class="f-ico">📊</div><h3>Tablero y reporte</h3><p>Cuántos escribieron, cuántos calificaron, cuántos visitaron y cuántos apartaron, con el costo de cada etapa. Reporte y reunión cada mes.</p><span class="f-tag">Papa · seguimiento del proyecto</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FILTRO ───────────────────────────────── -->
+<section id="filtro">
+  <div class="c">
+    <span class="s-label">Recorrido de Reconocimiento</span>
+    <h2 class="s-title">Nadie llega a la agenda <em>sin antes conocerlo bien.</em></h2>
+    <p class="s-sub">Antes de ofrecer una llamada o visita, el asistente recorre con el interesado estos puntos en una plática natural, no como un cuestionario. Todo queda guardado en el CRM para que su vendedor llegue sabiendo con quién habla.</p>
+
+    <div class="flt-wrap">
+      <ol class="steps">
+        <li><div><h4>Quién es y desde dónde escribe</h4><p>De la región, de otra ciudad o desde Estados Unidos.</p></div></li>
+        <li><div><h4>Para qué quiere el terreno</h4><p>Construir su casa, invertir o dejar un patrimonio a su familia.</p></div></li>
+        <li><div><h4>Qué tamaño le interesa</h4><p>120, 144, 180 o 200 m², con su precio al momento.</p></div></li>
+        <li><div><h4>Cómo piensa pagar</h4><p>De contado o financiado a 24 meses.</p></div></li>
+        <li class="key"><div><h4>Si ya cuenta con el enganche</h4><p>El dato que separa a un comprador de un curioso.</p></div></li>
+        <li class="key"><div><h4>Cuándo quiere comprar</h4><p>Este mes, en 1 a 3 meses, en 3 a 6 meses o solo está viendo.</p></div></li>
+        <li><div><h4>Quién más decide</h4><p>Para que la visita sea con la pareja o la familia completa.</p></div></li>
+        <li><div><h4>Que sus dudas estén resueltas</h4><p>Ubicación, servicios, escrituración y forma de pago, antes de la cita.</p></div></li>
+      </ol>
+
+      <div>
+        <div class="phone" aria-label="Conversación de ejemplo con el asistente">
+          <div class="ph-top">
+            <div class="ph-av"><img src="assets/logo-lle.png" alt="" /></div>
+            <div><b>Fracc. Leopoldo López Esquivel</b><span>en línea</span></div>
+          </div>
+          <div class="chat">
+            <div class="msg in">Hola, vi el anuncio de los terrenos en La Presa. ¿Qué precio tienen?<small>10:42 p. m.</small></div>
+            <div class="msg out">¡Hola! Qué gusto saludarte 😊 Hay lotes desde 120 m²: de contado desde $100,000, o financiado con $29,000 de enganche y 24 pagos de $4,833. ¿Lo buscas para construir, para invertir o como patrimonio?<small>10:42 p. m.</small></div>
+            <div class="msg in">Para construir. Ahorita vivo en California pero quiero regresar en unos años.<small>10:44 p. m.</small></div>
+            <div class="msg out">¡Qué buen plan! Se puede comprar a distancia. ¿Qué medida te interesa: 8×15, 8×18, 10×18 o 10×20?<small>10:44 p. m.</small></div>
+            <div class="msg in">10×18. ¿Y el enganche cuánto sería?<small>10:45 p. m.</small></div>
+            <div class="msg out">Para el 10×18 son $43,500 de enganche y 24 pagos de $7,250. ¿Ya cuentas con el enganche o lo estás juntando?<small>10:45 p. m.</small></div>
+            <div class="msg in">Ya lo tengo. Si me convence, aparto este mes.<small>10:46 p. m.</small></div>
+            <div class="msg out">¡Perfecto! Como estás en California, te propongo un recorrido por videollamada desde el terreno con nuestro asesor. ¿Te acomoda el jueves a las 6:00 p. m., hora de Nayarit?<small>10:46 p. m.</small></div>
+          </div>
+        </div>
+        <div class="crm">
+          <div class="k">Así queda en el CRM</div>
+          <div class="crm-grid">
+            <span>Origen: <b>EE. UU. (California)</b></span><span>Propósito: <b>construir</b></span>
+            <span>Lote: <b>10 × 18</b></span><span>Pago: <b>financiado</b></span>
+            <span>Enganche: <b>listo</b></span><span>Compra: <b>este mes</b></span>
+          </div>
+          <div class="crm-state">🔥 Listo → videollamada agendada</div>
+        </div>
+        <p class="demo-note">Conversación de ejemplo con datos ficticios.</p>
+      </div>
+    </div>
+
+    <div class="score">
+      <div class="sc hot"><h4>🔥 Listo</h4><p>Tiene el enganche o el contado, quiere comprar en menos de 3 meses y ya resolvió sus dudas.</p><span class="go">→ Visita o videollamada agendada</span></div>
+      <div class="sc"><h4>🌤 Tibio</h4><p>Le interesa, pero está juntando el enganche o compraría en 3 a 6 meses.</p><span class="go t">→ Seguimiento semanal por WhatsApp</span></div>
+      <div class="sc"><h4>❄️ Frío</h4><p>Solo está viendo opciones o hoy no le alcanza.</p><span class="go t">→ Seguimiento mensual y promociones</span></div>
+      <div class="sc"><h4>⛔ No es para él</h4><p>Busca renta, casa terminada u otra zona.</p><span class="go m">→ Se registra el motivo; no ocupa a su vendedor</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── META ─────────────────────────────────── -->
+<section id="meta">
+  <div class="c">
+    <span class="s-label">La meta</span>
+    <h2 class="s-title">Un ritmo de venta constante, <em>medido etapa por etapa.</em></h2>
+    <div class="goal-wrap">
+      <div class="goal-card">
+        <div class="k">Meta propuesta (a validar juntos)</div>
+        <div class="big">6–8 <span>lotes al mes</span></div>
+        <p>A ese ritmo, los 162 lotes se colocan en 20 a 24 meses, el mismo plazo del financiamiento.</p>
+        <p>El primer mes es de aprendizaje: con datos reales ajustamos la meta, el presupuesto y los mensajes.</p>
+      </div>
+      <div>
+        <div class="funnel">
+          <div class="fn-step"><div><h4>Conversaciones</h4><p>Personas que escriben por WhatsApp, Messenger o Instagram</p></div><div class="fn-n">300–380</div></div>
+          <div class="fn-step"><div><h4>Calificados</h4><p>Completan el recorrido de reconocimiento</p></div><div class="fn-n">60–75</div></div>
+          <div class="fn-step"><div><h4>Citas agendadas</h4><p>Llamada, visita o videollamada</p></div><div class="fn-n">30–38</div></div>
+          <div class="fn-step"><div><h4>Visitas realizadas</h4><p>En el terreno o por videollamada</p></div><div class="fn-n">21–27</div></div>
+          <div class="fn-step"><div><h4>Lotes apartados</h4><p>Con enganche pagado o de contado</p></div><div class="fn-n">6</div></div>
+        </div>
+        <p class="fn-note">Escenario de referencia para un mes de 6 ventas. Las tasas reales se miden desde el primer mes y se reportan en el tablero.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PLAN ─────────────────────────────────── -->
+<section id="plan">
+  <div class="c">
+    <span class="s-label">Cómo arrancamos</span>
+    <h2 class="s-title">Primero el sistema, <em>después los anuncios.</em></h2>
+    <p class="s-sub">No encendemos la pauta hasta que el asistente, la página y el CRM están probados. Así ningún interesado se queda sin respuesta desde el primer día.</p>
+    <div class="road">
+      <div class="r-card"><div class="r-when">Semana 1</div><h3>Descubrimiento</h3><ul><li>Reunión de arranque</li><li>Información legal, de servicios e inventario</li><li>Revisión de fraccionamientos de la zona</li><li>Oferta y mensajes por tipo de comprador</li></ul></div>
+      <div class="r-card"><div class="r-when">Semanas 2–4</div><h3>Construcción</h3><ul><li>Página con plano interactivo</li><li>Asistente de IA entrenado y probado</li><li>CRM, calendarios y seguimiento</li><li>Videos, diseños y lona con QR</li></ul></div>
+      <div class="r-card"><div class="r-when">Semanas 5–6</div><h3>Lanzamiento</h3><ul><li>Campañas encendidas por tipo de comprador</li><li>Revisión diaria de conversaciones</li><li>Primeras citas y visitas</li></ul></div>
+      <div class="r-card"><div class="r-when">Mes 3 en adelante</div><h3>Optimización</h3><ul><li>Más presupuesto a lo que trae apartados</li><li>Ajuste de preguntas y mensajes</li><li>Programa de referidos</li><li>Reporte y reunión mensual</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── INCLUYE ──────────────────────────────── -->
+<section id="incluye">
+  <div class="c">
+    <span class="s-label">Qué incluye</span>
+    <h2 class="s-title">Un solo equipo, <em>de la pauta a la cita.</em></h2>
+    <p class="s-sub">Delta Kilo diseña, programa, produce y pauta. Ustedes revisan, aprueban y atienden a los interesados que ya están listos.</p>
+
+    <div class="inc-cols">
+      <div class="inc-box">
+        <div class="k">Implementación · una sola vez</div>
+        <h3>Se construye el sistema</h3>
+        <ul>
+          <li><span><b>Estrategia:</b> tipos de comprador, oferta, mensajes y revisión de la competencia.</span></li>
+          <li><span><b>Página</b> con plano interactivo, calculadora de mensualidades, mapa y preguntas frecuentes.</span></li>
+          <li><span><b>Asistente de IA</b> en WhatsApp, Messenger e Instagram, entrenado con el plano, los precios y las condiciones.</span></li>
+          <li><span><b>CRM:</b> etapas de venta, puntaje, calendarios de visita y videollamada, recordatorios y seguimiento.</span></li>
+          <li><span><b>Kit de lanzamiento:</b> plano comercial ilustrado, 6 videos cortos y 6 diseños para anuncio.</span></li>
+          <li><span><b>Material de cierre:</b> ficha técnica en PDF, guion de llamada y visita, y diseño de la lona con QR.</span></li>
+          <li><span><b>Pauta lista:</b> Business Manager, píxel y API de conversiones.</span></li>
+        </ul>
+      </div>
+      <div class="inc-box">
+        <div class="k">Cada mes</div>
+        <h3>Se opera y se mejora</h3>
+        <div class="inc-tiles">
+          <div class="inc-tile"><div class="n">4</div><p>Videos cortos</p></div>
+          <div class="inc-tile"><div class="n">4</div><p>Carruseles</p></div>
+          <div class="inc-tile"><div class="n">4</div><p>Diseños para anuncio</p></div>
+          <div class="inc-tile"><div class="n">12</div><p>Publicaciones programadas</p></div>
+        </div>
+        <ul>
+          <li><span><b>Pauta</b> en Facebook, Instagram y WhatsApp, para la región y para EE. UU.</span></li>
+          <li><span><b>Asistente:</b> revisión semanal de conversaciones y ajustes.</span></li>
+          <li><span><b>Inventario al día</b> en la página y en el asistente.</span></li>
+          <li><span><b>Seguimiento automático</b> de los interesados que aún no están listos.</span></li>
+          <li><span><b>Tablero, reporte y reunión mensual</b> con el costo por etapa.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="inc-fine">
+      <b>No incluye:</b> impresión e instalación de la lona, sesiones nuevas de dron (usamos su material o se cotizan aparte), la atención personal y el cierre de la venta (son de su equipo), la inversión publicitaria y el consumo de plataformas.<br />
+      <b>Aprobaciones:</b> hasta 2 rondas de cambios por pieza y respuesta en un máximo de 48 horas hábiles para no frenar el calendario.
+    </div>
+  </div>
+</section>
+
+<!-- ── INVERSIÓN ────────────────────────────── -->
+<section id="inversion">
+  <div class="c">
+    <span class="s-label">Inversión</span>
+    <h2 class="s-title">Esquema por resultados: <em>ganamos más cuando ustedes venden.</em></h2>
+    <p class="s-sub">Una mensualidad base para operar el sistema y un pago por cada lote vendido. Así nuestro trabajo queda ligado a lo que a ustedes les importa: lotes apartados con enganche.</p>
+
+    <div class="inv-wrap">
+      <div class="plan">
+        <span class="plan-badge">Esquema por resultados</span>
+        <h3>Ecosistema completo</h3>
+        <p class="who-p">Todo lo de la sección anterior: pauta, página, asistente de IA, CRM, contenido y reporte.</p>
+        <div class="price-rows">
+          <div class="pr"><div class="l">Implementación<small>50 % al arrancar y 50 % al lanzar las campañas</small></div><div class="v">$70,000</div></div>
+          <div class="pr"><div class="l">Mensualidad base<small>A partir del lanzamiento · permanencia mínima de 4 meses</small></div><div class="v">$22,000 <span>/ mes</span></div></div>
+          <div class="pr bonus"><div class="l">Por cada lote vendido<small>Lote apartado con enganche pagado, o liquidado de contado</small></div><div class="v">$2,500</div></div>
+        </div>
+      </div>
+      <div class="ex">
+        <div class="k">Ejemplo</div>
+        <h4>Un mes con 6 lotes vendidos</h4>
+        <div class="ex-row"><span>Mensualidad base</span><span>$22,000</span></div>
+        <div class="ex-row"><span>6 lotes × $2,500</span><span>$15,000</span></div>
+        <div class="ex-row tot"><span>Total del mes</span><span>$37,000</span></div>
+        <p>Equivale a poco más de $6,000 por lote vendido, alrededor del 6 % del precio de contado de un lote de 120 m², con todo el sistema funcionando (la inversión publicitaria va aparte).</p>
+        <p class="why"><b>¿Qué cuenta como lote vendido?</b> Cualquier lote cuyo comprador entró por el sistema (anuncios, WhatsApp, página, lona con QR o referidos) y quedó registrado en el CRM.</p>
+      </div>
+    </div>
+
+    <div class="inc-fine">
+      <b>Inversión publicitaria:</b> se paga directo a Meta desde la cuenta del fraccionamiento, aparte del esquema. Sugerida para iniciar: $15,000 a $20,000 MXN al mes, a ajustar con los resultados del primer mes.<br />
+      <b>Consumo de plataformas</b> (WhatsApp, IA, mensajería) según uso.<br />
+      Precios en pesos mexicanos, más IVA.
+    </div>
+  </div>
+</section>
+
+<!-- ── RECOMENDACIONES ──────────────────────── -->
+<section id="oferta">
+  <div class="c">
+    <span class="s-label">Recomendaciones para la oferta</span>
+    <h2 class="s-title">Detalles que <em>aceleran la decisión.</em></h2>
+    <p class="s-sub">Son sugerencias para platicar en la reunión de arranque. La decisión es de ustedes; nosotros la comunicamos.</p>
+    <div class="tips">
+      <div class="tip"><h3>Promoción de lanzamiento</h3><p>Un beneficio para los primeros lotes (precio o enganche especial) da una razón real para decidir este mes y no "luego".</p></div>
+      <div class="tip"><h3>Un plan intermedio</h3><p>Entre contado y 24 meses, una opción a 12 meses atrae a quien tiene buena parte del dinero y quiere pagar menos.</p></div>
+      <div class="tip"><h3>Apartado claro</h3><p>Monto, vigencia y condiciones del apartado por escrito. El asistente lo explica igual a todos y evita malentendidos.</p></div>
+      <div class="tip"><h3>Compra a distancia</h3><p>Recorrido por videollamada y un proceso de firma y pago pensado para quien vive en Estados Unidos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── NECESITAMOS ──────────────────────────── -->
+<section id="siguientes">
+  <div class="c">
+    <span class="s-label">Para arrancar</span>
+    <h2 class="s-title">Lo que necesitamos de ustedes</h2>
+    <p class="s-sub">El asistente solo dirá lo que ustedes nos confirmen. Con esta información lo entrenamos para responder sin titubeos.</p>
+    <div class="need-grid">
+      <div class="need"><div class="need-n">1</div><p>Situación legal<span>Tipo de propiedad, escrituración y permisos del fraccionamiento</span></p></div>
+      <div class="need"><div class="need-n">2</div><p>Servicios y fechas<span>Agua, luz, drenaje, calles: qué se entrega y cuándo</span></p></div>
+      <div class="need"><div class="need-n">3</div><p>Inventario<span>Lotes disponibles por manzana y precio de cada medida</span></p></div>
+      <div class="need"><div class="need-n">4</div><p>Condiciones de venta<span>Apartado, enganche, pagos atrasados y descuentos</span></p></div>
+      <div class="need"><div class="need-n">5</div><p>Equipo de ventas<span>Quién atiende las citas, días y horarios de visita</span></p></div>
+      <div class="need"><div class="need-n">6</div><p>WhatsApp del fraccionamiento<span>El número actual o uno nuevo para el asistente</span></p></div>
+      <div class="need"><div class="need-n">7</div><p>Accesos<span>Facebook, Instagram y Business Manager, o los creamos a su nombre</span></p></div>
+      <div class="need"><div class="need-n">8</div><p>Material original<span>Fotos y videos de dron sin comprimir</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ──────────────────────────────────── -->
+<section class="cta">
+  <div class="c">
+    <h2>¿Arrancamos?</h2>
+    <span class="cta-serif">En unas cinco semanas el sistema puede estar recibiendo interesados.</span>
+    <p>Platiquemos los detalles y fijemos la fecha de la reunión de arranque.</p>
+    <div class="hero-btns">
+      <a href="https://wa.me/5215663864984?text=Hola%2C%20vengo%20de%20la%20propuesta%20del%20Fraccionamiento%20Leopoldo%20L%C3%B3pez%20Esquivel%20y%20quiero%20platicar%20los%20siguientes%20pasos" class="btn-p">Platicarlo por WhatsApp →</a>
+    </div>
+    <p class="cta-note">Propuesta válida 30 días a partir de su envío.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="c">
+    <p>Preparado por <span class="tc">Delta Kilo Soluciones</span> para el Fraccionamiento Leopoldo López Esquivel · Noviembre 2026<br />Documento confidencial. Plano, fotos y logotipo propiedad del desarrollo, usados solo para ilustrar esta propuesta.</p>
+  </div>
+</footer>
+
+<a class="to-top" href="#" aria-label="Volver al inicio de la propuesta">↑ Volver al inicio</a>
+<script>
+  (function () {
+    var btn = document.querySelector('.to-top');
+    function toggle() { btn.classList.toggle('show', window.scrollY > 600); }
+    window.addEventListener('scroll', toggle, { passive: true });
+    toggle();
+  })();
+</script>
+</body>
+</html>
