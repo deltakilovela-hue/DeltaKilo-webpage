@@ -440,6 +440,19 @@
       #filtro, #inversion, #meta, #incluye { break-before: page; }
       .s-label, .s-title, .s-sub, .sol-copy h3 { break-after: avoid; }
       .flt-wrap, .goal-wrap, .inv-wrap { break-inside: avoid; }
+      #video, #pauta { break-before: page; }
+      .vid-wrap, .ad, .route, .mk, .sim { break-inside: avoid; }
+      .vid-wrap { grid-template-columns: 1fr 190px; gap: 20px; }
+      .vid-v { max-width: none; margin: 0; }
+      .ad-wrap { grid-template-columns: 230px 1fr; gap: 28px; margin-top: 32px; }
+      .ad { max-width: 230px; }
+      .route { padding: 14px 16px; }
+      .mk-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 32px; break-before: page; }
+      .mk { padding: 16px; }
+      .mk-hook { font-size: 16px; }
+      .sim { margin-top: 28px; }
+      .pdf-dl { display: none; }
+      video::-webkit-media-controls { display: none !important; }
     }
   </style>
 </head>
@@ -922,6 +935,7 @@
     <p>Platiquemos los detalles y fijemos la fecha de la reunión de arranque.</p>
     <div class="hero-btns">
       <a href="https://wa.me/5215663864984?text=Hola%2C%20vengo%20de%20la%20propuesta%20del%20Fraccionamiento%20Leopoldo%20L%C3%B3pez%20Esquivel%20y%20quiero%20platicar%20los%20siguientes%20pasos" class="btn-p">Platicarlo por WhatsApp →</a>
+      <a href="Propuesta-Fracc-Leopoldo-Lopez-Esquivel-DeltaKilo.pdf" class="btn-s pdf-dl" download>Descargar la propuesta en PDF</a>
     </div>
     <p class="cta-note">Propuesta válida 30 días a partir de su envío.</p>
   </div>
