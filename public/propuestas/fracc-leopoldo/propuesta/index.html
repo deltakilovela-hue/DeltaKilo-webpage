@@ -344,6 +344,70 @@
     .vid-cap b { color: var(--text); font-weight: 600; }
     .vid-note { margin-top: 22px; font-size: 13px; color: var(--muted); }
 
+    /* ── PAUTA ───────────────────────────────── */
+    .ad-wrap { display: grid; grid-template-columns: 300px 1fr; gap: 48px; align-items: start; margin-top: 44px; }
+    @media(max-width:860px){ .ad-wrap { grid-template-columns: 1fr; gap: 32px; } }
+    .ad { background: #0E1417; border: 1px solid rgba(255,255,255,0.1); border-radius: 28px; padding: 12px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); max-width: 300px; width: 100%; margin: 0 auto; }
+    .ad-top { display: flex; align-items: center; gap: 9px; padding: 4px 4px 10px; }
+    .ad-top .ph-av { width: 32px; height: 32px; flex-shrink: 0; }
+    .ad-top b { font-size: 12.5px; display: block; line-height: 1.2; }
+    .ad-top span { font-size: 10.5px; color: var(--muted); }
+    .ad-vid { aspect-ratio: 9/16; border-radius: 14px; overflow: hidden; background: #000; }
+    .ad-vid video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ad-cta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; background: #1A2226; border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+    .ad-cta b { display: flex; align-items: center; gap: 6px; background: #25D366; color: #05200F; font-weight: 700; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+    .ad-copy { font-size: 12px; line-height: 1.55; color: #C9D3D9; padding: 10px 4px 2px; }
+    .ad-copy b { color: #fff; }
+    .ad-lbl { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; }
+    .routes { display: grid; gap: 14px; }
+    .routes h3 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .route { display: grid; grid-template-columns: 46px 1fr auto; gap: 16px; align-items: start; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .route .ic { width: 46px; height: 46px; border-radius: 12px; background: var(--tdim); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .route h4 { font-size: 15.5px; font-weight: 700; margin-bottom: 4px; }
+    .route p { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+    .route .obj { display: inline-block; margin-top: 8px; font-size: 11px; font-weight: 600; color: var(--leaf); background: var(--ldim); border-radius: 100px; padding: 3px 9px; }
+    .route .pct { font-size: 22px; font-weight: 800; color: var(--teal); white-space: nowrap; }
+    .route .pct small { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); text-align: right; letter-spacing: .04em; }
+    @media(max-width:520px){ .route { grid-template-columns: 40px 1fr; } .route .ic { width: 40px; height: 40px; font-size: 19px; } .route .pct { grid-column: 2; } .route .pct small { display: inline; margin-left: 6px; } }
+    .mk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
+    @media(max-width:860px){ .mk-grid { grid-template-columns: 1fr; } }
+    .mk { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+    .mk.on { border-color: rgba(0,200,200,0.45); box-shadow: 0 0 0 1px rgba(0,200,200,0.15) inset; }
+    .mk-h { display: flex; align-items: center; gap: 10px; }
+    .mk-h i { font-style: normal; font-size: 22px; }
+    .mk-h h4 { font-size: 16px; font-weight: 700; }
+    .mk-hook { font-family: var(--serif); font-style: italic; font-size: 19px; color: var(--leaf); line-height: 1.3; }
+    .mk dl { display: grid; gap: 8px; font-size: 13px; }
+    .mk dt { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .mk dd { color: #D5DEE3; line-height: 1.55; }
+    .mk-tag { align-self: flex-start; margin-top: auto; font-size: 11px; font-weight: 700; border-radius: 100px; padding: 4px 10px; background: rgba(255,255,255,0.06); color: var(--muted); }
+    .mk.on .mk-tag { background: var(--tdim); color: var(--teal); }
+    .sim { margin-top: 48px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .sim-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+    .sim-head h3 { font-size: 20px; font-weight: 800; }
+    .sim-head p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+    .lv { display: inline-flex; background: #05080A; border: 1px solid var(--border); border-radius: 100px; padding: 4px; gap: 4px; flex-wrap: wrap; }
+    .lv button { font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: none; border: 0; border-radius: 100px; padding: 9px 15px; cursor: pointer; min-height: 40px; }
+    .lv button[aria-pressed="true"] { background: var(--teal); color: #05080A; }
+    .lv button small { font-weight: 500; opacity: .8; }
+    .sim-tbl { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 14px; }
+    .sim-tbl th { text-align: right; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 10px 10px; border-bottom: 1px solid var(--border); }
+    .sim-tbl th:first-child, .sim-tbl td:first-child { text-align: left; padding-left: 0; }
+    .sim-tbl td { text-align: right; padding: 14px 10px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    .sim-tbl td:last-child, .sim-tbl th:last-child { padding-right: 0; }
+    .sim-tbl td b { font-weight: 700; }
+    .sim-tbl td span { display: block; font-size: 12px; color: var(--muted); }
+    .sim-tbl tfoot td { border-bottom: 0; font-weight: 800; color: var(--teal); font-size: 15px; }
+    .sim-scroll { overflow-x: auto; }
+    .ch-bar { display: flex; height: 12px; border-radius: 100px; overflow: hidden; margin-top: 26px; }
+    .ch-bar i { display: block; }
+    .ch-leg { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+    .ch-leg span { display: inline-flex; align-items: center; gap: 7px; }
+    .ch-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .ch-leg b { color: var(--text); font-weight: 700; }
+    .sim-note { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin-top: 20px; }
+    @media(max-width:600px){ .sim { padding: 20px; } .sim-tbl { font-size: 13px; min-width: 460px; } }
+
     .to-top {
       position: fixed; right: 18px; bottom: 18px; z-index: 90;
       display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
@@ -546,6 +610,94 @@
   </div>
 </section>
 
+<!-- ── PAUTA ────────────────────────────────── -->
+<section id="pauta">
+  <div class="c">
+    <span class="s-label">La pauta</span>
+    <h2 class="s-title">Un anuncio, <em>tres caminos hacia la venta.</em></h2>
+    <p class="s-sub">Así se vería un anuncio del fraccionamiento en Facebook e Instagram. Aquí mostramos el comercial para paisanos como ejemplo; cada mercado tiene su propio comercial y sus propios diseños.</p>
+
+    <div class="ad-wrap">
+      <div>
+        <div class="ad" aria-label="Simulación de un anuncio en Instagram">
+          <div class="ad-top">
+            <div class="ph-av"><img src="assets/logo-lle.png" alt="" /></div>
+            <div><b>Fracc. Leopoldo López Esquivel</b><span>Publicidad</span></div>
+          </div>
+          <div class="ad-vid"><video src="../media/paisanos-9x16.mp4" poster="../media/paisanos-9x16.jpg" controls playsinline preload="none" aria-label="Comercial para paisanos en Estados Unidos"></video></div>
+          <div class="ad-cta"><span>Escríbenos desde EE. UU.</span><b><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.4c-.1.1-.2.3 0 .5.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.3Z"/></svg> Enviar mensaje</b></div>
+          <p class="ad-copy"><b>¡Paisano! Tu esfuerzo de allá, tu patrimonio acá.</b> Lotes en La Presa, Santiago Ixcuintla, con $29,000 MXN de enganche (≈ US$1,480) y 24 mensualidades fijas. Trato directo con el desarrollo.</p>
+        </div>
+        <p class="ad-lbl">Simulación · comercial para paisanos (9:16)</p>
+      </div>
+
+      <div class="routes">
+        <h3>Cada peso de pauta empuja por tres vías</h3>
+        <div class="route">
+          <div class="ic">💬</div>
+          <div><h4>WhatsApp</h4><p>El botón del anuncio abre WhatsApp con un mensaje listo. El asistente contesta en segundos, a cualquier hora, y empieza el Recorrido de Reconocimiento.</p><span class="obj">Objetivo en Meta: mensajes</span></div>
+          <div class="pct">60 %<small>de la pauta</small></div>
+        </div>
+        <div class="route">
+          <div class="ic">🗺️</div>
+          <div><h4>Página</h4><p>El anuncio lleva a la página con el plano, la calculadora y el formulario de cotización. Cada formulario entra al CRM con la campaña que lo trajo.</p><span class="obj">Objetivo en Meta: clientes potenciales</span></div>
+          <div class="pct">25 %<small>de la pauta</small></div>
+        </div>
+        <div class="route">
+          <div class="ic">📱</div>
+          <div><h4>Redes sociales</h4><p>El comercial corre en Reels, historias y el muro para que el fraccionamiento se vuelva conocido. A quien vio más de la mitad del video le mostramos después el anuncio de WhatsApp.</p><span class="obj">Objetivo en Meta: reproducciones y reimpacto</span></div>
+          <div class="pct">15 %<small>de la pauta</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mk-grid">
+      <div class="mk">
+        <div class="mk-h"><i>👨‍👩‍👧</i><h4>Familias de la región</h4></div>
+        <p class="mk-hook">“Deja de pagar renta: tu terreno desde $4,833 al mes.”</p>
+        <dl><dt>A quién le llega</dt><dd>Santiago Ixcuintla, Tuxpan, Villa Hidalgo y localidades cercanas.</dd><dt>Su comercial</dt><dd>La familia en el terreno, la mensualidad contra la renta y la visita en familia.</dd></dl>
+        <span class="mk-tag">Comercial y diseños propios</span>
+      </div>
+      <div class="mk on">
+        <div class="mk-h"><i>🌎</i><h4>Paisanos en EE. UU.</h4></div>
+        <p class="mk-hook">“Tu esfuerzo de allá, tu patrimonio acá.”</p>
+        <dl><dt>A quién le llega</dt><dd>Personas en Estados Unidos que hablan español y tienen vínculo con Nayarit.</dd><dt>Su comercial</dt><dd>Precios en pesos y en dólares, compra a distancia y recorrido por videollamada.</dd></dl>
+        <span class="mk-tag">▶ Es el comercial del ejemplo</span>
+      </div>
+      <div class="mk">
+        <div class="mk-h"><i>📈</i><h4>Inversionistas de la región</h4></div>
+        <p class="mk-hook">“Desde $833 por metro cuadrado, de contado.”</p>
+        <dl><dt>A quién le llega</dt><dd>Tepic, Santiago, Tuxpan y la costa de Nayarit, con interés en bienes raíces.</dd><dt>Su comercial</dt><dd>Números claros por metro cuadrado, el plano completo y la opción de varios lotes.</dd></dl>
+        <span class="mk-tag">Comercial y diseños propios</span>
+      </div>
+    </div>
+
+    <div class="sim" id="sim">
+      <div class="sim-head">
+        <div>
+          <h3>Simulador de presupuesto de pauta</h3>
+          <p>Elija un nivel de inversión mensual y vea cómo se reparte entre los tres mercados.</p>
+        </div>
+        <div class="lv" role="group" aria-label="Nivel de inversión mensual">
+          <button type="button" data-b="15000" aria-pressed="false">Arranque <small>$15k</small></button>
+          <button type="button" data-b="20000" aria-pressed="true">Recomendado <small>$20k</small></button>
+          <button type="button" data-b="30000" aria-pressed="false">Acelerado <small>$30k</small></button>
+        </div>
+      </div>
+      <div class="sim-scroll">
+        <table class="sim-tbl">
+          <thead><tr><th>Mercado</th><th>Reparto</th><th>Al mes</th><th>Al día</th><th>Conversaciones</th></tr></thead>
+          <tbody id="simBody"></tbody>
+          <tfoot><tr><td>Total</td><td>100 %</td><td id="simTot"></td><td id="simDay"></td><td id="simConv"></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="ch-bar" aria-hidden="true"><i style="width:60%;background:#25D366"></i><i style="width:25%;background:var(--teal)"></i><i style="width:15%;background:var(--leaf)"></i></div>
+      <div class="ch-leg" id="simCh"></div>
+      <p class="sim-note">Cálculo con costos de referencia de Meta para bienes raíces: $40–55 por conversación con familias de la región, $50–70 con inversionistas y $90–130 desde Estados Unidos, donde el público cuesta más. Son estimados: el primer mes medimos el costo real y movemos el presupuesto hacia el mercado que más aparta. La pauta se paga directo a Meta desde la cuenta del fraccionamiento, aparte del esquema de Delta Kilo.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ── FILTRO ───────────────────────────────── -->
 <section id="filtro">
   <div class="c">
@@ -721,7 +873,7 @@
     </div>
 
     <div class="inc-fine">
-      <b>Inversión publicitaria:</b> se paga directo a Meta desde la cuenta del fraccionamiento, aparte del esquema. Sugerida para iniciar: $15,000 a $20,000 MXN al mes, a ajustar con los resultados del primer mes.<br />
+      <b>Inversión publicitaria:</b> se paga directo a Meta desde la cuenta del fraccionamiento, aparte del esquema. Sugerida para iniciar: $15,000 a $20,000 MXN al mes, repartida entre los tres mercados (vea el <a class="tc" href="#pauta">simulador de pauta</a>) y ajustada con los resultados del primer mes.<br />
       <b>Consumo de plataformas</b> (WhatsApp, IA, mensajería) según uso.<br />
       Precios en pesos mexicanos, más IVA.
     </div>
@@ -788,6 +940,36 @@
     function toggle() { btn.classList.toggle('show', window.scrollY > 600); }
     window.addEventListener('scroll', toggle, { passive: true });
     toggle();
+  })();
+  (function () {
+    var mk = [
+      { n: 'Familias de la región', i: '👨‍👩‍👧', p: .45, lo: 40, hi: 55 },
+      { n: 'Paisanos en EE. UU.', i: '🌎', p: .30, lo: 90, hi: 130 },
+      { n: 'Inversionistas de la región', i: '📈', p: .25, lo: 50, hi: 70 }
+    ];
+    var ch = [['WhatsApp', .60, '#25D366'], ['Página', .25, 'var(--teal)'], ['Redes sociales', .15, 'var(--leaf)']];
+    function f(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+    function r5(n) { return Math.round(n / 5) * 5; }
+    function run(b) {
+      var rows = '', cl = 0, chh = 0;
+      mk.forEach(function (m) {
+        var a = b * m.p, lo = r5(a / m.hi), hi = r5(a / m.lo); cl += lo; chh += hi;
+        rows += '<tr><td>' + m.i + ' <b>' + m.n + '</b></td><td>' + Math.round(m.p * 100) + ' %</td><td><b>' + f(a) + '</b></td><td>' + f(a / 30) + '</td><td><b>' + lo + '–' + hi + '</b><span>' + f(m.lo) + '–' + f(m.hi) + ' c/u</span></td></tr>';
+      });
+      document.getElementById('simBody').innerHTML = rows;
+      document.getElementById('simTot').textContent = f(b);
+      document.getElementById('simDay').textContent = f(b / 30);
+      document.getElementById('simConv').textContent = cl + '–' + chh;
+      document.getElementById('simCh').innerHTML = ch.map(function (c) { return '<span><i style="background:' + c[2] + '"></i>' + c[0] + ' <b>' + f(b * c[1]) + '</b></span>'; }).join('');
+    }
+    var btns = document.querySelectorAll('#sim .lv button');
+    btns.forEach(function (bt) {
+      bt.addEventListener('click', function () {
+        btns.forEach(function (x) { x.setAttribute('aria-pressed', x === bt); });
+        run(+bt.dataset.b);
+      });
+    });
+    run(20000);
   })();
 </script>
 </body>
