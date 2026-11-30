@@ -220,6 +220,15 @@
   .qf .btn{width:100%}
   .qf .fine{font-size:12px;color:var(--muted);text-align:center}
   .err{color:#B3261E;font-size:13px;font-weight:600;display:none}
+  .err a{color:inherit;text-decoration:underline}
+  .btn-send{background:var(--g7);color:#fff;box-shadow:0 10px 26px rgba(47,79,20,.28)}
+  .btn-send:hover{background:var(--g8);transform:translateY(-2px)}
+  .btn-send:disabled{opacity:.7;cursor:wait;transform:none}
+  .qf .note{font-size:14px;font-weight:600;color:var(--g8);text-align:center;margin-top:-4px}
+  .qf-ok{text-align:center;padding:28px 6px;display:grid;gap:12px;justify-items:center}
+  .qf-ok .ok-i{width:64px;height:64px;border-radius:50%;background:rgba(110,155,58,.14);color:var(--g7);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+  .qf-ok h3{font-family:var(--head);font-size:34px;line-height:1;text-transform:uppercase;color:var(--g9)}
+  .qf-ok p{font-size:15.5px;color:var(--muted);max-width:380px}
 
   /* faq */
   .faq{max-width:820px;margin:44px auto 0}
@@ -448,7 +457,7 @@
       <p class="sec-s rv">Contesta 5 preguntas rápidas y te respondemos con la opción que mejor te queda, sin compromiso.</p>
       <ol class="steps rv">
         <li>Llena el formulario en menos de un minuto</li>
-        <li>Se abre WhatsApp con tus respuestas listas</li>
+        <li>Te escribimos por WhatsApp lo más pronto posible</li>
         <li>Te enviamos tu cotización y resolvemos tus dudas</li>
         <li>Si te convence, agendamos tu visita al terreno</li>
       </ol>
@@ -480,8 +489,9 @@
         <input type="radio" name="when" id="w4" value="Solo estoy viendo opciones"><label for="w4">Solo estoy viendo</label>
       </div></div>
       <p class="err" id="qErr">Escribe tu nombre, tu WhatsApp (10 dígitos) y elige una opción en cada pregunta.</p>
-      <button class="btn btn-wa" type="submit"><svg class="wa-i" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.4c-.1.1-.2.3 0 .5.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.3Z"/></svg>Enviar y recibir mi cotización</button>
-      <p class="fine">Al enviar se abre WhatsApp con tus respuestas y un asesor te atiende. Usamos tus datos solo para darte informes del fraccionamiento.</p>
+      <button class="btn btn-send" type="submit" id="qBtn">Enviar</button>
+      <p class="note">Te enviaremos un mensaje lo más pronto posible para seguir por WhatsApp.</p>
+      <p class="fine">Usamos tus datos solo para darte informes del fraccionamiento.</p>
     </form>
   </div>
 </section>
@@ -624,7 +634,7 @@
     document.querySelectorAll('.gal video').forEach(function(v){ vio.observe(v); });
   }
 
-  // Formulario de cotización → WhatsApp
+  // Formulario de cotización → webhook de GHL (el equipo le escribe por WhatsApp)
   var qf = document.getElementById('qf'), err = document.getElementById('qErr');
   qf.addEventListener('submit', function(e){
     e.preventDefault();
@@ -633,7 +643,7 @@
     var use = val('use'), eng = val('eng'), when = val('when');
     var from = document.getElementById('qFrom').value;
     var digits = document.getElementById('qPhone').value.replace(/\D/g, '');
-    if(!name || digits.length < 10 || !use || !eng || !when){ err.style.display = 'block'; return; }
+    if(!name || digits.length < 10 || !use || !eng || !when){ err.textContent = 'Escribe tu nombre, tu WhatsApp (10 dígitos) y elige una opción en cada pregunta.'; err.style.display = 'block'; return; }
     err.style.display = 'none';
     // Teléfono en formato internacional: 10 dígitos → +52 (o +1 si escribe desde EE. UU.)
     var phone = digits.length === 10 ? (from === 'Estados Unidos' ? '+1' : '+52') + digits : '+' + digits;
@@ -652,9 +662,6 @@
       utm_campaign: qs.get('utm_campaign') || '', utm_content: qs.get('utm_content') || '', fbclid: qs.get('fbclid') || '',
       fecha: new Date().toISOString()
     };
-    try {
-      fetch(HOOK, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(lead)}).catch(function(){});
-    } catch(_){}
     var t = 'Hola, quiero mi cotización del Fraccionamiento Leopoldo López Esquivel.\n' +
       '• Nombre: ' + name + '\n' +
       '• Escribo desde: ' + from + '\n' +
@@ -663,7 +670,26 @@
       '• Pago: ' + pay + '\n' +
       '• Enganche: ' + eng + '\n' +
       '• Quiero comprar: ' + when;
-    window.open(waUrl(t), '_blank', 'noopener');
+    var btn = document.getElementById('qBtn');
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    var ctl = 'AbortController' in window ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctl) ctl.abort(); }, 12000);
+    fetch(HOOK, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(lead), signal: ctl ? ctl.signal : undefined})
+      .then(function(r){
+        clearTimeout(timer);
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        var first = name.split(/\s+/)[0];
+        qf.innerHTML = '<div class="qf-ok" role="status"><div class="ok-i" aria-hidden="true">✓</div>' +
+          '<h3>¡Listo, ' + first.replace(/[<>&"]/g, '') + '!</h3>' +
+          '<p>Recibimos tus respuestas. Te enviaremos un mensaje lo más pronto posible para seguir por WhatsApp.</p></div>';
+        qf.scrollIntoView({block:'center'});
+      })
+      .catch(function(){
+        clearTimeout(timer);
+        btn.disabled = false; btn.textContent = 'Enviar';
+        err.innerHTML = 'No pudimos enviar tus datos. Inténtalo de nuevo o <a href="' + waUrl(t) + '" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.';
+        err.style.display = 'block';
+      });
   });
 })();
 </script>
