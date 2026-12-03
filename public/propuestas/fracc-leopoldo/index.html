@@ -155,6 +155,27 @@
   .lot.top .btn-line:hover{background:var(--brass-l);color:var(--ink)}
   .note{font-size:13px;color:var(--muted);margin-top:22px}
 
+  /* etapas (precio rústico y servicios) */
+  .stage-sec{background:var(--ivory)}
+  .stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:64px;position:relative}
+  .stages::before{content:'';position:absolute;left:0;right:0;top:23px;height:1px;background:var(--stone)}
+  .stg{position:relative;padding-right:28px}
+  .stg-dot{position:relative;z-index:1;width:47px;height:47px;border-radius:50%;border:1px solid var(--brass);background:var(--ivory);color:var(--brass);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:20px;font-weight:600}
+  .stg-dot,.uses li b,.card .n,.steps li::before,td b,.who .n{font-variant-numeric:lining-nums}
+  .stg.now .stg-dot{background:var(--brass);color:#fff;box-shadow:0 0 0 8px rgba(176,138,82,.16)}
+  .stg-when{display:block;margin-top:24px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+  .stg h3{font-family:var(--serif);font-weight:600;font-size:26px;line-height:1.1;color:var(--ink);margin:8px 0 8px}
+  .stg p{font-size:14.5px;color:var(--muted);line-height:1.65}
+  @media(max-width:900px){.stages{grid-template-columns:1fr;gap:30px}.stages::before{left:23px;right:auto;top:0;bottom:0;width:1px;height:auto}.stg{display:grid;grid-template-columns:47px 1fr;column-gap:20px;padding-right:0}.stg-dot{grid-row:span 3}.stg-when{margin-top:4px}}
+  .price-cta{margin-top:64px;display:grid;grid-template-columns:1.4fr auto;gap:30px;align-items:center;background:var(--forest);color:var(--ivory);border-radius:var(--r);padding:38px 42px}
+  .price-cta h3{font-family:var(--serif);font-weight:500;font-size:clamp(28px,3vw,38px);line-height:1.1}
+  .price-cta h3 em{color:var(--brass-l)}
+  .price-cta p{color:var(--soft-l);margin-top:10px;font-size:15px;max-width:620px}
+  .price-cta .hero-btns{margin-top:0;justify-content:flex-end}
+  @media(max-width:900px){.price-cta{grid-template-columns:1fr;padding:30px 26px}.price-cta .hero-btns{justify-content:flex-start}}
+  .rustic{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-l);border:1px solid rgba(216,187,134,.45);border-radius:2px;padding:7px 12px}
+  .lot-flag{display:block;margin-top:10px;font-size:12.5px;color:var(--leaf-l)}
+
   /* plano */
   .plan-wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:start;margin-top:60px}
   @media(max-width:980px){.plan-wrap{grid-template-columns:1fr}}
@@ -353,25 +374,6 @@
     .fab,.prop-fab{bottom:16px}
     .prop-fab{left:14px;padding:13px 16px;font-size:13.5px}
   }
-  /* recorrido 3D */
-  .tour-sec{background:var(--sand)}
-  .tour{position:relative;margin-top:56px;aspect-ratio:16/9;max-height:80vh;width:100%;border-radius:var(--r);overflow:hidden;background:var(--ink);box-shadow:0 30px 70px -30px rgba(18,26,20,.45)}
-  .tour iframe,.tour-cover{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .tour-cover{display:block;padding:0;background:var(--ink);cursor:pointer;color:#fff}
-  .tour-cover img{width:100%;height:100%;object-fit:cover;opacity:.55;transition:opacity .4s,transform 1.2s cubic-bezier(.2,.7,.2,1)}
-  .tour-cover:hover img{opacity:.7;transform:scale(1.03)}
-  .tour-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-  .tour-play i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 10px rgba(176,138,82,.25);transition:transform .3s}
-  .tour-cover:hover .tour-play i{transform:scale(1.06)}
-  .tour-play i svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .tour-play b{font-family:var(--serif);font-weight:500;font-size:clamp(28px,3.4vw,42px);line-height:1}
-  .tour-play small{font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--brass-l)}
-  .tour-cover:focus-visible{outline:2px solid var(--brass);outline-offset:-6px}
-  .tour-foot{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;margin-top:28px}
-  .tour-pts{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;flex:1 1 640px}
-  .tour-pts li{font-size:14.5px;color:var(--muted);line-height:1.55;border-top:1px solid var(--line);padding-top:14px}
-  .tour-pts b{display:block;font-family:var(--serif);font-weight:600;font-size:21px;color:var(--ink);margin-bottom:4px}
-  @media(max-width:760px){.tour{aspect-ratio:4/5;max-height:none}.tour-pts{grid-template-columns:1fr;gap:16px}.tour-foot .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -397,7 +399,7 @@
   <div class="c hd">
     <a class="logo" href="#inicio" aria-label="Inicio"><img src="assets/logo-lle.png" alt="Fraccionamiento Leopoldo López Esquivel"></a>
     <nav class="menu" aria-label="Secciones">
-      <a href="#desarrollo">Desarrollo</a><a href="#lotes">Lotes</a><a href="#plano">Plano</a><a href="#recorrido">Recorrido 3D</a><a href="#calculadora">Calculadora</a><a href="#ubicacion">Ubicación</a>
+      <a href="#desarrollo">Desarrollo</a><a href="#lotes">Lotes</a><a href="#avance">Avance</a><a href="#plano">Plano</a><a href="#calculadora">Calculadora</a><a href="#ubicacion">Ubicación</a>
     </nav>
     <a class="btn btn-line js-wa" href="#" data-msg="Hola, me interesan los terrenos del Fraccionamiento Leopoldo López Esquivel. ¿Me pueden dar informes?"><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg><span>WhatsApp</span></a>
   </div>
@@ -410,6 +412,7 @@
     <span class="label">La Presa · Santiago Ixcuintla, Nayarit</span>
     <h1>Tu patrimonio <em>empieza aquí.</em></h1>
     <p>Lotes de 120 a 200 m² a unos minutos del centro de Santiago. De contado desde <b>$100,000</b> o con <b>$29,000 de enganche</b> y 24 mensualidades fijas. Trato directo con el desarrollo.</p>
+    <span class="rustic">Precio de lanzamiento · terreno rústico</span>
     <div class="hero-btns">
       <a class="btn btn-brass" href="#cotizar">Recibir mi cotización</a>
       <a class="btn btn-ghost" href="#lotes">Ver lotes y precios</a>
@@ -432,7 +435,7 @@
     <div>
       <span class="label rv">El desarrollo</span>
       <h2 class="title rv">Un fraccionamiento planeado, <em>junto a La Presa.</em></h2>
-      <p class="lead rv">162 lotes en 5 manzanas con calles internas, área verde, área de donación y planta de tratamiento de aguas. Un lugar para construir tu casa, invertir o dejarle algo propio a tu familia.</p>
+      <p class="lead rv">162 lotes en 5 manzanas, con un proyecto urbano de calles internas, área verde, área de donación y planta de tratamiento de aguas. Es un fraccionamiento progresivo: hoy se vende como terreno rústico y los servicios llegan por etapas.</p>
       <div class="feats">
         <div class="feat rv"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><h3>Trato directo</h3><p>Compras directo con el desarrollo, sin intermediarios.</p></div>
         <div class="feat rv"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><h3>Sin trámite bancario</h3><p>20 % de enganche y 24 mensualidades fijas.</p></div>
@@ -461,9 +464,38 @@
       <article class="lot rv"><span class="lot-n">01 · El más accesible</span><div class="lot-dim">8 × 15<small>m</small></div><div class="lot-m2">120 m² de terreno</div><div class="lot-price"><span>De contado</span><b>$100,000</b></div><div class="lot-mo"><span>O financiado</span><b>24 pagos de $4,833</b></div><ul><li><span>Enganche</span><b>$29,000</b></li><li><span>Precio financiado</span><b>$145,000</b></li></ul><button class="btn btn-line" data-pick="120">Calcular este lote</button></article>
       <article class="lot rv"><span class="lot-n">02 · Más fondo</span><div class="lot-dim">8 × 18<small>m</small></div><div class="lot-m2">144 m² de terreno</div><div class="lot-price"><span>De contado</span><b>$120,000</b></div><div class="lot-mo"><span>O financiado</span><b>24 pagos de $5,800</b></div><ul><li><span>Enganche</span><b>$34,800</b></li><li><span>Precio financiado</span><b>$174,000</b></li></ul><button class="btn btn-line" data-pick="144">Calcular este lote</button></article>
       <article class="lot rv"><span class="lot-n">03 · Más frente</span><div class="lot-dim">10 × 18<small>m</small></div><div class="lot-m2">180 m² de terreno</div><div class="lot-price"><span>De contado</span><b>$150,000</b></div><div class="lot-mo"><span>O financiado</span><b>24 pagos de $7,250</b></div><ul><li><span>Enganche</span><b>$43,500</b></li><li><span>Precio financiado</span><b>$217,500</b></li></ul><button class="btn btn-line" data-pick="180">Calcular este lote</button></article>
-      <article class="lot top rv"><span class="lot-n">04 · Sobre la calzada</span><div class="lot-dim">10 × 20<small>m</small></div><div class="lot-m2">200 m² de terreno</div><div class="lot-price"><span>De contado</span><b>$200,000</b></div><div class="lot-mo"><span>O financiado</span><b>24 pagos de $9,667</b></div><ul><li><span>Enganche</span><b>$58,000</b></li><li><span>Precio financiado</span><b>$290,000</b></li></ul><button class="btn btn-line" data-pick="200">Calcular este lote</button></article>
+      <article class="lot top rv"><span class="lot-n">04 · Sobre la calzada</span><div class="lot-dim">10 × 20<small>m</small></div><div class="lot-m2">200 m² de terreno<span class="lot-flag">Frente a la línea eléctrica</span></div><div class="lot-price"><span>De contado</span><b>$200,000</b></div><div class="lot-mo"><span>O financiado</span><b>24 pagos de $9,667</b></div><ul><li><span>Enganche</span><b>$58,000</b></li><li><span>Precio financiado</span><b>$290,000</b></li></ul><button class="btn btn-line" data-pick="200">Calcular este lote</button></article>
     </div>
-    <p class="note rv">Precios en pesos mexicanos, sujetos a cambio y a disponibilidad. Pregunta por el lote exacto que te interesa.</p>
+    <p class="note rv"><b>Precios de terreno rústico, sin servicios incluidos.</b> En pesos mexicanos, sujetos a cambio y a disponibilidad. Pregunta por el lote exacto que te interesa.</p>
+  </div>
+</section>
+
+<!-- ETAPAS -->
+<section class="sec stage-sec" id="avance">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv">Avance del fraccionamiento</span>
+        <h2 class="title rv">Hoy es el mejor precio: <em>el de terreno rústico.</em></h2>
+      </div>
+      <p class="lead rv">Es un fraccionamiento progresivo. Los servicios se introducen por etapas y, conforme van llegando, el precio de lista sube.</p>
+    </div>
+    <div class="stages">
+      <div class="stg now rv"><div class="stg-dot">1</div><span class="stg-when">Hoy</span><h3>Terreno rústico</h3><p>Venta a precio de lanzamiento, sin servicios incluidos. Es el momento de entrada más bajo.</p></div>
+      <div class="stg rv"><div class="stg-dot">2</div><span class="stg-when">Estimado: 4 a 5 meses</span><h3>Luz eléctrica</h3><p>Se tramita la factibilidad con CFE para introducirla por etapas, empezando por la calle principal. La línea ya pasa por la calzada y los vecinos tienen servicio.</p></div>
+      <div class="stg rv"><div class="stg-dot">3</div><span class="stg-when">Siguiente etapa</span><h3>Agua</h3><p>El desarrollo evalúa la conexión a la red. Pregúntanos por el avance y las opciones para tu lote.</p></div>
+      <div class="stg rv"><div class="stg-dot">4</div><span class="stg-when">En planeación</span><h3>Casa muestra</h3><p>La intención es construir una casa modelo y ofrecer la construcción a quien ya tenga su terreno.</p></div>
+    </div>
+    <div class="price-cta rv">
+      <div>
+        <h3>Aparta antes de que llegue la luz <em>y suba el precio.</em></h3>
+        <p>Hoy compras a precio de terreno rústico. Mientras más pronto apartas, mejor precio y más opciones de ubicación tienes.</p>
+      </div>
+      <div class="hero-btns">
+        <a class="btn btn-brass" href="#cotizar">Apartar a precio de hoy</a>
+        <a class="btn btn-ghost js-wa" href="#" data-msg="Hola, quiero saber el avance de la luz y los servicios del Fraccionamiento Leopoldo López Esquivel.">Preguntar por el avance</a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -510,37 +542,6 @@
   </div>
 </section>
 
-<!-- RECORRIDO 3D -->
-<section class="sec tour-sec" id="recorrido">
-  <div class="c">
-    <div class="head-row">
-      <div>
-        <span class="label rv">Recorrido 3D</span>
-        <h2 class="title rv">Camina tu terreno <em>antes de visitarlo.</em></h2>
-      </div>
-      <p class="lead rv">Todo el fraccionamiento en 3D, a escala del plano oficial. Recorre las calles, ubica tu lote y consulta sus medidas y su precio.</p>
-    </div>
-    <div class="tour rv" id="tour">
-      <button class="tour-cover" id="tourOpen" type="button">
-        <img src="assets/aerea-1.jpg" alt="" loading="lazy">
-        <span class="tour-play">
-          <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i>
-          <b>Iniciar recorrido</b>
-          <small>162 lotes · vista aérea y a pie</small>
-        </span>
-      </button>
-    </div>
-    <div class="tour-foot rv">
-      <ul class="tour-pts">
-        <li><b>Vista aérea</b>Gira y acerca para ver las cinco manzanas y las áreas verdes.</li>
-        <li><b>Modo caminar</b>Recorre las calles a la altura de tus ojos, como en una visita.</li>
-        <li><b>Ficha de cada lote</b>Toca cualquier lote para ver frente, fondo y precio.</li>
-      </ul>
-      <a class="btn btn-line" href="recorrido/" target="_blank" rel="noopener">Abrir en pantalla completa</a>
-    </div>
-  </div>
-</section>
-
 <!-- CALCULADORA -->
 <section class="sec" id="calculadora">
   <div class="c">
@@ -571,7 +572,7 @@
         <div class="big" id="outBig">$4,833 <small>/ mes</small></div>
         <div class="rows" id="outRows"></div>
         <a class="btn btn-brass js-wa" id="calcBtn" href="#" data-msg=""><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg>Quiero este lote</a>
-        <p class="fine">Cálculo informativo con la lista de precios vigente. Precios sujetos a cambio.</p>
+        <p class="fine">Cálculo informativo con la lista de precios vigente de terreno rústico, sin servicios. Precios sujetos a cambio.</p>
       </div>
     </div>
   </div>
@@ -698,6 +699,7 @@
       <details class="rv"><summary>¿Qué medidas de lote hay?</summary><p>Cuatro: 8 × 15 (120 m²), 8 × 18 (144 m²), 10 × 18 (180 m²) y 10 × 20 (200 m²) sobre la calzada.</p></details>
       <details class="rv"><summary>¿Cómo funciona el financiamiento?</summary><p>Das el 20 % de enganche y el resto lo pagas en 24 mensualidades fijas, directo con el desarrollo y sin trámite bancario. Por ejemplo, un lote de 120 m² queda en $29,000 de enganche y 24 pagos de $4,833.</p></details>
       <details class="rv"><summary>¿Hay precio especial de contado?</summary><p>Sí. De contado el lote de 120 m² cuesta $100,000, contra $145,000 financiado. Usa la calculadora para comparar cualquier medida.</p></details>
+      <details class="rv"><summary>¿El precio incluye servicios?</summary><p>No. Es precio de terreno rústico, sin servicios incluidos. El desarrollo los introduce por etapas: primero la luz, con la intención de tenerla en un plazo de 4 a 5 meses empezando por la calle principal, y después el agua. Conforme lleguen los servicios, el precio de lista sube.</p></details>
       <details class="rv"><summary>¿Qué tiene el fraccionamiento?</summary><p>Según su proyecto urbano: 162 lotes en 5 manzanas, calles internas, área verde, área de donación y planta de tratamiento de aguas. Pregúntanos por los servicios y los tiempos de entrega.</p></details>
       <details class="rv"><summary>¿Cómo es la escrituración?</summary><p>Escríbenos por WhatsApp y te explicamos el proceso y la documentación del fraccionamiento.</p></details>
       <details class="rv"><summary>Vivo en Estados Unidos, ¿puedo comprar?</summary><p>Escríbenos y te explicamos cómo comprar a distancia. También podemos mostrarte el terreno por videollamada.</p></details>
@@ -738,7 +740,7 @@
         <a href="#ubicacion">Ver ubicación</a>
       </div>
     </div>
-    <div class="fb"><span>© Fraccionamiento Leopoldo López Esquivel</span><span>Precios sujetos a cambio y a disponibilidad.</span></div>
+    <div class="fb"><span>© Fraccionamiento Leopoldo López Esquivel</span><span>Precios de terreno rústico, sin servicios. Sujetos a cambio y a disponibilidad.</span></div>
   </div>
 </footer>
 
@@ -927,19 +929,6 @@
         err.innerHTML = 'No pudimos enviar tus datos. Inténtalo de nuevo o <a href="' + waUrl(t) + '" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.';
         err.style.display = 'block';
       });
-  });
-})();
-</script>
-<script>
-(function(){
-  var t=document.getElementById('tour'), b=document.getElementById('tourOpen');
-  if(!t||!b) return;
-  b.addEventListener('click', function(){
-    if(window.matchMedia('(max-width:760px)').matches){ location.href='recorrido/'; return; }
-    var f=document.createElement('iframe');
-    f.src='recorrido/?embed=1'; f.title='Recorrido 3D del Fraccionamiento Leopoldo López Esquivel';
-    f.setAttribute('allow','fullscreen'); f.setAttribute('allowfullscreen','');
-    t.appendChild(f); b.remove(); f.focus();
   });
 })();
 </script>
