@@ -254,11 +254,11 @@ const riverY = x => 560 + 45*Math.sin(x/230) + 18*Math.sin(x/90);
 /* ---------- renderer / escena ---------- */
 const app = $('#app');
 const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = isTouch?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.domElement.className = 'gl'; renderer.domElement.tabIndex = 0;
 app.prepend(renderer.domElement);
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -266,7 +266,7 @@ const maxAniso = renderer.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene();
 const HAZE = new THREE.Color('#dedcd0');
 scene.fog = new THREE.Fog(HAZE, 320, 3600);
-const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 8000);
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.2, 8000);
 
 const sky = new THREE.Mesh(new THREE.SphereGeometry(5000,32,16), new THREE.ShaderMaterial({
   side:THREE.BackSide, depthWrite:false, fog:false,
@@ -279,7 +279,7 @@ scene.add(sky);
 scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x6b5d45, 0.55));
 const sun = new THREE.DirectionalLight(0xfff0d6, 1.25);
 sun.position.set(-170, 230, 140); sun.target.position.set(0,0,0);
-sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+sun.castShadow = true; sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);
 Object.assign(sun.shadow.camera,{left:-200,right:200,top:200,bottom:-200,near:20,far:800});
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.25;
 scene.add(sun, sun.target);
@@ -294,7 +294,7 @@ const texGrass = canvasTex(noiseCanvas('#6c8a3d',['#5c7834','#7d9a4a','#8aa457',
 const texTrack = canvasTex(noiseCanvas('#b39d78',['#a28c68','#c1ab86','#9b8763'],5000),5);
 
 function makeFields(){
-  const N=2048,k=N/2000,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+  const N=isTouch?1024:2048,k=N/2000,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
   x.fillStyle='#8f7e5d';x.fillRect(0,0,N,N);
   const types=[['#6f5639','#5a442c'],['#c2ad80','#a8936a'],['#6f8f3c','#5b7a31'],['#a99566','#917e54'],['#93a656','#7d9047'],['#7e6444','#694f34'],['#b9b07a','#a39a66']];
   x.save();x.translate(N/2,N/2);x.rotate(-ang);
@@ -414,11 +414,11 @@ for(const b of D.blocks){const g=new THREE.ExtrudeGeometry(shapeFrom(b.o,b.h),{d
 
 const off = {polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
 // flechas de sentido vial
-{const g=[];const mat=matLam({color:'#eeeeea',...off});for(const a of D.arrows){if(a.length<3)continue;const m=new THREE.Mesh(flatGeom(a,null,0.02),mat);site.add(m)}}
+{const g=[];const mat=matLam({color:'#eeeeea',...off});for(const a of D.arrows){if(a.length<3)continue;const m=new THREE.Mesh(flatGeom(a,null,0.04),mat);site.add(m)}}
 // áreas verdes, donación, PTAR
 const matGrass = matLam({map:texGrass,...off});
-for(const k of ['don','av1','av2']){const m=new THREE.Mesh(flatGeom(D[k],null,PLATE+0.01),matGrass);m.receiveShadow=true;site.add(m)}
-{const m=new THREE.Mesh(flatGeom(D.ptar,null,PLATE+0.01),matLam({color:'#a9a9a4',...off}));m.receiveShadow=true;site.add(m)}
+for(const k of ['don','av1','av2']){const m=new THREE.Mesh(flatGeom(D[k],null,PLATE+0.025),matGrass);m.receiveShadow=true;site.add(m)}
+{const m=new THREE.Mesh(flatGeom(D.ptar,null,PLATE+0.025),matLam({color:'#a9a9a4',...off}));m.receiveShadow=true;site.add(m)}
 
 // lotes
 const lots = D.lots.map((d,i)=>{
@@ -429,19 +429,23 @@ const lots = D.lots.map((d,i)=>{
   return {d,i,c,m,n,t,front:d.e[k]};
 });
 const lotMat = l => matLam({map:texDirt,color:'#ffffff',...off});
-const lotMeshes = lots.map(l=>{const m=new THREE.Mesh(flatGeom(l.d.p,null,PLATE+0.012),lotMat(l));m.userData.i=l.i;m.receiveShadow=true;site.add(m);l.mesh=m;return m});
+const lotMeshes = lots.map(l=>{const m=new THREE.Mesh(flatGeom(l.d.p,null,PLATE+0.025),lotMat(l));m.userData.i=l.i;m.receiveShadow=true;site.add(m);l.mesh=m;return m});
 
 // líneas de cal entre lotes + estacas en vértices
+// (dos grosores: finas a pie, gruesas desde el aire para que no parpadeen)
+let linesNear,linesFar,stakes;
 {
-  const pos=[],idx=[];let v=0;const y=PLATE+0.03,w=0.06;const seen=new Map();
-  for(const l of lots){const p=l.d.p;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];const t=norm([b[0]-a[0],b[1]-a[1]]),n=[-t[1]*w,t[0]*w];
+  const seen=new Map();
+  const ribbons=(w)=>{const pos=[],idx=[];let v=0;const y=PLATE+0.05;
+    for(const l of lots){const p=l.d.p;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];const t=norm([b[0]-a[0],b[1]-a[1]]),n=[-t[1]*w,t[0]*w];
       pos.push(a[0]+n[0],y,-(a[1]+n[1]), b[0]+n[0],y,-(b[1]+n[1]), b[0]-n[0],y,-(b[1]-n[1]), a[0]-n[0],y,-(a[1]-n[1]));idx.push(v,v+1,v+2,v,v+2,v+3);v+=4;
       const key=Math.round(a[0]*5)+','+Math.round(a[1]*5);if(!seen.has(key))seen.set(key,a)}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-  site.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#efece2',side:THREE.DoubleSide,...off})));
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#efece2',side:THREE.DoubleSide,...off}));site.add(m);return m};
+  linesNear=ribbons(0.06); linesFar=ribbons(0.2); linesFar.visible=false;
   const pts=[...seen.values()];const sg=new THREE.BoxGeometry(.08,.42,.08);sg.translate(0,.21,0);
   const im=new THREE.InstancedMesh(sg,matLam({color:'#d65f2a'}),pts.length);const o=new THREE.Object3D();
-  pts.forEach((p,i)=>{o.position.set(p[0],PLATE,-p[1]);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.castShadow=true;site.add(im);
+  pts.forEach((p,i)=>{o.position.set(p[0],PLATE,-p[1]);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.castShadow=true;site.add(im);stakes=im;
 }
 
 // límite del polígono: cinta roja punteada + mojoneras
@@ -493,7 +497,7 @@ function quadsMesh(atlas,quads,matOpts){const groups=atlas.tex.map(()=>({p:[],u:
   for(const q of quads){const g=groups[atlas.uv[q.i].a],uv=atlas.uv[q.i];q.c.forEach(c=>g.p.push(c.x,c.y,c.z));g.u.push(uv.u0,uv.v0,uv.u1,uv.v0,uv.u1,uv.v1,uv.u0,uv.v1);g.i.push(g.v,g.v+1,g.v+2,g.v,g.v+2,g.v+3);g.v+=4}
   const grp=new THREE.Group();groups.forEach((g,k)=>{if(!g.v)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setIndex(g.i);geo.computeVertexNormals();grp.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:atlas.tex[k],...matOpts})))});return grp}
 const areaTxt = d => d.pr ? fmt(d.pr.t) : fmt(d.a);
-const signAtlas = makeAtlas(lots.length,256,144,(x,cx,cy,w,h,i)=>{const d=lots[i].d;
+const signAtlas = makeAtlas(lots.length,192,108,(x,cx,cy,w,h,i)=>{const d=lots[i].d;x.translate(cx,cy);x.scale(w/256,h/144);cx=0;cy=0;w=256;h=144;
   x.fillStyle='#fbfaf4';x.fillRect(cx,cy,w,h);x.fillStyle='#1f3d22';x.fillRect(cx,cy,w,38);
   x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffffff';x.font='500 24px Oswald, "Arial Narrow", sans-serif';x.fillText('MZA. '+d.m,cx+w/2,cy+20);
   x.fillStyle='#1f3d22';x.font='600 62px Oswald, "Arial Narrow", sans-serif';x.fillText('L-'+d.n,cx+w/2,cy+78);
@@ -518,7 +522,7 @@ const labelAtlas = makeAtlas(lots.length,256,96,(x,cx,cy,w,h,i)=>{const d=lots[i
   x.lineJoin='round';x.strokeStyle='rgba(22,34,20,.9)';x.lineWidth=12;x.strokeText(d.m+'-'+d.n,cx+w/2,cy+h/2+3);x.fillStyle='#ffffff';x.fillText(d.m+'-'+d.n,cx+w/2,cy+h/2+3)});
 const groundLabels = (()=>{const quads=[];
   lots.forEach((l,i)=>{const cand=[[-l.n[0],-l.n[1]],l.n,l.t,[-l.t[0],-l.t[1]]];const up=cand.reduce((a,b)=>b[1]>a[1]?b:a);const rt=[up[1],-up[0]];
-    const w=Math.min(5.6,l.front*.78),h=w*96/256,y=PLATE+0.05,c=l.c;
+    const w=Math.min(5.6,l.front*.78),h=w*96/256,y=PLATE+0.08,c=l.c;
     const pt=(sx,sy)=>new THREE.Vector3(c[0]+rt[0]*sx+up[0]*sy,y,-(c[1]+rt[1]*sx+up[1]*sy));
     quads.push({i,c:[pt(-w/2,-h/2),pt(w/2,-h/2),pt(w/2,h/2),pt(-w/2,h/2)]})});
   const g=quadsMesh(labelAtlas,quads,{transparent:true,depthWrite:false,side:THREE.DoubleSide,...off});site.add(g);return g})();
@@ -637,7 +641,8 @@ $('#searchForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#q'
   const l=m&&lots.find(l=>l.d.m===mz&&l.d.n===n);
   if(l){msg.hidden=true;select(l.i,true);$('#q').blur()}else{msg.textContent=m?`La manzana ${mz} no tiene lote ${n}.`:'Escribe manzana y lote, por ejemplo B-24.';msg.hidden=false;setTimeout(()=>msg.hidden=true,3200)}});
 
-function applyLayers(){signs.visible=$('#tSigns').checked;groundLabels.visible=$('#tSigns').checked&&mode==='aerial';limitGroup.visible=$('#tLimit').checked}
+let signsOn=true;
+function applyLayers(){signsOn=$('#tSigns').checked;signs.visible=signsOn;groundLabels.visible=$('#tSigns').checked&&mode==='aerial';limitGroup.visible=$('#tLimit').checked}
 $('#tSigns').onchange=applyLayers;$('#tLimit').onchange=applyLayers;$('#tColor').onchange=e=>{colorMz=e.target.checked;paintLots()};
 if(EMBED||matchMedia('(max-width:760px)').matches)$('#layers').open=false;
 
@@ -693,6 +698,10 @@ function frame(){
     camera.position.set(walk.pos.x,walk.eyeY+(reduceMotion?0:Math.sin(bob)*.03*Math.min(1,L)),walk.pos.z);
     camera.quaternion.setFromEuler(new THREE.Euler(walk.pitch,walk.yaw,0,'YXZ'));
   } else controls.update();
+  // plano cercano dinámico: más precisión de profundidad desde el aire (evita parpadeo en celulares)
+  {const h=camera.position.y;const nn=Math.min(30,Math.max(0.2,(h-10)*0.35));
+   if(Math.abs(nn-camera.near)>nn*0.1+0.02){camera.near=nn;camera.updateProjectionMatrix()}
+   const high=h>45;linesNear.visible=!high;linesFar.visible=high;stakes.visible=h<70;signs.visible=signsOn&&h<110;}
   sky.position.copy(camera.position);
   renderer.render(scene,camera);drawMiniFrame();
   requestAnimationFrame(frame);
