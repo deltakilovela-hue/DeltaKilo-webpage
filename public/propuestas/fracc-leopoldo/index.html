@@ -353,6 +353,25 @@
     .fab,.prop-fab{bottom:16px}
     .prop-fab{left:14px;padding:13px 16px;font-size:13.5px}
   }
+  /* recorrido 3D */
+  .tour-sec{background:var(--sand)}
+  .tour{position:relative;margin-top:56px;aspect-ratio:16/9;max-height:80vh;width:100%;border-radius:var(--r);overflow:hidden;background:var(--ink);box-shadow:0 30px 70px -30px rgba(18,26,20,.45)}
+  .tour iframe,.tour-cover{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .tour-cover{display:block;padding:0;background:var(--ink);cursor:pointer;color:#fff}
+  .tour-cover img{width:100%;height:100%;object-fit:cover;opacity:.55;transition:opacity .4s,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+  .tour-cover:hover img{opacity:.7;transform:scale(1.03)}
+  .tour-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+  .tour-play i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 10px rgba(176,138,82,.25);transition:transform .3s}
+  .tour-cover:hover .tour-play i{transform:scale(1.06)}
+  .tour-play i svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .tour-play b{font-family:var(--serif);font-weight:500;font-size:clamp(28px,3.4vw,42px);line-height:1}
+  .tour-play small{font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--brass-l)}
+  .tour-cover:focus-visible{outline:2px solid var(--brass);outline-offset:-6px}
+  .tour-foot{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;margin-top:28px}
+  .tour-pts{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;flex:1 1 640px}
+  .tour-pts li{font-size:14.5px;color:var(--muted);line-height:1.55;border-top:1px solid var(--line);padding-top:14px}
+  .tour-pts b{display:block;font-family:var(--serif);font-weight:600;font-size:21px;color:var(--ink);margin-bottom:4px}
+  @media(max-width:760px){.tour{aspect-ratio:4/5;max-height:none}.tour-pts{grid-template-columns:1fr;gap:16px}.tour-foot .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -378,7 +397,7 @@
   <div class="c hd">
     <a class="logo" href="#inicio" aria-label="Inicio"><img src="assets/logo-lle.png" alt="Fraccionamiento Leopoldo López Esquivel"></a>
     <nav class="menu" aria-label="Secciones">
-      <a href="#desarrollo">Desarrollo</a><a href="#lotes">Lotes</a><a href="#plano">Plano</a><a href="#calculadora">Calculadora</a><a href="#ubicacion">Ubicación</a>
+      <a href="#desarrollo">Desarrollo</a><a href="#lotes">Lotes</a><a href="#plano">Plano</a><a href="#recorrido">Recorrido 3D</a><a href="#calculadora">Calculadora</a><a href="#ubicacion">Ubicación</a>
     </nav>
     <a class="btn btn-line js-wa" href="#" data-msg="Hola, me interesan los terrenos del Fraccionamiento Leopoldo López Esquivel. ¿Me pueden dar informes?"><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg><span>WhatsApp</span></a>
   </div>
@@ -487,6 +506,37 @@
         </div>
         <div class="legend"><span><i style="background:#9bd17c"></i>Área de donación</span><span><i style="background:#6b6b2e"></i>Área verde</span><span><i style="background:#e000c8"></i>Planta de tratamiento</span></div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- RECORRIDO 3D -->
+<section class="sec tour-sec" id="recorrido">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv">Recorrido 3D</span>
+        <h2 class="title rv">Camina tu terreno <em>antes de visitarlo.</em></h2>
+      </div>
+      <p class="lead rv">Todo el fraccionamiento en 3D, a escala del plano oficial. Recorre las calles, ubica tu lote y consulta sus medidas y su precio.</p>
+    </div>
+    <div class="tour rv" id="tour">
+      <button class="tour-cover" id="tourOpen" type="button">
+        <img src="assets/aerea-1.jpg" alt="" loading="lazy">
+        <span class="tour-play">
+          <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i>
+          <b>Iniciar recorrido</b>
+          <small>162 lotes · vista aérea y a pie</small>
+        </span>
+      </button>
+    </div>
+    <div class="tour-foot rv">
+      <ul class="tour-pts">
+        <li><b>Vista aérea</b>Gira y acerca para ver las cinco manzanas y las áreas verdes.</li>
+        <li><b>Modo caminar</b>Recorre las calles a la altura de tus ojos, como en una visita.</li>
+        <li><b>Ficha de cada lote</b>Toca cualquier lote para ver frente, fondo y precio.</li>
+      </ul>
+      <a class="btn btn-line" href="recorrido/" target="_blank" rel="noopener">Abrir en pantalla completa</a>
     </div>
   </div>
 </section>
@@ -877,6 +927,19 @@
         err.innerHTML = 'No pudimos enviar tus datos. Inténtalo de nuevo o <a href="' + waUrl(t) + '" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.';
         err.style.display = 'block';
       });
+  });
+})();
+</script>
+<script>
+(function(){
+  var t=document.getElementById('tour'), b=document.getElementById('tourOpen');
+  if(!t||!b) return;
+  b.addEventListener('click', function(){
+    if(window.matchMedia('(max-width:760px)').matches){ location.href='recorrido/'; return; }
+    var f=document.createElement('iframe');
+    f.src='recorrido/?embed=1'; f.title='Recorrido 3D del Fraccionamiento Leopoldo López Esquivel';
+    f.setAttribute('allow','fullscreen'); f.setAttribute('allowfullscreen','');
+    t.appendChild(f); b.remove(); f.focus();
   });
 })();
 </script>
