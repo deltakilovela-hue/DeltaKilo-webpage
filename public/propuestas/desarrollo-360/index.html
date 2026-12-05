@@ -530,7 +530,8 @@
   addEventListener('beforeprint', function(){ document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); }); document.querySelectorAll('details').forEach(function(d){ d.open = true; }); });
 
   // Formulario → /api/lead del sitio de Delta Kilo (reenvía al webhook de GHL en el servidor)
-  var API = /(^|\.)deltakilo\.com\.mx$/.test(location.hostname) && !/^propuestas\./.test(location.hostname) ? '/api/lead' : 'https://www.deltakilo.com.mx/api/lead';
+  // Mismo origen en www.deltakilo.com.mx y en propuestas.deltakilo.com.mx (el proxy deja pasar /api/)
+  var API = /(^|\.)deltakilo\.com\.mx$/.test(location.hostname) ? '/api/lead' : 'https://www.deltakilo.com.mx/api/lead';
   var f = document.getElementById('lf'), err = document.getElementById('fErr'), btn = document.getElementById('fBtn');
   f.addEventListener('submit', function(e){
     e.preventDefault();
