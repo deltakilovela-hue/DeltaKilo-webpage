@@ -444,3 +444,23 @@ body {
   from { opacity: var(--opacity-min, 0.05); }
   to   { opacity: var(--opacity-max, 0.4); }
 }
+
+/* ─── AK BOT NOTICIAS: cuerpo del artículo (Markdown) ─── */
+.noticia-prose { color: rgba(255,255,255,0.68); font-size: 1rem; line-height: 1.75; }
+.noticia-prose > * + * { margin-top: 1.1em; }
+.noticia-prose h2 { color: #fff; font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin-top: 2em; }
+.noticia-prose h3 { color: #fff; font-size: 1.1rem; font-weight: 700; margin-top: 1.6em; }
+.noticia-prose strong { color: #fff; font-weight: 600; }
+.noticia-prose a { color: #0dcfcf; text-decoration: underline; text-underline-offset: 3px; }
+.noticia-prose ul, .noticia-prose ol { padding-left: 1.3em; }
+.noticia-prose ul { list-style: disc; }
+.noticia-prose ol { list-style: decimal; }
+.noticia-prose li + li { margin-top: 0.4em; }
+.noticia-prose li::marker { color: #0dcfcf; }
+.noticia-prose blockquote { border-left: 3px solid #0dcfcf; padding: 0.2em 0 0.2em 1em; color: rgba(255,255,255,0.8); }
+.noticia-prose img { width: 100%; height: auto; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.1); margin: 1.6em auto 0.4em; }
+.noticia-prose p:has(> img) + p > em:only-child { display: block; font-size: 0.75rem; color: rgba(255,255,255,0.35); text-align: center; }
+.noticia-prose table { width: 100%; font-size: 0.9rem; border-collapse: collapse; display: block; overflow-x: auto; }
+.noticia-prose td { white-space: nowrap; }
+.noticia-prose th, .noticia-prose td { border-bottom: 1px solid rgba(255,255,255,0.1); padding: 0.6em 0.5em; text-align: left; }
+.noticia-prose th { color: #fff; }

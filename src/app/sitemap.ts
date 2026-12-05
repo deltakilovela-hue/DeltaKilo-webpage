@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { execSync } from "node:child_process";
+import { getNoticias } from "@/lib/noticias";
 
 const BASE_URL = "https://www.deltakilo.com.mx";
 
@@ -14,7 +15,20 @@ function lastModified(filePath: string): Date {
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const noticias: MetadataRoute.Sitemap = getNoticias().map((n) => ({
+    url: `${BASE_URL}/noticias/${n.slug}`,
+    lastModified: lastModified(`content/noticias/${n.slug}.md`),
+    changeFrequency: "yearly",
+    priority: 0.6,
+  }));
   return [
+    ...noticias,
+    {
+      url: `${BASE_URL}/noticias`,
+      lastModified: noticias[0]?.lastModified ?? new Date(),
+      changeFrequency: "weekly",
+      priority: 0.75,
+    },
     {
       url: BASE_URL,
       lastModified: lastModified("src/app/(main)/page.tsx"),
