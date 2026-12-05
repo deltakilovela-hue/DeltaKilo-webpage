@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Inversionistas · Residencial Los Encinos (demo)</title>
+<meta name="description" content="Demo de Desarrollo 360: página para inversionistas de un desarrollo ficticio, con oferta de coinversión, inventario, valor estimado y calculadora de escenarios.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Oportunidad de coinversión · Residencial Los Encinos (demo)">
+<meta property="og:description" content="Demo de Desarrollo 360: así se presenta un desarrollo a posibles socios.">
+<meta property="og:image" content="https://propuestas.deltakilo.com.mx/desarrollo-360/demo/assets/hero-aerea.jpg">
+<meta property="og:url" content="https://propuestas.deltakilo.com.mx/desarrollo-360/demo/inversionistas/">
+<meta name="theme-color" content="#1C2B21">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#121A14; --forest:#1C2B21; --moss:#4A6340; --leaf-l:#B7D08F;
+    --ivory:#F7F4EE; --sand:#EEE8DD; --stone:#DCD2C2;
+    --brass:#B08A52; --brass-d:#97733F; --brass-l:#D8BB86;
+    --text:#1E2620; --muted:#686F63; --line:rgba(18,26,20,.12); --line-l:rgba(247,244,238,.16); --soft-l:#B8C1B3;
+    --wa:#1F9D58; --serif:'Cormorant Garamond',Georgia,serif; --sans:'Manrope',system-ui,sans-serif; --r:4px;
+  }
+  html{scroll-behavior:smooth;scroll-padding-top:80px}
+  body{font-family:var(--sans);background:var(--ivory);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.6;font-size:16px}
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  button,input{font:inherit;color:inherit}
+  .c{max-width:1160px;margin:0 auto;padding-left:32px;padding-right:32px}
+  .sec{padding:110px 0}
+  .label{display:inline-flex;align-items:center;gap:14px;font-size:11.5px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--brass)}
+  .label::before{content:'';width:34px;height:1px;background:currentColor}
+  .title{font-family:var(--serif);font-weight:500;font-size:clamp(36px,4.4vw,58px);line-height:1.05;letter-spacing:-.01em;color:var(--ink);margin:18px 0 18px;font-variant-numeric:lining-nums}
+  .title em{font-style:italic;color:var(--moss)}
+  .lead{font-size:17px;color:var(--muted);max-width:640px;line-height:1.75}
+  .dark{background:var(--forest);color:var(--ivory)}
+  .dark .title{color:var(--ivory)}.dark .title em{color:var(--brass-l)}.dark .lead{color:var(--soft-l)}.dark .label{color:var(--brass-l)}
+  .sand{background:var(--sand)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:var(--r);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;border:1px solid transparent;cursor:pointer;transition:background .25s,color .25s,transform .25s;text-align:center}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-brass{background:var(--brass);color:#fff}.btn-brass:hover{background:var(--brass-d)}
+  .btn-ghost{border-color:rgba(255,255,255,.5);color:#fff;background:rgba(255,255,255,.06)}.btn-ghost:hover{background:#fff;color:var(--ink)}
+  .btn-line{border-color:var(--ink);color:var(--ink)}.btn-line:hover{background:var(--ink);color:var(--ivory)}
+  .wa-i{width:18px;height:18px;fill:currentColor;flex-shrink:0}
+  .btns{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+
+  header{position:fixed;left:0;right:0;top:0;z-index:50;background:rgba(247,244,238,.94);backdrop-filter:blur(16px);box-shadow:0 1px 0 var(--line)}
+  .hd{display:flex;align-items:center;justify-content:space-between;height:70px;gap:20px}
+  .hd-l{display:flex;align-items:center;gap:16px}
+  .hd img{height:46px;width:auto;background:#fff;border-radius:var(--r);padding:3px 7px}
+  .hd-tag{font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--brass)}
+  .hd .btn{min-height:42px;padding:0 18px;font-size:12px}
+  @media(max-width:600px){.hd-tag{display:none}.hd .btn span{display:none}.hd .btn{padding:0 14px}}
+
+  .hero{position:relative;min-height:92vh;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;overflow:hidden;background:var(--ink)}
+  .hero-bg{position:absolute;inset:0;background:url('../assets/hero-aerea.jpg') center 55%/cover no-repeat}
+  .hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,18,13,.55),rgba(12,18,13,.25) 35%,rgba(12,18,13,.9)),linear-gradient(90deg,rgba(12,18,13,.6),transparent 70%)}
+  .hero-in{position:relative;z-index:1;padding-top:170px;padding-bottom:60px}
+  .hero .label{color:var(--brass-l)}
+  .hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(46px,7vw,96px);line-height:.98;letter-spacing:-.015em;margin:22px 0 22px;max-width:900px}
+  .hero h1 em{font-style:italic;color:var(--brass-l)}
+  .hero p{font-size:clamp(16px,1.6vw,18.5px);max-width:600px;color:#E2E6DC;line-height:1.7}
+  .hero-bar{position:relative;z-index:1;border-top:1px solid rgba(255,255,255,.16);background:rgba(12,18,13,.55);backdrop-filter:blur(14px)}
+  .hero-bar .c{display:grid;grid-template-columns:repeat(4,1fr)}
+  .hb{padding:24px 22px;border-left:1px solid rgba(255,255,255,.12)}.hb:first-child{border-left:0;padding-left:0}
+  .hb b{display:block;font-family:var(--serif);font-weight:500;font-size:34px;line-height:1;font-variant-numeric:lining-nums}
+  .hb span{display:block;margin-top:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#C2C9BC}
+  @media(max-width:900px){.hero-bar .c{grid-template-columns:1fr 1fr}.hb{padding:18px 16px}.hb:nth-child(3){border-left:0;padding-left:0}.hb:nth-child(n+3){border-top:1px solid rgba(255,255,255,.12)}}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:start}
+  .two>*{min-width:0}
+  @media(max-width:940px){.two{grid-template-columns:1fr;gap:44px}}
+  .facts{border-top:1px solid var(--line)}
+  .facts div{display:grid;grid-template-columns:170px 1fr;gap:16px;padding:15px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .facts dt{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+  .facts dd{color:var(--ink)}
+  @media(max-width:520px){.facts div{grid-template-columns:1fr;gap:2px}}
+  .fig{position:relative}
+  .fig img{width:100%;border-radius:var(--r);box-shadow:0 30px 70px rgba(18,26,20,.18)}
+  .fig figcaption{margin-top:12px;font-size:12.5px;color:var(--muted)}
+
+  .tbl-wrap{overflow-x:auto;margin-top:44px}
+  table{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
+  th{text-align:right;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 14px 12px;border-bottom:1px solid var(--ink)}
+  td{text-align:right;padding:15px 14px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left;padding-left:0}
+  th:last-child,td:last-child{padding-right:0}
+  td b{font-family:var(--serif);font-weight:600;font-size:20px}
+  tfoot td{font-weight:800;border-bottom:0;border-top:1px solid var(--ink)}
+  .tnote{font-size:13px;color:var(--muted);margin-top:16px}
+
+  .vals{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-l);border:1px solid var(--line-l);margin-top:56px}
+  @media(max-width:900px){.vals{grid-template-columns:1fr}}
+  .val{background:var(--forest);padding:36px 32px}
+  .val span{display:block;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--soft-l)}
+  .val b{display:block;font-family:var(--serif);font-weight:500;font-size:clamp(46px,5vw,64px);line-height:1;margin:14px 0 10px;color:var(--ivory);font-variant-numeric:lining-nums}
+  .val p{font-size:14px;color:var(--soft-l)}
+  .val.hl{background:#24382A}.val.hl b{color:var(--brass-l)}
+  .vnote{font-size:13px;color:var(--soft-l);margin-top:18px;max-width:860px}
+
+  .stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:60px;position:relative}
+  .stages::before{content:'';position:absolute;left:0;right:0;top:23px;height:1px;background:var(--stone)}
+  .stg{position:relative;padding-right:26px}
+  .stg-dot{position:relative;z-index:1;width:47px;height:47px;border-radius:50%;border:1px solid var(--brass);background:var(--sand);color:var(--brass);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:20px;font-weight:600}
+  .stg-dot,.uses li b,.card .n,.steps li::before,td b,.who .n{font-variant-numeric:lining-nums}
+  .stg.now .stg-dot{background:var(--brass);color:#fff}
+  .stg-when{display:block;margin-top:22px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+  .stg h3{font-family:var(--serif);font-weight:600;font-size:25px;line-height:1.1;color:var(--ink);margin:8px 0}
+  .stg p{font-size:14.5px;color:var(--muted);line-height:1.65}
+  @media(max-width:900px){.stages{grid-template-columns:1fr;gap:28px}.stages::before{left:23px;right:auto;top:0;bottom:0;width:1px;height:auto}.stg{display:grid;grid-template-columns:47px 1fr;column-gap:20px;padding-right:0}.stg-dot{grid-row:span 3}.stg-when{margin-top:4px}}
+
+  .offer{display:grid;grid-template-columns:1fr 1.1fr;gap:0;margin-top:56px;border:1px solid var(--line);background:#fff}
+  @media(max-width:900px){.offer{grid-template-columns:1fr}}
+  .offer-l{background:var(--forest);color:var(--ivory);padding:44px}
+  .offer-l .big{font-family:var(--serif);font-weight:500;font-size:clamp(84px,10vw,130px);line-height:.9;color:var(--brass-l);font-variant-numeric:lining-nums}
+  .offer-l h3{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.15;margin:10px 0 14px}
+  .offer-l p{color:var(--soft-l);font-size:15px}
+  .offer-l .tbd{display:inline-block;margin-top:22px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;border:1px solid rgba(216,187,134,.5);color:var(--brass-l);padding:8px 12px;border-radius:2px}
+  .offer-r{padding:44px}
+  .offer-r h4{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--brass);margin-bottom:14px}
+  .uses{list-style:none;border-top:1px solid var(--line);margin-bottom:30px}
+  .uses li{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .uses li b{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--brass);width:28px;flex-shrink:0;line-height:1.1}
+  .uses li span{color:var(--muted)}
+  .uses li strong{display:block;color:var(--ink);font-weight:700}
+
+  .calc{display:grid;grid-template-columns:1fr 1.1fr;margin-top:56px;border:1px solid var(--line);background:#fff}
+  .calc>*,.offer>*{min-width:0}
+  @media(max-width:900px){.calc{grid-template-columns:1fr}}
+  .calc-in{padding:40px;display:grid;gap:26px;align-content:start}
+  .fld label{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--forest);margin-bottom:10px}
+  .money{display:flex;align-items:center;border:1px solid var(--stone);border-radius:var(--r);background:#fff}
+  .money span{padding:0 0 0 16px;font-family:var(--serif);font-size:26px;color:var(--muted)}
+  .money input{flex:1;min-width:0;width:100%;border:0;outline:0;padding:12px 16px 12px 8px;font-family:var(--serif);font-size:30px;font-weight:600;background:transparent;font-variant-numeric:lining-nums}
+  .money:focus-within{border-color:var(--brass);box-shadow:0 0 0 3px rgba(176,138,82,.16)}
+  input[type=range]{width:100%;accent-color:var(--brass)}
+  .rng{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:6px}
+  .calc-hint{font-size:13px;color:var(--muted)}
+  .calc-out{background:var(--forest);color:var(--ivory);padding:40px}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line-l);font-size:15px}
+  .row span{color:var(--soft-l)}.row b{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .row.k b{font-family:var(--serif);font-size:34px;font-weight:500;color:var(--brass-l);font-variant-numeric:lining-nums}
+  .calc-out .fine{font-size:12px;color:var(--soft-l);margin-top:18px}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:56px}
+  @media(max-width:900px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--ivory);padding:38px 32px}
+  .card .n{font-family:var(--serif);font-size:20px;color:var(--brass)}
+  .card h3{font-family:var(--serif);font-weight:600;font-size:27px;line-height:1.1;color:var(--ink);margin:16px 0 10px}
+  .card p{font-size:14.5px;color:var(--muted);line-height:1.7}
+
+  .funnel{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line-l);border:1px solid var(--line-l);margin-top:50px}
+  @media(max-width:900px){.funnel{grid-template-columns:1fr 1fr}}
+  .funnel div{background:var(--forest);padding:28px 24px}
+  .funnel b{display:block;font-family:var(--serif);font-weight:500;font-size:44px;line-height:1;color:var(--brass-l);font-variant-numeric:lining-nums}
+  .funnel span{display:block;margin-top:10px;font-size:13px;color:var(--soft-l)}
+
+  .steps{list-style:none;counter-reset:s;border-top:1px solid var(--line);margin-top:40px}
+  .steps li{counter-increment:s;display:grid;grid-template-columns:60px 1fr;gap:10px;padding:22px 0;border-bottom:1px solid var(--line)}
+  .steps li::before{content:'0' counter(s);font-family:var(--serif);font-size:30px;color:var(--brass);line-height:1}
+  .steps b{display:block;font-family:var(--serif);font-size:24px;font-weight:600;color:var(--ink);line-height:1.15}
+  .steps span{font-size:15px;color:var(--muted)}
+
+  .final{position:relative;text-align:center;padding:130px 0;color:#fff;overflow:hidden}
+  .final::before{content:'';position:absolute;inset:0;background:url('../assets/calle.jpg') center/cover}
+  .final::after{content:'';position:absolute;inset:0;background:rgba(12,18,13,.8)}
+  .final .c{position:relative;z-index:1}
+  .final .title{color:#fff;max-width:820px;margin:18px auto}
+  .final .title em{color:var(--brass-l)}
+  .final .lead{color:#D6DCD0;margin:0 auto}
+  .final .label{color:var(--brass-l)}
+  .final .btns{justify-content:center}
+  footer{background:var(--ink);color:#8E978A;font-size:12.5px;padding:44px 0}
+  footer p{max-width:900px;line-height:1.75}
+  footer b{color:#fff;font-weight:600}
+  .fab{position:fixed;right:20px;bottom:20px;z-index:60;width:58px;height:58px;border-radius:50%;background:var(--wa);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 34px rgba(31,157,88,.42)}
+  .fab svg{width:29px;height:29px;fill:#fff}
+  .rv{opacity:0;transform:translateY(24px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+  .print-only{display:none}
+
+  @media(max-width:600px){
+    .c{padding-left:18px;padding-right:18px}
+    .sec{padding:76px 0}
+    .hero-in{padding-top:130px;padding-bottom:40px}
+    .btns .btn{width:100%}
+    .hb b{font-size:26px}
+    .offer-l,.offer-r,.calc-in,.calc-out{padding:26px}
+    .val{padding:28px 24px}
+  }
+
+  @media print{
+    @page{size:A4;margin:0}
+    html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:14px}
+    header,.fab,.no-print{display:none!important}
+    .print-only{display:block}
+    .rv{opacity:1!important;transform:none!important}
+    .c{padding-left:44px;padding-right:44px}
+    .hero{min-height:297mm;break-after:page}
+    .hero-in{padding-top:120px}
+    .sec{min-height:297mm;padding:60px 0;break-before:page}
+    #pasos{min-height:0}
+    .title{font-size:44px}
+    .lead{font-size:15px}
+    .two{grid-template-columns:1.1fr .9fr;gap:36px}
+    #inventario .two{grid-template-columns:1fr;gap:10px}
+    .facts div{grid-template-columns:120px 1fr;font-size:13.5px;padding:11px 0}
+    .tbl-wrap{overflow:visible;margin-top:24px}
+    table{min-width:0;font-size:14px}
+    td{padding:11px 12px}
+    .vals,.cards{grid-template-columns:repeat(3,1fr)}
+    .val{padding:28px 24px}
+    .val b{font-size:44px}
+    .funnel{grid-template-columns:repeat(4,1fr)}
+    .funnel b{font-size:36px}
+    .stages{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .stages::before{left:0;right:0;top:23px;bottom:auto;width:auto;height:1px}
+    .stg{display:block;padding-right:16px}
+    .stg-when{margin-top:20px}
+    .stg p{font-size:13px}
+    .offer{grid-template-columns:1fr 1.1fr}
+    .offer-l,.offer-r{padding:32px}
+    .offer-l .big{font-size:96px}
+    .vals,.stages,.offer,.cards,.funnel,.steps li,.facts div,tr,.fig{break-inside:avoid}
+    .title,.label{break-after:avoid}
+    .final{padding:70px 0;break-inside:avoid}
+    footer{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wa" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.4c-.1.1-.2.3 0 .5.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.3Z"/></symbol>
+</svg>
+
+<header>
+  <div class="c hd">
+    <div class="hd-l"><img src="../assets/logo.svg" alt="Residencial Los Encinos"><span class="hd-tag">Inversionistas · Demo</span></div>
+    <a class="btn btn-line js-wa" href="#" data-msg="Hola, me interesa la oportunidad de coinversión en Residencial Los Encinos (vi la demo de Desarrollo 360). ¿Podemos agendar una reunión?"><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg><span>Agendar reunión</span></a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-bg" role="img" aria-label="Vista aérea del desarrollo"></div>
+  <div class="c hero-in">
+    <span class="label">Oportunidad de coinversión</span>
+    <h1>Sé socio de un fraccionamiento <em>en crecimiento.</em></h1>
+    <p>Residencial Los Encinos busca un socio que impulse la urbanización y las ventas. El desarrollo ofrece el 25 % del proyecto a cambio de una aportación de capital.</p>
+    <div class="btns no-print">
+      <a class="btn btn-brass js-wa" href="#" data-msg="Hola, me interesa la oportunidad de coinversión en Residencial Los Encinos (vi la demo de Desarrollo 360). ¿Podemos agendar una reunión?"><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg>Agendar reunión</a>
+      <a class="btn btn-ghost" href="Residencial-Los-Encinos-Inversionistas.pdf" download>Descargar PDF</a>
+    </div>
+  </div>
+  <div class="hero-bar">
+    <div class="c">
+      <div class="hb"><b>82</b><span>Lotes en 5 manzanas</span></div>
+      <div class="hb"><b>2.27 ha</b><span>Superficie total</span></div>
+      <div class="hb"><b>≈ $19.4 M</b><span>Inventario a precio de contado</span></div>
+      <div class="hb"><b>25 %</b><span>Participación para el socio</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROYECTO -->
+<section class="sec" id="proyecto">
+  <div class="c two">
+    <div>
+      <span class="label rv">El proyecto</span>
+      <h2 class="title rv">Lotes de entrada, <em>en una zona con demanda.</em></h2>
+      <p class="lead rv">Residencial en preventa a 10 minutos del centro, sobre vialidad principal. Se vende con financiamiento directo y la urbanización avanza por etapas.</p>
+      <dl class="facts rv" style="margin-top:34px">
+        <div><dt>Ubicación</dt><dd>Zona poniente, a 10 minutos del centro (dato de muestra)</dd></div>
+        <div><dt>Plano</dt><dd>Lotificación de muestra</dd></div>
+        <div><dt>Superficie</dt><dd>22,672 m² en total · 12,320 m² vendibles (54 %)</dd></div>
+        <div><dt>Lotes</dt><dd>82 lotes unifamiliares de 120 a 200 m²</dd></div>
+        <div><dt>Áreas comunes</dt><dd>Calles pavimentadas, área verde, área de donación y planta de tratamiento</dd></div>
+        <div><dt>Venta</dt><dd>Trato directo · contado o 20 % de enganche y 36 mensualidades</dd></div>
+        <div><dt>Inventario</dt><dd>Todo disponible (preventa)</dd></div>
+      </dl>
+    </div>
+    <figure class="fig rv">
+      <img src="../assets/hero-aerea.jpg" alt="Vista aérea del desarrollo">
+      <figcaption>Imagen de muestra. En un desarrollo real: foto de dron con el trazo de las manzanas.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- INVENTARIO -->
+<section class="sec sand" id="inventario">
+  <div class="c">
+    <span class="label rv">Inventario y precios</span>
+    <h2 class="title rv">82 lotes, <em>cuatro medidas.</em></h2>
+    <div class="two" style="gap:56px">
+      <div class="tbl-wrap rv">
+        <table>
+          <thead><tr><th>Manzana</th><th>Lotes</th><th>m² de lotes</th></tr></thead>
+          <tbody>
+            <tr><td><b>A</b> · frente a la calzada</td><td>18</td><td>2,800</td></tr>
+            <tr><td><b>B</b> · frente a la calzada</td><td>18</td><td>2,800</td></tr>
+            <tr><td><b>C</b> · centro</td><td>20</td><td>2,640</td></tr>
+            <tr><td><b>D</b> · centro</td><td>18</td><td>2,640</td></tr>
+            <tr><td><b>E</b> · junto al área verde</td><td>8</td><td>1,440</td></tr>
+          </tbody>
+          <tfoot><tr><td>Total</td><td>82</td><td>12,320</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="tbl-wrap rv">
+        <table>
+          <thead><tr><th>Medida</th><th>Contado</th><th>Financiado</th></tr></thead>
+          <tbody>
+            <tr><td><b>8 × 15</b> · 120 m²</td><td>$180,000</td><td>$234,000</td></tr>
+            <tr><td><b>8 × 18</b> · 144 m²</td><td>$216,000</td><td>$280,800</td></tr>
+            <tr><td><b>10 × 18</b> · 180 m²</td><td>$270,000</td><td>$351,000</td></tr>
+            <tr><td><b>10 × 20</b> · 200 m², calzada</td><td>$360,000</td><td>$468,000</td></tr>
+          </tbody>
+        </table>
+        <p class="tnote">Precios de preventa. Financiado: 20 % de enganche y 36 mensualidades fijas, directo con el desarrollo. Equivale a $1,500 por m² de contado ($1,800 sobre la calzada).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VALOR -->
+<section class="sec dark" id="valor">
+  <div class="c">
+    <span class="label rv">Valor del inventario</span>
+    <h2 class="title rv">Lo que vale el proyecto <em>a precio de hoy.</em></h2>
+    <p class="lead rv">Estimado con la lista de precios vigente sobre los 12,320 m² vendibles. El valor real depende de cuántos lotes se vendan de contado y cuántos financiados.</p>
+    <div class="vals rv">
+      <div class="val"><span>Todo de contado</span><b>≈ $19.4 M</b><p>Valor del inventario a precio de contado de preventa.</p></div>
+      <div class="val"><span>Todo financiado</span><b>≈ $25.3 M</b><p>Si todos los lotes se venden a 36 meses (precio financiado).</p></div>
+      <div class="val hl"><span>25 % para el socio</span><b>$4.9–6.3 M</b><p>Participación del 25 % sobre ese valor de ventas.</p></div>
+    </div>
+    <p class="vnote rv">Ventas brutas a precio de preventa, antes de costos de urbanización, comercialización, comisiones e impuestos. Conforme avanza la obra, el precio de lista de los lotes que queden por vender se actualiza.</p>
+  </div>
+</section>
+
+<!-- SERVICIOS -->
+<section class="sec sand" id="servicios">
+  <div class="c">
+    <span class="label rv">Plan de servicios</span>
+    <h2 class="title rv">Un desarrollo que avanza <em>por etapas.</em></h2>
+    <p class="lead rv">Cada servicio que llega hace más atractivo el terreno y permite actualizar el precio de lista. Ahí es donde la aportación de capital acelera el proyecto.</p>
+    <div class="stages">
+      <div class="stg now rv"><div class="stg-dot">1</div><span class="stg-when">Hoy</span><h3>Preventa</h3><p>Lotes trazados y precio de lanzamiento, con financiamiento directo a 36 meses.</p></div>
+      <div class="stg rv"><div class="stg-dot">2</div><span class="stg-when">En obra</span><h3>Urbanización</h3><p>Calles pavimentadas, banquetas, guarniciones y alumbrado, empezando por la calzada de acceso para que el avance se vea desde fuera.</p></div>
+      <div class="stg rv"><div class="stg-dot">3</div><span class="stg-when">Meta: 6 meses</span><h3>Luz y agua</h3><p>Red eléctrica y de agua potable por etapas, con factibilidades en trámite.</p></div>
+      <div class="stg rv"><div class="stg-dot">4</div><span class="stg-when">Segunda fase</span><h3>Construcción</h3><p>Casa muestra y oferta de construcción a los compradores. En el frente de calzada, locales comerciales con una constructora o un inversionista.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- OFERTA -->
+<section class="sec" id="oferta">
+  <div class="c">
+    <span class="label rv">La propuesta</span>
+    <h2 class="title rv">25 % del proyecto <em>por una aportación de capital.</em></h2>
+    <div class="offer rv">
+      <div class="offer-l">
+        <div class="big">25 %</div>
+        <h3>Participación en Residencial Los Encinos</h3>
+        <p>A cambio de una aportación de capital que impulse los servicios y las ventas. Los términos de la participación (utilidades, calendario de aportación y de pagos, decisiones) se acuerdan por contrato.</p>
+        <span class="tbd">Monto de la aportación: por definir con el desarrollador</span>
+      </div>
+      <div class="offer-r">
+        <h4>Destino propuesto de la aportación</h4>
+        <ul class="uses">
+          <li><b>1</b><div><strong>Urbanización</strong><span>Pavimento, banquetas y alumbrado, empezando por la calzada de acceso.</span></div></li>
+          <li><b>2</b><div><strong>Luz y agua</strong><span>Redes y conexiones con las factibilidades del desarrollo.</span></div></li>
+          <li><b>3</b><div><strong>Comercialización</strong><span>Pauta digital, página de ventas, asistente de WhatsApp y CRM.</span></div></li>
+          <li><b>4</b><div><strong>Casa modelo</strong><span>Para abrir la venta de construcción a los compradores.</span></div></li>
+        </ul>
+        <h4>Por qué ahora</h4>
+        <p style="color:var(--muted);font-size:15px">El socio entra en preventa. Cada etapa de obra que se completa permite subir el precio de lista de los lotes que quedan por vender.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ESCENARIOS -->
+<section class="sec sand no-print" id="escenarios">
+  <div class="c">
+    <span class="label rv">Escenarios</span>
+    <h2 class="title rv">Calcula tu <em>escenario.</em></h2>
+    <p class="lead rv">Escribe un monto de aportación y la proporción de ventas financiadas para ver la valuación implícita y lo que representa el 25 % de las ventas brutas.</p>
+    <div class="calc rv">
+      <div class="calc-in">
+        <div class="fld"><label for="aport">Aportación de capital</label><div class="money"><span>$</span><input id="aport" inputmode="numeric" placeholder="Monto en pesos" aria-label="Aportación de capital en pesos"></div></div>
+        <div class="fld"><label for="fin">Ventas financiadas: <span id="finTx">50 %</span></label><input type="range" id="fin" min="0" max="100" step="10" value="50"><div class="rng"><span>Todo de contado</span><span>Todo financiado</span></div></div>
+        <p class="calc-hint">Ritmo de referencia: 6 a 8 lotes al mes, con lo que el inventario se coloca en 11 a 14 meses. La cobranza de las ventas financiadas llega en 36 mensualidades.</p>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <div class="row"><span>Ventas brutas estimadas</span><b id="oVentas">—</b></div>
+        <div class="row k"><span>25 % de las ventas</span><b id="oSocio">—</b></div>
+        <div class="row"><span>Valuación implícita del 100 %</span><b id="oVal">—</b></div>
+        <div class="row"><span>25 % de ventas ÷ aportación</span><b id="oMult">—</b></div>
+        <p class="fine">Cálculo ilustrativo sobre ventas brutas a precio de preventa, antes de costos de urbanización, comercialización, comisiones e impuestos. No es una promesa de rendimiento.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMERCIAL -->
+<section class="sec dark" id="comercial">
+  <div class="c">
+    <span class="label rv">Plan comercial</span>
+    <h2 class="title rv">Un sistema de ventas <em>que filtra antes de agendar.</em></h2>
+    <p class="lead rv">Pauta en Meta para tres mercados, página con plano y calculadora, asistente de IA en WhatsApp y CRM. Solo llegan a cita las personas que ya resolvieron sus dudas y tienen claro cómo van a pagar.</p>
+    <div class="funnel rv">
+      <div><b>300–380</b><span>Conversaciones al mes</span></div>
+      <div><b>60–75</b><span>Interesados calificados</span></div>
+      <div><b>21–27</b><span>Visitas o videollamadas</span></div>
+      <div><b>6–8</b><span>Lotes apartados al mes</span></div>
+    </div>
+    <p class="vnote rv">Meta de referencia del plan comercial propuesto por Delta Kilo, a validar con datos reales desde el primer mes. Mercados: familias de la región, paisanos en Estados Unidos e inversionistas de la región.</p>
+  </div>
+</section>
+
+<!-- VISIÓN -->
+<section class="sec" id="vision">
+  <div class="c">
+    <span class="label rv">Visión</span>
+    <h2 class="title rv">Más allá del lote: <em>lo que sigue.</em></h2>
+    <div class="cards">
+      <div class="card rv"><span class="n">01</span><h3>Frente de calzada</h3><p>Locales comerciales en asociación con una constructora o un inversionista.</p></div>
+      <div class="card rv"><span class="n">02</span><h3>Casa modelo</h3><p>Una casa muestra para ofrecer la construcción a quien ya compró su terreno.</p></div>
+      <div class="card rv"><span class="n">03</span><h3>Precio por etapas</h3><p>Urbanización, servicios y construcción visibles hacen más atractivo el desarrollo y permiten actualizar el precio de lista por etapas.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PASOS -->
+<section class="sec sand" id="pasos">
+  <div class="c two">
+    <div>
+      <span class="label rv">Siguientes pasos</span>
+      <h2 class="title rv">Cómo <em>avanzamos.</em></h2>
+      <p class="lead rv">La documentación del predio y del proyecto se comparte en la reunión, para que tomes la decisión con toda la información.</p>
+    </div>
+    <ol class="steps rv">
+      <li><div><b>Reunión y visita al terreno</b><span>Conoce el predio, el plano y el avance de los servicios con el desarrollador.</span></div></li>
+      <li><div><b>Revisión de documentos</b><span>Situación jurídica del predio, plano autorizado, factibilidades y presupuesto de obra.</span></div></li>
+      <li><div><b>Términos y contrato</b><span>Monto de la aportación, calendario, reparto y decisiones, por escrito.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="final">
+  <div class="c">
+    <span class="label rv">Residencial Los Encinos</span>
+    <h2 class="title rv">Platiquemos <em>la oportunidad.</em></h2>
+    <p class="lead rv">Agenda una reunión con el desarrollador y una visita al terreno.</p>
+    <div class="btns rv no-print">
+      <a class="btn btn-brass js-wa" href="#" data-msg="Hola, me interesa la oportunidad de coinversión en Residencial Los Encinos (vi la demo de Desarrollo 360). ¿Podemos agendar una reunión?"><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg>Agendar reunión</a>
+      <a class="btn btn-ghost" href="Residencial-Los-Encinos-Inversionistas.pdf" download>Descargar PDF</a>
+    </div>
+    <p class="lead print-only" style="margin-top:20px">WhatsApp: 56 6386 4984</p>
+  </div>
+</section>
+
+<footer>
+  <div class="c">
+    <p><b>Residencial Los Encinos</b> es un desarrollo ficticio: esta página es una demo de Desarrollo 360 de Delta Kilo. En un proyecto real, el documento es informativo para posibles socios, no constituye una oferta pública ni una promesa de rendimiento, y los términos se acuerdan por contrato después de revisar la documentación del proyecto. <a href="../../" style="color:#fff;text-decoration:underline">Conoce Desarrollo 360</a>.</p>
+  </div>
+</footer>
+
+<a class="fab js-wa no-print" href="#" data-msg="Hola, me interesa la oportunidad de coinversión en Residencial Los Encinos (vi la demo de Desarrollo 360)." aria-label="Escribir por WhatsApp"><svg aria-hidden="true"><use href="#wa"/></svg></a>
+
+<script>
+(function(){
+  var WA = '5215663864984';
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('.js-wa'); if(!a) return;
+    e.preventDefault();
+    window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(a.dataset.msg || 'Hola'), '_blank', 'noopener');
+  });
+  if('IntersectionObserver' in window && !window.matchMedia('print').matches){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting){ x.target.classList.add('in'); io.unobserve(x.target); } }); }, {threshold:.12});
+    document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+  } else { document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); }); }
+  window.addEventListener('beforeprint', function(){ document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); }); });
+
+  // Escenarios: ventas brutas a precio de preventa (financiado = contado + 30 %)
+  var BASE = 19440000;   // valor de contado del inventario de la demo
+  var fmt = function(n){ return '$' + Math.round(n).toLocaleString('es-MX'); };
+  var mill = function(n){ return '$' + (n / 1e6).toLocaleString('es-MX', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' M'; };
+  var ap = document.getElementById('aport'), fin = document.getElementById('fin');
+  function calc(){
+    var f = +fin.value / 100;
+    document.getElementById('finTx').textContent = fin.value + ' %';
+    var ventas = BASE * (1 + .30 * f), socio = ventas * .25;
+    document.getElementById('oVentas').textContent = mill(ventas);
+    document.getElementById('oSocio').textContent = mill(socio);
+    var a = +ap.value.replace(/\D/g, '');
+    if(a > 0){
+      ap.value = a.toLocaleString('es-MX');
+      document.getElementById('oVal').textContent = mill(a * 4);
+      document.getElementById('oMult').textContent = (socio / a).toLocaleString('es-MX', {maximumFractionDigits:1}) + ' veces';
+    } else {
+      document.getElementById('oVal').textContent = '—';
+      document.getElementById('oMult').textContent = '—';
+    }
+  }
+  ap.addEventListener('input', calc); fin.addEventListener('input', calc); calc();
+})();
+</script>
+</body>
+</html>

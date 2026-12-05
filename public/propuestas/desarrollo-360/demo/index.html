@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Residencial Los Encinos · Demo de Desarrollo 360</title>
+<meta name="description" content="Demo de Desarrollo 360 de Delta Kilo: página de ventas de un desarrollo ficticio con plano interactivo, recorrido 3D, calculadora y cotización.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Residencial Los Encinos · Demo de Desarrollo 360">
+<meta property="og:description" content="Así se ve la página de ventas de tu desarrollo: plano interactivo, recorrido 3D, calculadora y cotización a WhatsApp.">
+<meta property="og:image" content="https://propuestas.deltakilo.com.mx/desarrollo-360/demo/assets/hero-aerea.jpg">
+<meta property="og:url" content="https://propuestas.deltakilo.com.mx/desarrollo-360/demo/">
+<meta name="theme-color" content="#1C2B21">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/landing.css">
+<style>
+  .logo img{background:#fff}
+  .gal .v img{width:100%;height:100%;object-fit:cover;border-radius:0}
+  .demo-note{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);border:1px dashed rgba(176,138,82,.6);border-radius:2px;padding:7px 12px}
+  .dark .demo-note{color:var(--brass-l);border-color:rgba(216,187,134,.5)}
+  .loc-fig img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r);box-shadow:0 30px 70px rgba(18,26,20,.16)}
+  .loc-fig{position:relative}
+  .loc-fig::after{content:'';position:absolute;inset:18px -18px -18px 18px;border:1px solid var(--brass);border-radius:var(--r);z-index:-1}
+  .lot-pdf{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:22px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wa" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.4c-.1.1-.2.3 0 .5.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.3Z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16.5 6.5l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 17.5h7M17.5 14v7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5M10 20v-5h4v5"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21h18M6 17v-4M11 17V9M16 17v-6M20 5l-5 4-4-3-6 5"/></symbol>
+  <symbol id="i-school" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></symbol>
+</svg>
+
+<div class="demo" id="demo"><b>Demo de Desarrollo 360</b> · desarrollo y datos ficticios <a href="../">Ver el producto →</a></div>
+
+<header id="hd">
+  <div class="c hd">
+    <a class="logo" href="#inicio" aria-label="Inicio"><img src="assets/logo.svg" alt="Residencial Los Encinos"></a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="#desarrollo">Desarrollo</a><a href="#lotes">Lotes</a><a href="#avance">Avance</a><a href="#plano">Plano</a><a href="#recorrido">Recorrido 3D</a><a href="#calculadora">Calculadora</a><a href="#ubicacion">Ubicación</a>
+    </nav>
+    <a class="btn btn-line js-wa" href="#" data-msg="Hola, vi la demo de Residencial Los Encinos (Desarrollo 360) y quiero informes."><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg><span>WhatsApp</span></a>
+  </div>
+</header>
+
+<section class="hero" id="inicio">
+  <div class="hero-bg" role="img" aria-label="Vista aérea del desarrollo con calles pavimentadas y lotes trazados"></div>
+  <div class="c hero-in">
+    <span class="label">Residencial Los Encinos · Preventa</span>
+    <h1>Tu patrimonio <em>empieza aquí.</em></h1>
+    <p>Lotes de 120 a 200 m² a 10 minutos del centro. De contado desde <b>$180,000</b> o con <b>$46,800 de enganche</b> y 36 mensualidades fijas. Trato directo con el desarrollo.</p>
+    <span class="rustic">Precio de preventa · etapa 1</span>
+    <div class="hero-btns">
+      <a class="btn btn-brass" href="#cotizar">Recibir mi cotización</a>
+      <a class="btn btn-ghost" href="#recorrido">Ver el recorrido 3D</a>
+    </div>
+  </div>
+  <span class="scroll" aria-hidden="true">Desliza</span>
+  <div class="hero-bar">
+    <div class="c">
+      <div class="hb"><b>82</b><span>Lotes · 5 manzanas</span></div>
+      <div class="hb"><b>120–200 m²</b><span>Cuatro medidas</span></div>
+      <div class="hb"><b>$5,200</b><span>Mensualidad desde</span></div>
+      <div class="hb"><b>36 meses</b><span>Sin trámite bancario</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="desarrollo">
+  <div class="c dev">
+    <div>
+      <span class="label rv">El desarrollo</span>
+      <h2 class="title rv">Un residencial planeado, <em>cerca de todo.</em></h2>
+      <p class="lead rv">82 lotes en 5 manzanas, con calles pavimentadas, banquetas, alumbrado, área verde y acceso con camellón. Un lugar para construir tu casa, invertir o dejarle algo propio a tu familia.</p>
+      <div class="feats">
+        <div class="feat rv"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><h3>Trato directo</h3><p>Compras directo con el desarrollo, sin intermediarios.</p></div>
+        <div class="feat rv"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><h3>Sin trámite bancario</h3><p>20 % de enganche y 36 mensualidades fijas.</p></div>
+        <div class="feat rv"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><h3>Bien ubicado</h3><p>A 10 minutos del centro, sobre vialidad principal.</p></div>
+        <div class="feat rv"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><h3>Trazo planeado</h3><p>Manzanas ordenadas, calles internas y áreas comunes.</p></div>
+      </div>
+    </div>
+    <div class="dev-fig rv">
+      <img src="assets/entrada.jpg" alt="Acceso principal del desarrollo con muro de piedra y camellón" loading="lazy">
+      <div class="dev-card"><b>82</b><span>Lotes en 5 manzanas</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec lots-sec" id="lotes">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv">Lotes y precios</span>
+        <h2 class="title rv">Elige la medida <em>que va contigo.</em></h2>
+      </div>
+      <p class="lead rv">Cuatro medidas, un mismo plan: 20 % de enganche y el resto en 36 mensualidades fijas. O de contado, al mejor precio.</p>
+    </div>
+    <div class="lots">
+      <article class="lot rv"><span class="lot-n">01 · El más accesible</span><div class="lot-dim">8 × 15<small>m</small></div><div class="lot-m2">120 m² de terreno</div><div class="lot-price"><span>De contado</span><b>$180,000</b></div><div class="lot-mo"><span>O financiado</span><b>36 pagos de $5,200</b></div><ul><li><span>Enganche</span><b>$46,800</b></li><li><span>Precio financiado</span><b>$234,000</b></li></ul><button class="btn btn-line" data-pick="120">Calcular este lote</button></article>
+      <article class="lot rv"><span class="lot-n">02 · Más fondo</span><div class="lot-dim">8 × 18<small>m</small></div><div class="lot-m2">144 m² de terreno</div><div class="lot-price"><span>De contado</span><b>$216,000</b></div><div class="lot-mo"><span>O financiado</span><b>36 pagos de $6,240</b></div><ul><li><span>Enganche</span><b>$56,160</b></li><li><span>Precio financiado</span><b>$280,800</b></li></ul><button class="btn btn-line" data-pick="144">Calcular este lote</button></article>
+      <article class="lot rv"><span class="lot-n">03 · Más frente</span><div class="lot-dim">10 × 18<small>m</small></div><div class="lot-m2">180 m² de terreno</div><div class="lot-price"><span>De contado</span><b>$270,000</b></div><div class="lot-mo"><span>O financiado</span><b>36 pagos de $7,800</b></div><ul><li><span>Enganche</span><b>$70,200</b></li><li><span>Precio financiado</span><b>$351,000</b></li></ul><button class="btn btn-line" data-pick="180">Calcular este lote</button></article>
+      <article class="lot top rv"><span class="lot-n">04 · Sobre la calzada</span><div class="lot-dim">10 × 20<small>m</small></div><div class="lot-m2">200 m² de terreno<span class="lot-flag">Frente a la calzada de acceso</span></div><div class="lot-price"><span>De contado</span><b>$360,000</b></div><div class="lot-mo"><span>O financiado</span><b>36 pagos de $10,400</b></div><ul><li><span>Enganche</span><b>$93,600</b></li><li><span>Precio financiado</span><b>$468,000</b></li></ul><button class="btn btn-line" data-pick="200">Calcular este lote</button></article>
+    </div>
+    <div class="lot-pdf rv">
+      <p class="note" style="margin-top:0">Precios de preventa en pesos mexicanos, sujetos a cambio y a disponibilidad.</p>
+      <a class="btn btn-dark" href="ficha/Residencial-Los-Encinos-Ficha.pdf" download>Descargar la ficha en PDF</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec stage-sec" id="avance">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv">Avance del desarrollo</span>
+        <h2 class="title rv">Hoy es el mejor precio: <em>el de preventa.</em></h2>
+      </div>
+      <p class="lead rv">El desarrollo avanza por etapas y, conforme se completan, el precio de lista sube.</p>
+    </div>
+    <div class="stages">
+      <div class="stg now rv"><div class="stg-dot">1</div><span class="stg-when">Hoy</span><h3>Preventa</h3><p>Lotes trazados y precio de lanzamiento. Es el momento de entrada más bajo.</p></div>
+      <div class="stg rv"><div class="stg-dot">2</div><span class="stg-when">En obra</span><h3>Urbanización</h3><p>Calles pavimentadas, banquetas y guarniciones en todo el desarrollo.</p></div>
+      <div class="stg rv"><div class="stg-dot">3</div><span class="stg-when">Estimado: 6 meses</span><h3>Luz y agua</h3><p>Alumbrado público, red eléctrica y red de agua potable por etapas.</p></div>
+      <div class="stg rv"><div class="stg-dot">4</div><span class="stg-when">Al cierre</span><h3>Entrega</h3><p>Entrega de lotes con escritura y casa muestra para quien quiera construir.</p></div>
+    </div>
+    <div class="price-cta rv">
+      <div>
+        <h3>Aparta en preventa <em>antes de que suba el precio.</em></h3>
+        <p>Mientras más pronto apartas, mejor precio y más opciones de ubicación tienes.</p>
+      </div>
+      <div class="hero-btns">
+        <a class="btn btn-brass" href="#cotizar">Apartar a precio de hoy</a>
+        <a class="btn btn-ghost js-wa" href="#" data-msg="Hola, quiero saber el avance de obra de Residencial Los Encinos.">Preguntar por el avance</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec dark" id="plano">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv">Plano del desarrollo</span>
+        <h2 class="title rv">Explora las <em>5 manzanas.</em></h2>
+      </div>
+      <p class="lead rv">Toca una letra en el plano para ver cuántos lotes tiene cada manzana y qué medidas encuentras ahí.</p>
+    </div>
+    <div class="plan-wrap">
+      <div class="plan-map rv" id="map">
+        <img src="assets/plano.png" alt="Plano de lotificación de Residencial Los Encinos" width="1689" height="1290">
+        <button class="pin" data-mz="A" style="left:24.9%;top:72.5%" aria-label="Manzana A">A</button>
+        <button class="pin" data-mz="B" style="left:75.2%;top:72.5%" aria-label="Manzana B">B</button>
+        <button class="pin" data-mz="C" style="left:24.9%;top:38.8%" aria-label="Manzana C">C</button>
+        <button class="pin" data-mz="D" style="left:75.2%;top:38.8%" aria-label="Manzana D">D</button>
+        <button class="pin" data-mz="E" style="left:24.9%;top:10.9%" aria-label="Manzana E">E</button>
+      </div>
+      <div class="rv">
+        <div class="mz-tabs" role="tablist" aria-label="Manzanas">
+          <button data-mz="A">A</button><button data-mz="B">B</button><button data-mz="C">C</button><button data-mz="D">D</button><button data-mz="E">E</button>
+        </div>
+        <div class="mz-card" aria-live="polite">
+          <span class="label">Manzana</span>
+          <h3 id="mzName">A</h3>
+          <p class="mz-lead" id="mzLead"></p>
+          <div class="mz-stats">
+            <div><b id="mzLots">18</b><span>Lotes</span></div>
+            <div><b id="mzArea">2,800</b><span>m² de lotes</span></div>
+          </div>
+          <div class="mz-sizes" id="mzSizes"></div>
+          <a class="btn btn-brass js-wa" id="mzBtn" href="#" data-msg=""><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg><span id="mzBtnTx">Ver lotes disponibles en la manzana A</span></a>
+        </div>
+        <div class="legend"><span><i style="background:#b9d99b"></i>Área verde</span><span><i style="background:#9bd17c"></i>Área de donación</span><span><i style="background:#e9a6dd"></i>Planta de tratamiento</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec tour-sec" id="recorrido">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv">Recorrido 3D</span>
+        <h2 class="title rv">Camina tu terreno <em>antes de visitarlo.</em></h2>
+      </div>
+      <p class="lead rv">Todo el desarrollo en 3D, a escala del plano. Recorre las calles, ubica tu lote y consulta sus medidas y su precio.</p>
+    </div>
+    <div class="tour rv" id="tour">
+      <button class="tour-cover" id="tourOpen" type="button">
+        <img src="assets/tour-aerial.jpg" alt="" loading="lazy">
+        <span class="tour-play">
+          <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i>
+          <b>Iniciar recorrido</b>
+          <small>82 lotes · vista aérea y a pie</small>
+        </span>
+      </button>
+    </div>
+    <div class="tour-foot rv">
+      <ul class="tour-pts">
+        <li><b>Vista aérea</b>Gira y acerca para ver las cinco manzanas y el área verde.</li>
+        <li><b>Modo caminar</b>Recorre las calles a la altura de tus ojos, como en una visita.</li>
+        <li><b>Ficha de cada lote</b>Toca cualquier lote para ver frente, fondo y precio.</li>
+      </ul>
+      <a class="btn btn-line" href="recorrido/" target="_blank" rel="noopener">Abrir en pantalla completa</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="calculadora">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv">Calculadora</span>
+        <h2 class="title rv">¿Cuánto pagarías <em>al mes?</em></h2>
+      </div>
+      <p class="lead rv">Elige la medida y la forma de pago. Te decimos al momento cuánto es de enganche y de mensualidad.</p>
+    </div>
+    <div class="calc rv">
+      <div class="calc-in">
+        <div class="lbl" id="lblSize">Medida del lote</div>
+        <div class="opts" role="radiogroup" aria-labelledby="lblSize">
+          <div class="opt"><input type="radio" name="sz" id="sz120" value="120" checked><label for="sz120"><b>8 × 15</b><span>120 m²</span></label></div>
+          <div class="opt"><input type="radio" name="sz" id="sz144" value="144"><label for="sz144"><b>8 × 18</b><span>144 m²</span></label></div>
+          <div class="opt"><input type="radio" name="sz" id="sz180" value="180"><label for="sz180"><b>10 × 18</b><span>180 m²</span></label></div>
+          <div class="opt"><input type="radio" name="sz" id="sz200" value="200"><label for="sz200"><b>10 × 20</b><span>200 m² · calzada</span></label></div>
+        </div>
+        <div class="lbl" id="lblPay">Forma de pago</div>
+        <div class="seg" role="radiogroup" aria-labelledby="lblPay">
+          <input type="radio" name="pay" id="payF" value="f" checked><label for="payF">Financiado</label>
+          <input type="radio" name="pay" id="payC" value="c"><label for="payC">De contado</label>
+        </div>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <div class="out-k" id="outK">Tu mensualidad</div>
+        <div class="big" id="outBig">$5,200 <small>/ mes</small></div>
+        <div class="rows" id="outRows"></div>
+        <a class="btn btn-brass js-wa" id="calcBtn" href="#" data-msg=""><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg>Quiero este lote</a>
+        <p class="fine">Cálculo informativo con la lista de precios de preventa. Precios sujetos a cambio.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec film" id="terreno">
+  <div class="c">
+    <div class="head-row">
+      <div>
+        <span class="label rv" style="color:var(--brass-l)">Así se ve</span>
+        <h2 class="title rv" style="color:var(--ivory)">Conoce <em style="color:var(--brass-l)">el desarrollo.</em></h2>
+      </div>
+      <p class="lead rv" style="color:var(--soft-l)">Acceso, calles y casa muestra. Si quieres verlo en persona, agenda tu visita.</p>
+    </div>
+    <div class="gal rv" style="margin-top:56px">
+      <div class="v"><img src="assets/entrada.jpg" alt="Acceso principal del desarrollo" loading="lazy"><span class="cap">Acceso principal</span></div>
+      <img class="wide" src="assets/hero-aerea.jpg" alt="Vista aérea del desarrollo" loading="lazy">
+      <img src="assets/calle.jpg" alt="Calle interior con banquetas y alumbrado" loading="lazy">
+      <div class="v" style="grid-row:auto"><img src="assets/casa-modelo.jpg" alt="Casa muestra sobre un lote de 8 × 15" loading="lazy"><span class="cap">Casa muestra</span></div>
+    </div>
+    <span class="demo-note">En tu desarrollo: fotos y video de dron reales, más video promocional con el trazo de las manzanas</span>
+  </div>
+</section>
+
+<section class="sec" id="ubicacion">
+  <div class="c loc">
+    <div class="loc-fig rv"><img src="assets/calle.jpg" alt="Calle interior del desarrollo" loading="lazy"></div>
+    <div>
+      <span class="label rv">Ubicación</span>
+      <h2 class="title rv">Cerca de todo, <em>con espacio para crecer.</em></h2>
+      <ul class="loc-list rv">
+        <li><i><svg class="i" aria-hidden="true"><use href="#i-road"/></svg></i><div><b>Sobre vialidad principal</b><span>Acceso directo desde la carretera, a 10 minutos del centro.</span></div></li>
+        <li><i><svg class="i" aria-hidden="true"><use href="#i-school"/></svg></i><div><b>Escuelas y comercios</b><span>Primaria, secundaria y supermercado a menos de 5 minutos.</span></div></li>
+        <li><i><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></i><div><b>Zona en crecimiento</b><span>Rodeado de colonias consolidadas y nuevos desarrollos.</span></div></li>
+      </ul>
+      <span class="demo-note">En tu desarrollo: mapa satelital con el perímetro del terreno y botón "Cómo llegar"</span>
+    </div>
+  </div>
+</section>
+
+<section class="sec who-sec">
+  <div class="c">
+    <div class="head-row"><div><span class="label rv">Para quién es</span><h2 class="title rv">Un terreno, <em>muchos planes.</em></h2></div></div>
+    <div class="who">
+      <div class="rv"><span class="n">01</span><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><h3>Para construir tu casa</h3><p>Deja de rentar: con una mensualidad parecida a una renta, el terreno es tuyo.</p></div>
+      <div class="rv"><span class="n">02</span><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><h3>Si vives en Estados Unidos</h3><p>Invierte en tu tierra para regresar o para tu familia. Compra a distancia y conoce el terreno por videollamada.</p></div>
+      <div class="rv"><span class="n">03</span><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><h3>Para invertir</h3><p>Compra en preventa y construye o vende cuando tú decidas.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec dark quote-sec" id="cotizar">
+  <div class="c quote">
+    <div>
+      <span class="label rv">Cotización personalizada</span>
+      <h2 class="title rv">Recibe tu cotización <em>por WhatsApp.</em></h2>
+      <p class="lead rv">Contesta 5 preguntas rápidas y te respondemos con la opción que mejor te queda, sin compromiso.</p>
+      <ol class="steps rv">
+        <li>Llena el formulario en menos de un minuto</li>
+        <li>Te escribimos por WhatsApp lo más pronto posible</li>
+        <li>Te enviamos tu cotización y resolvemos tus dudas</li>
+        <li>Si te convence, agendamos tu visita al terreno</li>
+      </ol>
+      <span class="demo-note">En la demo el formulario no envía datos. En tu desarrollo entra a tu CRM y el asistente de IA responde</span>
+    </div>
+    <form class="qf rv" id="qf" novalidate>
+      <div class="qf-h">Tu cotización<small>Toma menos de un minuto.</small></div>
+      <div class="f2">
+        <div class="fld"><label for="qName">Tu nombre</label><input id="qName" autocomplete="given-name" required placeholder="¿Cómo te llamas?"></div>
+        <div class="fld"><label for="qPhone">Tu WhatsApp</label><input id="qPhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="10 dígitos"></div>
+      </div>
+      <div class="fld"><label for="qFrom">¿Desde dónde nos escribes?</label><select id="qFrom"><option>De la ciudad</option><option>Otra ciudad del estado</option><option>Otro estado de México</option><option>Estados Unidos</option></select></div>
+      <div class="fld"><label id="lUse">¿Para qué quieres el terreno?</label><div class="chips" role="radiogroup" aria-labelledby="lUse">
+        <input type="radio" name="use" id="u1" value="Construir mi casa"><label for="u1">Construir mi casa</label>
+        <input type="radio" name="use" id="u2" value="Invertir"><label for="u2">Invertir</label>
+        <input type="radio" name="use" id="u3" value="Patrimonio para mi familia"><label for="u3">Patrimonio familiar</label>
+      </div></div>
+      <div class="f2">
+        <div class="fld"><label for="qSize">Medida que te interesa</label><select id="qSize"><option value="120">8 × 15 · 120 m²</option><option value="144">8 × 18 · 144 m²</option><option value="180">10 × 18 · 180 m²</option><option value="200">10 × 20 · 200 m²</option><option value="0">Aún no sé</option></select></div>
+        <div class="fld"><label for="qPay">¿Cómo te gustaría pagar?</label><select id="qPay"><option>Financiado a 36 meses</option><option>De contado</option><option>Todavía no lo sé</option></select></div>
+      </div>
+      <div class="fld"><label id="lEng">¿Cuentas con el enganche?</label><div class="chips" role="radiogroup" aria-labelledby="lEng">
+        <input type="radio" name="eng" id="e1" value="Sí, ya lo tengo"><label for="e1">Sí, ya lo tengo</label>
+        <input type="radio" name="eng" id="e2" value="Lo estoy juntando"><label for="e2">Lo estoy juntando</label>
+        <input type="radio" name="eng" id="e3" value="Pagaría de contado"><label for="e3">Pagaría de contado</label>
+      </div></div>
+      <div class="fld"><label id="lWhen">¿Cuándo te gustaría comprar?</label><div class="chips" role="radiogroup" aria-labelledby="lWhen">
+        <input type="radio" name="when" id="w1" value="Este mes"><label for="w1">Este mes</label>
+        <input type="radio" name="when" id="w2" value="En 1 a 3 meses"><label for="w2">1 a 3 meses</label>
+        <input type="radio" name="when" id="w3" value="En 3 a 6 meses"><label for="w3">3 a 6 meses</label>
+        <input type="radio" name="when" id="w4" value="Solo estoy viendo opciones"><label for="w4">Solo estoy viendo</label>
+      </div></div>
+      <p class="err" id="qErr">Escribe tu nombre, tu WhatsApp (10 dígitos) y elige una opción en cada pregunta.</p>
+      <button class="btn btn-send" type="submit" id="qBtn">Enviar</button>
+      <p class="note">Te enviaremos un mensaje lo más pronto posible para seguir por WhatsApp.</p>
+      <p class="fine">Usamos tus datos solo para darte informes del desarrollo.</p>
+    </form>
+  </div>
+</section>
+
+<section class="sec" id="preguntas">
+  <div class="c faq-wrap">
+    <div>
+      <span class="label rv">Preguntas frecuentes</span>
+      <h2 class="title rv">Lo que más <em>nos preguntan.</em></h2>
+      <p class="lead rv">¿Tienes otra duda? Escríbenos y te respondemos por WhatsApp.</p>
+    </div>
+    <div class="faq">
+      <details class="rv"><summary>¿Qué medidas de lote hay?</summary><p>Cuatro: 8 × 15 (120 m²), 8 × 18 (144 m²), 10 × 18 (180 m²) y 10 × 20 (200 m²) sobre la calzada de acceso.</p></details>
+      <details class="rv"><summary>¿Cómo funciona el financiamiento?</summary><p>Das el 20 % de enganche y el resto lo pagas en 36 mensualidades fijas, directo con el desarrollo y sin trámite bancario. Un lote de 120 m² queda en $46,800 de enganche y 36 pagos de $5,200.</p></details>
+      <details class="rv"><summary>¿Hay precio especial de contado?</summary><p>Sí. De contado el lote de 120 m² cuesta $180,000, contra $234,000 financiado. Usa la calculadora para comparar cualquier medida.</p></details>
+      <details class="rv"><summary>¿El precio incluye servicios?</summary><p>Los servicios se entregan por etapas según el avance de obra. Pregúntanos por el estado actual de cada uno.</p></details>
+      <details class="rv"><summary>Vivo en Estados Unidos, ¿puedo comprar?</summary><p>Sí. Te explicamos cómo comprar a distancia y te mostramos el terreno por videollamada.</p></details>
+      <details class="rv"><summary>¿Puedo visitar el terreno?</summary><p>Claro. Escríbenos por WhatsApp para agendar tu visita y que alguien del desarrollo te reciba.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="c">
+    <img src="assets/logo.svg" alt="Residencial Los Encinos" class="rv">
+    <span class="label rv">Visita el desarrollo</span>
+    <h2 class="title rv">El mejor momento para tener lo tuyo <em>es hoy.</em></h2>
+    <p class="lead rv">Mientras más pronto apartas, más opciones de ubicación tienes.</p>
+    <div class="hero-btns rv">
+      <a class="btn btn-brass js-wa" href="#" data-msg="Hola, quiero agendar una visita a Residencial Los Encinos."><svg class="wa-i" aria-hidden="true"><use href="#wa"/></svg>Agendar mi visita</a>
+      <a class="btn btn-ghost" href="#cotizar">Recibir cotización</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="c">
+    <div class="ft">
+      <div>
+        <img src="assets/logo.svg" alt="Residencial Los Encinos">
+        <p>Desarrollo ficticio para demostrar Desarrollo 360 de Delta Kilo. Nombres, precios e imágenes son de muestra.</p>
+      </div>
+      <div>
+        <h4>Más páginas de la demo</h4>
+        <a href="recorrido/">Recorrido 3D</a>
+        <a href="inversionistas/">Página para inversionistas</a>
+        <a href="ficha/Residencial-Los-Encinos-Ficha.pdf" download>Ficha PDF para compradores</a>
+      </div>
+      <div>
+        <h4>¿Quieres esto para tu desarrollo?</h4>
+        <a href="../">Conoce Desarrollo 360</a>
+        <a href="#" class="js-wa" data-msg="Hola, vi la demo de Desarrollo 360 y quiero una para mi desarrollo.">Escríbenos por WhatsApp</a>
+      </div>
+    </div>
+    <div class="fb"><span>Demo · Residencial Los Encinos</span><span>Precios e imágenes de muestra.</span></div>
+  </div>
+</footer>
+
+<a class="fab js-wa" href="#" data-msg="Hola, vi la demo de Desarrollo 360 y quiero informes." aria-label="Escribir por WhatsApp"><svg aria-hidden="true"><use href="#wa"/></svg></a>
+
+<script>
+(function(){
+  var WA = '5215663864984';   // WhatsApp de Delta Kilo (en un cliente: el número de ventas del desarrollo)
+  var fmt = function(n){ return '$' + Math.round(n).toLocaleString('es-MX'); };
+  var waUrl = function(t){ return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t); };
+  var MESES = 36;
+  var P = {
+    120:{n:'8 × 15', c:180000, f:234000},
+    144:{n:'8 × 18', c:216000, f:280800},
+    180:{n:'10 × 18', c:270000, f:351000},
+    200:{n:'10 × 20 sobre calzada', c:360000, f:468000}
+  };
+
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('.js-wa'); if(!a) return;
+    e.preventDefault();
+    window.open(waUrl(a.dataset.msg || 'Hola, vi la demo de Desarrollo 360.'), '_blank', 'noopener');
+  });
+
+  var dm = document.getElementById('demo');
+  var setH = function(){ document.documentElement.style.setProperty('--demo-h', (dm ? dm.offsetHeight : 0) + 'px'); };
+  setH(); addEventListener('resize', setH);
+  var hd = document.getElementById('hd');
+  var onS = function(){ hd.classList.toggle('solid', scrollY > 60); };
+  onS(); addEventListener('scroll', onS, {passive:true});
+
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting){ x.target.classList.add('in'); io.unobserve(x.target); } }); }, {threshold:.12});
+    document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+  } else { document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); }); }
+
+  var outK = document.getElementById('outK'), outBig = document.getElementById('outBig'), outRows = document.getElementById('outRows'), calcBtn = document.getElementById('calcBtn');
+  function row(k, v){ return '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>'; }
+  function calc(){
+    var sz = +document.querySelector('input[name=sz]:checked').value;
+    var fin = document.querySelector('input[name=pay]:checked').value === 'f';
+    var p = P[sz];
+    if(fin){
+      var eng = p.f * .2, men = (p.f - eng) / MESES;
+      outK.textContent = 'Tu mensualidad';
+      outBig.innerHTML = fmt(men) + ' <small>al mes · ' + MESES + ' meses</small>';
+      outRows.innerHTML = row('Lote', p.n + ' · ' + sz + ' m²') + row('Enganche (20 %)', fmt(eng)) + row('Precio financiado', fmt(p.f)) + row('Precio por m²', fmt(p.f / sz));
+      calcBtn.dataset.msg = 'Hola, me interesa un lote de ' + p.n + ' (' + sz + ' m²) financiado en Residencial Los Encinos.';
+    } else {
+      outK.textContent = 'Precio de contado';
+      outBig.innerHTML = fmt(p.c) + ' <small>un solo pago</small>';
+      outRows.innerHTML = row('Lote', p.n + ' · ' + sz + ' m²') + row('Precio por m²', fmt(p.c / sz)) + row('Ahorro vs. financiado', fmt(p.f - p.c));
+      calcBtn.dataset.msg = 'Hola, me interesa un lote de ' + p.n + ' (' + sz + ' m²) de contado en Residencial Los Encinos.';
+    }
+  }
+  document.querySelectorAll('input[name=sz],input[name=pay]').forEach(function(i){ i.addEventListener('change', calc); });
+  document.querySelectorAll('[data-pick]').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.getElementById('sz' + b.dataset.pick).checked = true; calc();
+      document.getElementById('calculadora').scrollIntoView({behavior:'smooth'});
+    });
+  });
+  calc();
+
+  var MZ = {
+    A:{l:18, a:'2,800', lead:'Frente a la calzada de acceso. Lotes amplios de 10 × 20 y lotes de 8 × 15.', s:['10 × 20 · 200 m²','8 × 15 · 120 m²']},
+    B:{l:18, a:'2,800', lead:'Del otro lado del acceso, también sobre la calzada.', s:['10 × 20 · 200 m²','8 × 15 · 120 m²']},
+    C:{l:20, a:'2,640', lead:'Al centro del desarrollo, entre las dos calles interiores.', s:['8 × 18 · 144 m²','8 × 15 · 120 m²']},
+    D:{l:18, a:'2,640', lead:'Al centro, con lotes de más frente.', s:['10 × 18 · 180 m²','8 × 15 · 120 m²']},
+    E:{l:8, a:'1,440', lead:'Al fondo, frente al área verde.', s:['10 × 18 · 180 m²']}
+  };
+  var mzBtn = document.getElementById('mzBtn');
+  function pickMz(k){
+    var m = MZ[k];
+    document.getElementById('mzName').textContent = k;
+    document.getElementById('mzLead').textContent = m.lead;
+    document.getElementById('mzLots').textContent = m.l;
+    document.getElementById('mzArea').textContent = m.a;
+    document.getElementById('mzSizes').innerHTML = m.s.map(function(x){ return '<span>' + x + '</span>'; }).join('');
+    document.getElementById('mzBtnTx').textContent = 'Ver lotes disponibles en la manzana ' + k;
+    mzBtn.dataset.msg = 'Hola, me interesa un lote en la manzana ' + k + ' de Residencial Los Encinos.';
+    document.querySelectorAll('[data-mz]').forEach(function(b){
+      var on = b.dataset.mz === k; b.classList.toggle('on', on);
+      if(b.parentElement.classList.contains('mz-tabs')) b.setAttribute('aria-pressed', on);
+    });
+  }
+  document.querySelectorAll('[data-mz]').forEach(function(b){ b.addEventListener('click', function(){ pickMz(b.dataset.mz); }); });
+  pickMz('A');
+
+  // Formulario: en la demo no se envían datos (en un cliente va al webhook de su CRM)
+  var qf = document.getElementById('qf'), err = document.getElementById('qErr');
+  qf.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name = document.getElementById('qName').value.trim();
+    var val = function(n){ var x = document.querySelector('input[name=' + n + ']:checked'); return x ? x.value : ''; };
+    var digits = document.getElementById('qPhone').value.replace(/\D/g, '');
+    if(!name || digits.length < 10 || !val('use') || !val('eng') || !val('when')){ err.style.display = 'block'; return; }
+    err.style.display = 'none';
+    var first = name.split(/\s+/)[0].replace(/[<>&"]/g, '');
+    qf.innerHTML = '<div class="qf-ok" role="status"><div class="ok-i" aria-hidden="true">✓</div><h3>¡Listo, ' + first + '!</h3>' +
+      '<p>Así se ve la confirmación. En tu desarrollo, el lead entra a tu CRM con su calificación y el asistente le escribe por WhatsApp en segundos.</p></div>';
+    qf.scrollIntoView({block:'center'});
+  });
+
+  var t = document.getElementById('tour'), b = document.getElementById('tourOpen');
+  if(t && b) b.addEventListener('click', function(){
+    if(window.matchMedia('(max-width:760px)').matches){ location.href = 'recorrido/'; return; }
+    var f = document.createElement('iframe');
+    f.src = 'recorrido/?embed=1'; f.title = 'Recorrido 3D de Residencial Los Encinos';
+    f.setAttribute('allow', 'fullscreen'); f.setAttribute('allowfullscreen', '');
+    t.appendChild(f); b.remove(); f.focus();
+  });
+})();
+</script>
+</body>
+</html>
