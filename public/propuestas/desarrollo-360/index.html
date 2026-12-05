@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desarrollo 360 · Sistema de ventas para desarrollos inmobiliarios | Delta Kilo</title>
+<meta name="description" content="Desarrollo 360 de Delta Kilo: página de ventas con recorrido 3D, plano interactivo y calculadora, asistente de IA en WhatsApp que filtra a cada interesado, CRM, pauta en Meta y página para inversionistas. Para desarrolladores, inmobiliarias y lotificadores.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Delta Kilo Soluciones">
+<meta property="og:title" content="Desarrollo 360 · Vende tu desarrollo con compradores que ya llegan decididos">
+<meta property="og:description" content="Recorrido 3D, plano interactivo, calculadora, asistente de IA en WhatsApp, CRM y pauta en Meta. Lo armamos con los datos de tu proyecto.">
+<meta property="og:image" content="https://propuestas.deltakilo.com.mx/desarrollo-360/assets/shot-landing.jpg">
+<meta property="og:url" content="https://propuestas.deltakilo.com.mx/desarrollo-360/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05080A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --teal:#00C8C8; --tdim:rgba(0,200,200,.12); --tglow:rgba(0,200,200,.28);
+    --brass:#D8BB86; --bg:#05080A; --bg2:#0A0F12; --card:#0E1417; --card2:#121A1E;
+    --border:rgba(255,255,255,.08); --border2:rgba(255,255,255,.14);
+    --text:#F4F7F8; --muted:#93A2AD; --serif:'Cormorant Garamond',Georgia,serif; --r:14px;
+  }
+  html{scroll-behavior:smooth;scroll-padding-top:80px}
+  body{font-family:'Geist',system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.6;font-variant-numeric:lining-nums}
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .c{max-width:1180px;margin:0 auto;padding-left:28px;padding-right:28px}
+  .sec{padding:110px 0;border-top:1px solid var(--border)}
+  .k{display:inline-flex;align-items:center;gap:10px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+  .k::before{content:'';width:22px;height:1px;background:currentColor}
+  .t{font-size:clamp(32px,4.4vw,54px);font-weight:800;line-height:1.06;letter-spacing:-.025em;margin:16px 0 16px}
+  .t em{font-family:var(--serif);font-weight:500;font-style:italic;color:var(--brass);letter-spacing:-.01em}
+  .s{font-size:17.5px;color:var(--muted);max-width:640px;line-height:1.7}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font-weight:700;font-size:15px;border:1px solid transparent;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s;text-align:center}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-p{background:var(--teal);color:#04100F;box-shadow:0 10px 30px var(--tglow)}
+  .btn-s{border-color:var(--border2);color:var(--text);background:rgba(255,255,255,.03)}
+  .btn-s:hover{border-color:var(--teal)}
+  .rv{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+
+  nav{position:sticky;top:0;z-index:50;background:rgba(5,8,10,.86);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
+  .nv{display:flex;align-items:center;justify-content:space-between;height:68px;gap:20px}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.01em}
+  .brand img{height:34px;width:auto}
+  .brand span{font-size:15px}.brand small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em}
+  .menu{display:flex;gap:28px;font-size:14px;font-weight:600;color:var(--muted)}
+  .menu a:hover{color:var(--text)}
+  .nv .btn{min-height:42px;padding:0 18px;font-size:13.5px}
+  @media(max-width:960px){.menu{display:none}}
+  @media(max-width:600px){.brand small{display:none}.brand span{font-size:14px;white-space:nowrap}.nv .btn{min-height:38px;padding:0 14px;font-size:12.5px;white-space:nowrap}.brand img{height:28px}}
+
+  .hero{position:relative;padding:90px 0 80px;overflow:hidden}
+  .hero::before{content:'';position:absolute;width:900px;height:900px;right:-300px;top:-380px;background:radial-gradient(circle,rgba(0,200,200,.16),transparent 62%);pointer-events:none}
+  .hero-g{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center;position:relative}
+  @media(max-width:980px){.hero-g{grid-template-columns:1fr}}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;border:1px solid var(--border2);border-radius:999px;padding:6px 14px;color:var(--muted)}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px var(--tdim)}
+  .hero h1{font-size:clamp(40px,5vw,64px);font-weight:900;line-height:1.02;letter-spacing:-.035em;margin:20px 0 20px}
+  .hero h1 em{font-family:var(--serif);font-weight:500;font-style:italic;color:var(--brass);letter-spacing:-.015em}
+  .hero p{font-size:18.5px;color:var(--muted);max-width:560px}
+  .hero-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+  .proof{display:flex;gap:28px;flex-wrap:wrap;margin-top:40px;padding-top:26px;border-top:1px solid var(--border)}
+  .proof b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
+  .proof span{font-size:13px;color:var(--muted)}
+  .mock{position:relative}
+  .win{border-radius:16px;overflow:hidden;border:1px solid var(--border2);box-shadow:0 40px 90px rgba(0,0,0,.55);background:#000}
+  .win-bar{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:#14191c;border-bottom:1px solid var(--border)}
+  .win-bar i{width:9px;height:9px;border-radius:50%;background:#2c3438}
+  .win-bar span{margin-left:10px;font-size:11px;color:var(--muted)}
+  .win img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+  .float{position:absolute;border-radius:12px;overflow:hidden;border:1px solid var(--border2);box-shadow:0 30px 60px rgba(0,0,0,.6);background:var(--card)}
+  .float.tour{width:46%;right:-18px;bottom:-34px}
+  .float.tour img{aspect-ratio:16/10;object-fit:cover}
+  .float.tour span{display:block;font-size:11.5px;font-weight:700;padding:8px 12px;color:var(--teal)}
+  .chat{position:absolute;left:-22px;bottom:-40px;width:58%;background:#0F1A17;border:1px solid rgba(0,200,200,.25);border-radius:14px;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.6);font-size:12.5px;display:grid;gap:6px}
+  .chat .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px;color:#7fe3d8}
+  .chat .h i{width:8px;height:8px;border-radius:50%;background:#25D366}
+  .msg{padding:7px 10px;border-radius:10px;max-width:92%;line-height:1.45}
+  .msg.in{background:#1B2427;justify-self:start}
+  .msg.out{background:#0F4D44;justify-self:end}
+  @media(max-width:980px){.mock{margin:20px 10px 60px}.chat{left:-6px}.float.tour{right:-6px}}
+  @media(max-width:560px){.chat{position:relative;left:0;bottom:0;width:100%;margin-top:14px}.float.tour{display:none}}
+
+  .who{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:50px}
+  @media(max-width:960px){.who{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.who{grid-template-columns:1fr}}
+  .who div{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:24px}
+  .who b{display:block;font-size:17px;margin:12px 0 6px}
+  .who p{font-size:14px;color:var(--muted)}
+  .ico{width:42px;height:42px;border-radius:11px;background:var(--tdim);display:flex;align-items:center;justify-content:center}
+  .ico svg{width:22px;height:22px;fill:none;stroke:var(--teal);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:50px}
+  @media(max-width:860px){.vs{grid-template-columns:1fr}}
+  .vs > div{border-radius:var(--r);padding:30px;border:1px solid var(--border)}
+  .vs .no{background:var(--card)}
+  .vs .yes{background:linear-gradient(160deg,rgba(0,200,200,.12),rgba(0,200,200,.02));border-color:rgba(0,200,200,.3)}
+  .vs h3{font-size:19px;margin-bottom:16px}
+  .vs ul{list-style:none;display:grid;gap:12px}
+  .vs li{display:flex;gap:12px;font-size:15px;color:var(--muted)}
+  .vs li::before{content:'×';flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(255,90,90,.12);color:#ff8a8a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;line-height:1}
+  .vs .yes li{color:#d8e6e6}
+  .vs .yes li::before{content:'✓';background:var(--tdim);color:var(--teal)}
+
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:50px}
+  @media(max-width:960px){.feats{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.feats{grid-template-columns:1fr}}
+  .f{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:26px;transition:border-color .25s,transform .25s}
+  .f:hover{border-color:rgba(0,200,200,.35);transform:translateY(-3px)}
+  .f h3{font-size:17.5px;margin:14px 0 6px}
+  .f p{font-size:14.5px;color:var(--muted);line-height:1.65}
+  .tag{display:inline-block;margin-top:12px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--brass);background:rgba(216,187,134,.1);border-radius:999px;padding:3px 10px}
+
+  .demos{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:50px}
+  @media(max-width:860px){.demos{grid-template-columns:1fr}}
+  .d{display:block;background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:border-color .25s,transform .25s}
+  .d:hover{border-color:rgba(0,200,200,.45);transform:translateY(-3px)}
+  .d img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top;border-bottom:1px solid var(--border)}
+  .d div{padding:20px 22px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+  .d b{display:block;font-size:17px}
+  .d span{font-size:14px;color:var(--muted)}
+  .d .go{flex-shrink:0;width:40px;height:40px;border-radius:50%;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;color:var(--teal);font-size:18px}
+  .demo-note{margin-top:18px;font-size:13.5px;color:var(--muted)}
+
+  .filter{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-top:50px}
+  @media(max-width:900px){.filter{grid-template-columns:1fr}}
+  .qs{list-style:none;counter-reset:q;display:grid;gap:10px}
+  .qs li{counter-increment:q;display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 16px;font-size:15px}
+  .qs li::before{content:counter(q);width:28px;height:28px;flex-shrink:0;border-radius:50%;background:var(--tdim);color:var(--teal);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .score{display:grid;gap:12px}
+  .sc{border-radius:12px;padding:18px 20px;border:1px solid var(--border);background:var(--card)}
+  .sc h4{font-size:16px;margin-bottom:4px}
+  .sc p{font-size:14px;color:var(--muted)}
+  .sc.h{border-color:rgba(255,138,76,.4)}.sc.h h4{color:#FF9A62}
+  .sc.w{border-color:rgba(216,187,134,.35)}.sc.w h4{color:var(--brass)}
+  .sc.c h4{color:#8fc3e6}
+
+  .road{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:50px}
+  @media(max-width:960px){.road{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.road{grid-template-columns:1fr}}
+  .rd{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:22px}
+  .rd .w{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+  .rd h3{font-size:17px;margin:8px 0 6px}
+  .rd p{font-size:13.5px;color:var(--muted)}
+
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:50px;align-items:stretch}
+  @media(max-width:980px){.plans{grid-template-columns:1fr}}
+  .pl{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:32px 28px;display:flex;flex-direction:column;position:relative}
+  .pl.best{border-color:rgba(0,200,200,.5);background:linear-gradient(170deg,rgba(0,200,200,.1),var(--card) 45%);box-shadow:0 30px 70px rgba(0,200,200,.08)}
+  .pl .badge{position:absolute;top:-12px;left:28px;background:var(--teal);color:#04100F;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 12px;border-radius:999px}
+  .pl h3{font-size:22px;letter-spacing:-.01em}
+  .pl .for{font-size:14px;color:var(--muted);margin-top:6px;min-height:44px}
+  .price{margin:22px 0 4px;font-size:40px;font-weight:900;letter-spacing:-.03em}
+  .price small{display:block;margin-top:6px;font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .price2{font-size:15px;color:var(--brass);font-weight:700}
+  .pl ul{list-style:none;display:grid;gap:10px;margin:24px 0 28px;padding-top:22px;border-top:1px solid var(--border);flex:1}
+  .pl li{display:flex;gap:10px;font-size:14.5px;color:#cfdadf}
+  .pl li::before{content:'✓';color:var(--teal);font-weight:800;flex-shrink:0}
+  .pl li.plus{color:var(--text);font-weight:700}
+  .pl li.plus::before{content:'+'}
+  .pl .btn{width:100%}
+  .fine{font-size:13.5px;color:var(--muted);margin-top:22px;max-width:900px;line-height:1.7}
+  .perf{margin-top:22px;border:1px dashed rgba(216,187,134,.45);border-radius:var(--r);padding:22px 24px;display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+  .perf b{font-size:17px}
+  .perf p{font-size:14.5px;color:var(--muted);margin-top:4px;max-width:720px}
+
+  .faq{max-width:860px;margin-top:40px}
+  details{border-bottom:1px solid var(--border)}
+  summary{list-style:none;cursor:pointer;padding:22px 44px 22px 0;font-size:17px;font-weight:700;position:relative}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:'+';position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:24px;font-weight:400;color:var(--teal);transition:transform .25s}
+  details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+  details p{padding:0 30px 22px 0;color:var(--muted);font-size:15.5px;line-height:1.75}
+
+  .contact{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:start}
+  @media(max-width:900px){.contact{grid-template-columns:1fr}}
+  form{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:30px;display:grid;gap:16px}
+  .f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.f2{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:#cfdadf}
+  input,select,textarea{width:100%;min-width:0;background:#070B0D;border:1px solid var(--border2);border-radius:10px;padding:13px 14px;font-size:15px;color:var(--text)}
+  textarea{min-height:110px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--tdim)}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .err{display:none;font-size:13.5px;color:#ff9b9b;font-weight:600}
+  .err a{text-decoration:underline}
+  .ok{text-align:center;padding:30px 10px}
+  .ok b{display:block;font-size:24px;margin:12px 0 6px}
+  .ok p{color:var(--muted)}
+  .side li{list-style:none;display:flex;gap:12px;margin-top:16px;font-size:15px;color:var(--muted)}
+  .side li b{color:var(--text)}
+
+  footer{border-top:1px solid var(--border);padding:44px 0;color:var(--muted);font-size:13.5px}
+  .ft{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+  .ft .brand img{height:28px}
+  .wa{position:fixed;right:20px;bottom:20px;z-index:60;width:58px;height:58px;border-radius:50%;background:#1FAF5A;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 34px rgba(31,175,90,.4)}
+  .wa svg{width:29px;height:29px;fill:#fff}
+  @media(max-width:600px){.c{padding-left:18px;padding-right:18px}.sec{padding:80px 0}.hero{padding:60px 0 70px}.hero-btns .btn{width:100%}.proof{gap:20px}form{padding:22px}}
+  .print-only{display:none}
+  @media print{
+    @page{size:A4;margin:0}
+    html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:13px}
+    nav,.wa,.no-print{display:none!important}
+    .print-only{display:block}
+    .rv{opacity:1!important;transform:none!important}
+    .c{padding-left:40px;padding-right:40px}
+    .sec{padding:34px 0;border-top:0}
+    .t{font-size:34px;margin:10px 0 10px}
+    .s{font-size:14.5px}
+    .hero{padding:60px 0 40px;min-height:297mm;break-after:page}
+    .hero-g{grid-template-columns:1fr;gap:30px}
+    .hero h1{font-size:50px}
+    .mock{max-width:560px;margin:10px auto 0}
+    .chat,.float{display:none}
+    .hero h1{font-size:46px}
+    #para-quien,#incluye,#demo,#filtro,#paquetes,#preguntas{break-before:page}
+    #para-quien{padding-top:50px}
+    .who{grid-template-columns:repeat(4,1fr);margin-top:24px}.who div{padding:16px}
+    .vs{grid-template-columns:1fr 1fr;margin-top:24px}.vs>div{padding:20px}.vs li{font-size:13px}
+    .feats{grid-template-columns:repeat(3,1fr);margin-top:24px;gap:10px}.f{padding:16px}.f p{font-size:12.5px}.f h3{font-size:15.5px;margin:10px 0 4px}
+    .demos{grid-template-columns:1fr 1fr;margin-top:24px}.d div{padding:14px 16px}
+    .filter{grid-template-columns:1fr 1fr;gap:30px;margin-top:20px}.qs li{padding:9px 12px;font-size:13.5px}.sc{padding:14px 16px}
+    .road{grid-template-columns:repeat(5,1fr);margin-top:24px}.rd{padding:14px}
+    .plans{grid-template-columns:repeat(3,1fr);margin-top:24px;gap:10px}.pl{padding:22px 18px}.price{font-size:32px}.pl li{font-size:12.5px}.pl ul{margin:16px 0 18px;padding-top:14px;gap:7px}.pl .btn{display:none}
+    .perf{padding:16px 18px}.perf .btn{display:none}
+    .faq{margin-top:16px}summary{padding:12px 30px 12px 0;font-size:15px}details p{padding:0 0 12px;font-size:13px}
+    #contacto{padding-top:30px}
+    .contact{grid-template-columns:1fr}
+    .f,.d,.pl,.rd,.sc,.who div,.vs>div,details,.vs,.plans{break-inside:avoid}
+    .t,.k{break-after:avoid}
+    details{display:block}details>p{display:block}
+    footer{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wa" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.4c-.1.1-.2.3 0 .5.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.3Z"/></symbol>
+</svg>
+
+<nav>
+  <div class="c nv">
+    <a class="brand" href="#inicio"><img src="assets/delta-kilo-logo.png" alt="Delta Kilo"><span>Desarrollo 360<small>por Delta Kilo</small></span></a>
+    <div class="menu"><a href="#incluye">Qué incluye</a><a href="#demo">Demo</a><a href="#filtro">Cómo filtra</a><a href="#paquetes">Paquetes</a><a href="#preguntas">Preguntas</a></div>
+    <a class="btn btn-p" href="#contacto">Cotizar mi desarrollo</a>
+  </div>
+</nav>
+
+<header class="hero" id="inicio">
+  <div class="c hero-g">
+    <div>
+      <span class="pill"><i></i>Para desarrolladores, inmobiliarias y lotificadores</span>
+      <h1>Vende tu desarrollo con compradores que <em>ya llegan decididos.</em></h1>
+      <p>Desarrollo 360 es el sistema de ventas inmobiliarias de Delta Kilo: página de ventas con recorrido 3D, plano y calculadora, un asistente de IA en WhatsApp que filtra a cada interesado, CRM y pauta en Meta. Lo armamos con los datos de tu proyecto y lo operamos contigo.</p>
+      <div class="hero-btns">
+        <a class="btn btn-p" href="demo/" target="_blank" rel="noopener">Ver la demo en vivo</a>
+        <a class="btn btn-s" href="#contacto">Cotizar mi desarrollo</a>
+      </div>
+      <div class="proof">
+        <div><b>5 semanas</b><span>de la firma al lanzamiento</span></div>
+        <div><b>24/7</b><span>respuesta en WhatsApp</span></div>
+        <div><b>1 sistema</b><span>página, IA, CRM y pauta</span></div>
+      </div>
+    </div>
+    <div class="mock rv">
+      <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>tudesarrollo.com</span></div><img src="assets/shot-landing.jpg" alt="Página de ventas de un desarrollo de muestra"></div>
+      <div class="float tour"><img src="assets/shot-tour.jpg" alt="Recorrido 3D con la ficha de un lote"><span>Recorrido 3D · ficha de cada lote</span></div>
+      <div class="chat" aria-hidden="true">
+        <div class="h"><i></i>Asistente del desarrollo</div>
+        <div class="msg in">Hola, me interesa un lote de 8 × 15. ¿Cuánto queda al mes?</div>
+        <div class="msg out">¡Hola, Ana! Con $46,800 de enganche quedan 36 pagos de $5,200. ¿Lo quieres para construir tu casa o para invertir?</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="sec" id="para-quien">
+  <div class="c">
+    <span class="k rv">Para quién es</span>
+    <h2 class="t rv">Si vendes lotes, casas o departamentos, <em>esto es para ti.</em></h2>
+    <div class="who">
+      <div class="rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg></span><b>Desarrolladores</b><p>Fraccionamientos, privadas y torres que necesitan vender inventario a un ritmo constante.</p></div>
+      <div class="rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-7h6v7"/><path d="M2 21h20"/></svg></span><b>Inmobiliarias</b><p>Que comercializan proyectos de terceros y quieren un sistema propio por desarrollo.</p></div>
+      <div class="rv"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 17.5h7M17.5 14v7"/></svg></span><b>Lotificadores y proyectos</b><p>Terrenos en preventa, ejidos regularizados y proyectos que arrancan desde cero.</p></div>
+      <div class="rv"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><b>Asesores y vendedores</b><p>Que quieren presentar un proyecto con nivel de desarrolladora y recibir prospectos filtrados.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="cambio">
+  <div class="c">
+    <span class="k rv">El cambio</span>
+    <h2 class="t rv">Deja de contestar lo mismo <em>a quien solo pregunta.</em></h2>
+    <div class="vs">
+      <div class="no rv"><h3>Hoy</h3><ul>
+        <li>Cada interesado pregunta precio, ubicación y servicios, uno por uno.</li>
+        <li>Fotos sueltas y un PDF que nadie entiende sin explicación.</li>
+        <li>Mensajes de noche y fin de semana que se enfrían sin respuesta.</li>
+        <li>Visitas al terreno con gente que no tiene el enganche.</li>
+        <li>No sabes qué anuncio trajo a quién ni cuánto cuesta cada venta.</li>
+      </ul></div>
+      <div class="yes rv"><h3>Con Desarrollo 360</h3><ul>
+        <li>El comprador ve precios, plano, recorrido 3D y su mensualidad antes de escribir.</li>
+        <li>El asistente de IA contesta en segundos, a cualquier hora, con la información real.</li>
+        <li>Cada interesado pasa un filtro: propósito, medida, forma de pago, enganche y plazo.</li>
+        <li>Tu equipo solo agenda a quien ya está listo; los demás reciben seguimiento.</li>
+        <li>Un tablero con conversaciones, citas, visitas y apartados por campaña.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="incluye">
+  <div class="c">
+    <span class="k rv">Qué incluye</span>
+    <h2 class="t rv">Todo lo que necesita tu proyecto <em>para vender.</em></h2>
+    <p class="s rv">Cada pieza se arma con el plano, la lista de precios y la marca de tu desarrollo.</p>
+    <div class="feats">
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></span><h3>Página de ventas</h3><p>Diseño inmobiliario premium, lotes y precios, avance de obra, galería, ubicación con mapa satelital y preguntas frecuentes.</p><span class="tag">Tu dominio</span></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span><h3>Recorrido 3D</h3><p>Todo el desarrollo a escala del plano: vista aérea, modo caminar y ficha de cada lote con medidas y precio.</p><span class="tag">Desde el celular</span></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><h3>Plano interactivo</h3><p>Toca una manzana y ve cuántos lotes tiene, sus medidas y un botón directo para preguntar por ella.</p></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v4"/></svg></span><h3>Calculadora y cotización</h3><p>El comprador ve su enganche y su mensualidad, y deja sus datos con 5 preguntas que ya lo califican.</p></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 1 1-3.6-6.7L21 4v5h-5"/></svg></span><h3>Asistente de IA en WhatsApp</h3><p>Responde al instante con tus precios y reglas, manda la cotización, una nota de voz con el nombre del cliente y avisa a tu equipo.</p><span class="tag">24/7</span></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg></span><h3>CRM y seguimiento</h3><p>Etapas de venta, calificación Listo / Tibio / Frío, calendarios de visita, recordatorios y seguimiento automático.</p></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></span><h3>Pauta en Meta</h3><p>Campañas por mercado (región, paisanos en EE. UU., inversionistas), cada uno con su comercial y sus diseños.</p></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3V9z"/></svg></span><h3>Video promocional</h3><p>Trazo de las manzanas sobre la toma de dron, medidas, precios y voz profesional, en 16:9 y 9:16.</p></div>
+      <div class="f rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg></span><h3>Ficha PDF y página para inversionistas</h3><p>Ficha para mandar por WhatsApp y, si buscas socio, página y PDF de coinversión con valor del inventario y escenarios.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="demo">
+  <div class="c">
+    <span class="k rv">Demo en vivo</span>
+    <h2 class="t rv">Míralo funcionando <em>en un desarrollo de muestra.</em></h2>
+    <p class="s rv">Residencial Los Encinos es un desarrollo ficticio: así se vería el tuyo.</p>
+    <div class="demos">
+      <a class="d rv" href="demo/" target="_blank" rel="noopener"><img src="assets/shot-landing.jpg" alt="Página de ventas de muestra" loading="lazy"><div><span><b>Página de ventas</b>Lotes, plano, calculadora y cotización</span><i class="go">→</i></div></a>
+      <a class="d rv" href="demo/recorrido/" target="_blank" rel="noopener"><img src="assets/shot-tour.jpg" alt="Recorrido 3D de muestra" loading="lazy"><div><span><b>Recorrido 3D</b>Camina las calles y abre la ficha de cada lote</span><i class="go">→</i></div></a>
+      <a class="d rv" href="demo/inversionistas/" target="_blank" rel="noopener"><img src="assets/shot-inversion.jpg" alt="Página para inversionistas de muestra" loading="lazy"><div><span><b>Página para inversionistas</b>Oferta de coinversión, valor y escenarios</span><i class="go">→</i></div></a>
+      <a class="d rv" href="demo/ficha/" target="_blank" rel="noopener"><img src="assets/shot-ficha.jpg" alt="Ficha PDF para compradores de muestra" loading="lazy"><div><span><b>Ficha PDF para compradores</b>Lista para mandar por WhatsApp</span><i class="go">→</i></div></a>
+    </div>
+    <p class="demo-note rv">Imágenes, nombres y precios de la demo son de muestra.</p>
+  </div>
+</section>
+
+<section class="sec" id="filtro">
+  <div class="c">
+    <span class="k rv">Cómo filtra</span>
+    <h2 class="t rv">Nadie llega a tu agenda <em>sin antes conocer el proyecto.</em></h2>
+    <div class="filter">
+      <div class="rv">
+        <p class="s" style="margin-bottom:22px">Antes de proponer una visita, el sistema hace el Recorrido de Reconocimiento: siete preguntas en una conversación natural.</p>
+        <ol class="qs">
+          <li>¿Para qué quiere el terreno?</li>
+          <li>¿Qué medida o ubicación le interesa?</li>
+          <li>¿Cómo piensa pagar?</li>
+          <li>¿Ya cuenta con el enganche?</li>
+          <li>¿Cuándo quiere comprar?</li>
+          <li>¿Quién más decide con él?</li>
+          <li>¿Qué dudas le faltan resolver?</li>
+        </ol>
+      </div>
+      <div class="score rv">
+        <div class="sc h"><h4>🔥 Listo</h4><p>Tiene el enganche o paga de contado y quiere comprar pronto. Se le propone visita o videollamada.</p></div>
+        <div class="sc w"><h4>🌤 Tibio</h4><p>Le interesa pero le falta definir enganche, plazo o medida. Recibe fotos, video y plano, y se retoma en unos días.</p></div>
+        <div class="sc c"><h4>❄️ Frío</h4><p>Solo está viendo opciones. Entra a seguimiento con contenido, sin presión, hasta que esté listo.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="como">
+  <div class="c">
+    <span class="k rv">Cómo trabajamos</span>
+    <h2 class="t rv">De la firma al lanzamiento <em>en 5 semanas.</em></h2>
+    <div class="road">
+      <div class="rd rv"><span class="w">Semana 1</span><h3>Arranque</h3><p>Plano, precios, fotos, CRM, campos, Business Manager y píxel de Meta.</p></div>
+      <div class="rd rv"><span class="w">Semana 2</span><h3>Página</h3><p>Página de ventas, plano interactivo, calculadora y ficha PDF.</p></div>
+      <div class="rd rv"><span class="w">Semana 3</span><h3>3D e IA</h3><p>Recorrido 3D, asistente de WhatsApp y pruebas de punta a punta.</p></div>
+      <div class="rd rv"><span class="w">Semana 4</span><h3>Contenido</h3><p>Video promocional y diseños por mercado. Página de inversionistas si aplica.</p></div>
+      <div class="rd rv"><span class="w">Semana 5</span><h3>Lanzamiento</h3><p>Pauta activa, reporte semanal y ajustes con datos reales.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="paquetes">
+  <div class="c">
+    <span class="k rv">Paquetes</span>
+    <h2 class="t rv">Elige cómo <em>arrancar.</em></h2>
+    <p class="s rv">Precios en pesos mexicanos, más IVA. La inversión en pauta se paga directo a Meta desde tu cuenta.</p>
+    <div class="plans">
+      <div class="pl rv">
+        <h3>Página de ventas</h3>
+        <p class="for">Para presentar tu proyecto con nivel de desarrolladora y recibir cotizaciones.</p>
+        <div class="price">$35,000 <small>pago único</small></div>
+        <div class="price2">Sin mensualidad</div>
+        <ul>
+          <li>Página de ventas con tu marca</li>
+          <li>Plano interactivo por manzana</li>
+          <li>Calculadora de enganche y mensualidad</li>
+          <li>Formulario de cotización a WhatsApp o a tu CRM</li>
+          <li>Ficha PDF para compradores</li>
+          <li>Mapa satelital con el polígono del terreno</li>
+        </ul>
+        <a class="btn btn-s" href="#contacto" data-plan="Página de ventas">Cotizar este paquete</a>
+      </div>
+      <div class="pl best rv">
+        <span class="badge">Recomendado</span>
+        <h3>Ecosistema de ventas</h3>
+        <p class="for">Para vender el inventario a ritmo constante con compradores filtrados.</p>
+        <div class="price">$70,000 <small>implementación</small></div>
+        <div class="price2">+ $22,000 al mes · mínimo 4 meses</div>
+        <ul>
+          <li class="plus">Todo lo de Página de ventas</li>
+          <li>Recorrido 3D del desarrollo</li>
+          <li>Asistente de IA en WhatsApp con filtro</li>
+          <li>CRM, calendarios y seguimiento automático</li>
+          <li>Pauta en Meta por mercado</li>
+          <li>Video promocional y diseños para anuncios</li>
+          <li>Tablero y reporte mensual</li>
+        </ul>
+        <a class="btn btn-p" href="#contacto" data-plan="Ecosistema de ventas">Quiero este paquete</a>
+      </div>
+      <div class="pl rv">
+        <h3>Desarrollo + Inversión</h3>
+        <p class="for">Para proyectos que además buscan socio o capital para acelerar.</p>
+        <div class="price">$95,000 <small>implementación</small></div>
+        <div class="price2">+ $22,000 al mes · mínimo 4 meses</div>
+        <ul>
+          <li class="plus">Todo lo de Ecosistema de ventas</li>
+          <li>Página para inversionistas con tu marca</li>
+          <li>PDF de coinversión listo para enviar</li>
+          <li>Valor del inventario y calculadora de escenarios</li>
+          <li>Plan de obra por etapas y destino de la aportación</li>
+          <li>Segundo video para el mercado inversionista</li>
+        </ul>
+        <a class="btn btn-s" href="#contacto" data-plan="Desarrollo + Inversión">Cotizar este paquete</a>
+      </div>
+    </div>
+    <div class="perf rv">
+      <div><b>¿Prefieres pagar por resultados?</b><p>Armamos un esquema con mensualidad menor y un pago por cada unidad vendida que entró por el sistema y quedó registrada en el CRM.</p></div>
+      <a class="btn btn-s" href="#contacto" data-plan="Esquema por resultados">Cotizar por resultados</a>
+    </div>
+    <p class="fine rv">Pauta sugerida para iniciar: desde $15,000 al mes, repartida entre mercados y ajustada con los datos del primer mes. El consumo de plataformas (WhatsApp, IA, mensajería) se cobra según uso. Los precios de referencia aplican a desarrollos de hasta 200 unidades; para proyectos más grandes o varias etapas cotizamos aparte.</p>
+  </div>
+</section>
+
+<section class="sec" id="preguntas">
+  <div class="c">
+    <span class="k rv">Preguntas frecuentes</span>
+    <h2 class="t rv">Lo que más <em>nos preguntan.</em></h2>
+    <div class="faq">
+      <details class="rv"><summary>¿Qué necesito para empezar?</summary><p>El plano de lotificación (de preferencia en PDF), la lista de precios, el inventario disponible, tu logotipo, fotos o video del terreno y el número de WhatsApp de ventas. Si no tienes fotos de dron, te ayudamos a conseguirlas.</p></details>
+      <details class="rv"><summary>¿La página queda a mi nombre?</summary><p>Sí. Se publica con la marca de tu desarrollo, en tu dominio. Los contactos y el historial quedan en tu CRM.</p></details>
+      <details class="rv"><summary>¿El recorrido 3D funciona en el celular?</summary><p>Sí. En celular se abre a pantalla completa, con controles táctiles para girar, acercarse y caminar.</p></details>
+      <details class="rv"><summary>¿El asistente de IA puede decir algo que no es cierto?</summary><p>El asistente trabaja con tus precios y tus reglas. Lo que no está confirmado (escrituras, fechas de servicios, descuentos) lo pasa a tu equipo en lugar de responderlo.</p></details>
+      <details class="rv"><summary>¿Sirve para casas o departamentos, no solo lotes?</summary><p>Sí. El plano, la calculadora y el filtro se adaptan a casas, departamentos, locales o macrolotes.</p></details>
+      <details class="rv"><summary>¿Y si ya tengo página o CRM?</summary><p>Podemos conectarnos a lo que ya usas o migrarlo. En la llamada revisamos qué conviene conservar.</p></details>
+      <details class="rv"><summary>¿Cuánto tarda en estar listo?</summary><p>Unas 5 semanas desde que tenemos los insumos. La página de ventas sola puede estar en 2 semanas.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="contacto">
+  <div class="c contact">
+    <div>
+      <span class="k rv">Cotiza tu desarrollo</span>
+      <h2 class="t rv">Platiquemos <em>tu proyecto.</em></h2>
+      <p class="s rv">Cuéntanos qué vendes y te mandamos una propuesta con alcance, tiempos y precio. Si nos compartes el plano, te enseñamos una muestra con tus datos.</p>
+      <ul class="side rv">
+        <li>✓ <span><b>Llamada de 20 minutos</b> para conocer el proyecto</span></li>
+        <li>✓ <span><b>Propuesta por escrito</b> en menos de 48 horas</span></li>
+        <li>✓ <span><b>Sin compromiso</b></span></li>
+      </ul>
+      <a class="btn btn-s no-print rv" href="Desarrollo-360-Delta-Kilo.pdf" download style="margin-top:28px">Descargar la presentación en PDF</a>
+      <p class="print-only" style="margin-top:20px;font-size:18px"><b>WhatsApp: 56 6386 4984</b> · deltakilo.com.mx</p>
+    </div>
+    <form id="lf" class="rv no-print" novalidate>
+      <div class="f2">
+        <div><label for="fName">Nombre</label><input id="fName" autocomplete="name" required></div>
+        <div><label for="fPhone">WhatsApp</label><input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10 dígitos" required></div>
+      </div>
+      <div><label for="fEmail">Correo</label><input id="fEmail" type="email" autocomplete="email" required></div>
+      <div class="f2">
+        <div><label for="fType">Tipo de proyecto</label><select id="fType"><option>Fraccionamiento o lotes</option><option>Casas</option><option>Departamentos</option><option>Locales o uso mixto</option><option>Otro</option></select></div>
+        <div><label for="fUnits">Unidades por vender</label><select id="fUnits"><option>Menos de 50</option><option>50 a 150</option><option>150 a 400</option><option>Más de 400</option></select></div>
+      </div>
+      <div><label for="fPlan">Paquete de interés</label><select id="fPlan"><option>Todavía no sé</option><option>Página de ventas</option><option>Ecosistema de ventas</option><option>Desarrollo + Inversión</option><option>Esquema por resultados</option></select></div>
+      <div><label for="fMsg">Cuéntanos del proyecto</label><textarea id="fMsg" placeholder="Ubicación, etapa, precios aproximados, qué te gustaría resolver…"></textarea></div>
+      <div class="hp" aria-hidden="true"><label for="fWeb">Sitio web</label><input id="fWeb" tabindex="-1" autocomplete="off"></div>
+      <p class="err" id="fErr"></p>
+      <button class="btn btn-p" type="submit" id="fBtn">Enviar</button>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="c ft">
+    <a class="brand" href="https://www.deltakilo.com.mx/"><img src="assets/delta-kilo-logo.png" alt="Delta Kilo"><span>Delta Kilo Soluciones<small>Marketing con IA para negocios en México</small></span></a>
+    <span>Desarrollo 360 es un servicio de Delta Kilo Soluciones. Precios más IVA.</span>
+  </div>
+</footer>
+
+<a class="wa js-wa no-print" href="#" data-msg="Hola, vi Desarrollo 360 y quiero información para mi desarrollo." aria-label="Escribir por WhatsApp"><svg aria-hidden="true"><use href="#wa"/></svg></a>
+
+<script>
+(function(){
+  var WA = '5215663864984';
+  var waUrl = function(t){ return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t); };
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('.js-wa'); if(!a) return;
+    e.preventDefault(); window.open(waUrl(a.dataset.msg), '_blank', 'noopener');
+  });
+  document.querySelectorAll('[data-plan]').forEach(function(b){
+    b.addEventListener('click', function(){ var s = document.getElementById('fPlan'); s.value = b.dataset.plan; });
+  });
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting){ x.target.classList.add('in'); io.unobserve(x.target); } }); }, {threshold:.12});
+    document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+  } else { document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); }); }
+  addEventListener('beforeprint', function(){ document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); }); document.querySelectorAll('details').forEach(function(d){ d.open = true; }); });
+
+  // Formulario → /api/lead del sitio de Delta Kilo (reenvía al webhook de GHL en el servidor)
+  var API = /(^|\.)deltakilo\.com\.mx$/.test(location.hostname) && !/^propuestas\./.test(location.hostname) ? '/api/lead' : 'https://www.deltakilo.com.mx/api/lead';
+  var f = document.getElementById('lf'), err = document.getElementById('fErr'), btn = document.getElementById('fBtn');
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = function(id){ return document.getElementById(id).value.trim(); };
+    var name = v('fName'), phone = v('fPhone'), email = v('fEmail');
+    var msg = 'Desarrollo 360 · ' + v('fType') + ' · ' + v('fUnits') + ' unidades · Paquete: ' + v('fPlan') + (v('fMsg') ? ' · ' + v('fMsg') : '');
+    if(!name || phone.replace(/\D/g, '').length < 10 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      err.textContent = 'Escribe tu nombre, un WhatsApp de 10 dígitos y un correo válido.'; err.style.display = 'block'; return;
+    }
+    err.style.display = 'none'; btn.disabled = true; btn.textContent = 'Enviando…';
+    var fallback = waUrl('Hola, soy ' + name + '. ' + msg);
+    fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name, phone:phone, email:email, message:msg, source:'desarrollo-360', page:location.href, website:v('fWeb')})})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(){
+        f.innerHTML = '<div class="ok" role="status"><span class="ico" style="margin:0 auto"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><b>¡Gracias, ' + name.split(/\s+/)[0].replace(/[<>&"]/g, '') + '!</b><p>Te escribimos por WhatsApp para agendar la llamada.</p></div>';
+      })
+      .catch(function(){
+        btn.disabled = false; btn.textContent = 'Enviar';
+        err.innerHTML = 'No pudimos enviar el formulario. <a href="' + fallback + '" target="_blank" rel="noopener">Escríbenos por WhatsApp</a> y te atendemos ahí.';
+        err.style.display = 'block';
+      });
+  });
+})();
+</script>
+</body>
+</html>
