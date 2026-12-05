@@ -26,6 +26,13 @@ export function proxy(request: NextRequest) {
   const isPropuestasHost = host.startsWith('propuestas.');
   const hasExtension = /\.[a-zA-Z0-9]+$/.test(pathname);
 
+  // API routes are shared by every host: the proposal microsites on the
+  // propuestas subdomain post their forms to /api/lead same-origin, so these
+  // paths must never be rewritten into public/propuestas/.
+  if (pathname === '/api' || pathname.startsWith('/api/')) {
+    return NextResponse.next();
+  }
+
   if (hasExtension) {
     if (isPropuestasHost) {
       const url = request.nextUrl.clone();
