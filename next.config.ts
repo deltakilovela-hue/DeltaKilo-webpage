@@ -22,13 +22,13 @@ const nextConfig: NextConfig = {
       {
         source: '/sala-de-reunion',
         destination:
-          'https://vdssxd2svuhi58jp058d.app.clientclub.net/meet/6b15968afe0863aa18f8a959',
+          'https://vdssxd2svuhi58jp058d.app.clientclub.net/meet/sala-deltakilo',
         permanent: false,
       },
       {
         source: '/sala-de-reunion/',
         destination:
-          'https://vdssxd2svuhi58jp058d.app.clientclub.net/meet/6b15968afe0863aa18f8a959',
+          'https://vdssxd2svuhi58jp058d.app.clientclub.net/meet/sala-deltakilo',
         permanent: false,
       },
     ];
