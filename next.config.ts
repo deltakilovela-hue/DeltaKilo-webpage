@@ -16,6 +16,21 @@ const nextConfig: NextConfig = {
         destination: 'https://blog.deltakilo.com.mx/:path*',
         permanent: false,
       },
+      // Sala de reunión (HighLevel Meetings). Temporal (307) para poder
+      // cambiar el enlace sin que los navegadores recuerden el anterior.
+      // Con y sin "/" final porque skipTrailingSlashRedirect está activo.
+      {
+        source: '/sala-de-reunion',
+        destination:
+          'https://vdssxd2svuhi58jp058d.app.clientclub.net/meet/6b15968afe0863aa18f8a959',
+        permanent: false,
+      },
+      {
+        source: '/sala-de-reunion/',
+        destination:
+          'https://vdssxd2svuhi58jp058d.app.clientclub.net/meet/6b15968afe0863aa18f8a959',
+        permanent: false,
+      },
     ];
   },
   images: {
