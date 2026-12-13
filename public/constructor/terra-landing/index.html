@@ -8,7 +8,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Terra Golf Living · Mazatlán">
 <meta property="og:description" content="Departamentos de 2 recámaras con terraza junto al campo de golf. Solo 6 disponibles.">
-<meta property="og:image" content="https://www.deltakilo.com.mx/constructor/terra-landing/img/acceso.jpg">
+<meta property="og:image" content="https://www.deltakilo.com.mx/constructor/terra-landing/img/og-terra.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:url" content="https://www.deltakilo.com.mx/constructor/terra-landing/">
 <!-- Prelanzamiento: quitar esta línea cuando la landing salga al aire -->
 <meta name="robots" content="noindex">
@@ -164,6 +166,16 @@ header .btn{min-height:42px;padding:0 20px;font-size:14.5px}
 .gal figure:hover img{transform:scale(1.03)}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 11px;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55))}
 @media (max-width:760px){.gal{grid-template-columns:1fr 1fr;grid-auto-rows:150px}.gal figure:first-child{grid-row:span 2}}
+
+/* Vista aérea */
+.aerial{position:relative;padding:0;min-height:clamp(440px,58vw,720px);display:flex;align-items:flex-end;background:var(--green-d);color:#fff;overflow:hidden}
+.aerial img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%}
+.aerial::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,30,22,.72) 0%,rgba(18,30,22,.4) 38%,rgba(18,30,22,0) 62%),linear-gradient(180deg,rgba(18,30,22,0) 35%,rgba(18,30,22,.8) 100%)}
+.aerial h2{text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.aerial .wrap{position:relative;z-index:1;width:100%;padding-bottom:clamp(34px,5vw,64px)}
+.aerial .txt{max-width:560px}
+.aerial .eyebrow{color:var(--gold)}
+.aerial p{color:#e6e2d6;margin:0;font-size:17px}
 
 /* Ubicación */
 .map{border-radius:16px;overflow:hidden;background:#dfe3da;aspect-ratio:4/3}
@@ -387,11 +399,22 @@ footer p{margin:0;max-width:70ch}
         </div>
       </div>
       <div class="gal">
-        <figure><img src="img/alberca.jpg" alt="" width="1600" height="1084" loading="lazy"><figcaption data-i18n="g1">Alberca con asoleadero</figcaption></figure>
-        <figure><img src="img/amenidad-2.jpg" alt="" width="1000" height="710" loading="lazy"><figcaption data-i18n="g2">Vista al campo de golf</figcaption></figure>
-        <figure><img src="img/amenidad-1.jpg" alt="" width="1000" height="710" loading="lazy"><figcaption data-i18n="g3">Terrazas con jardín</figcaption></figure>
-        <figure><img src="img/amenidad-3.jpg" alt="" width="1000" height="666" loading="lazy"><figcaption data-i18n="g4">Arquitectura contemporánea</figcaption></figure>
-        <figure><img src="img/amenidad-4.jpg" alt="" width="1000" height="619" loading="lazy"><figcaption data-i18n="g5">Área infantil</figcaption></figure>
+        <figure><img src="img/golf.jpg" alt="" width="1400" height="1050" loading="lazy"><figcaption data-i18n="g1">Alberca con vista al campo de golf</figcaption></figure>
+        <figure><img src="img/alberca.jpg" alt="" width="1400" height="1050" loading="lazy"><figcaption data-i18n="g2">Asoleadero junto a la alberca</figcaption></figure>
+        <figure><img src="img/terraza.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="g3">Terrazas con jardín</figcaption></figure>
+        <figure><img src="img/jardin-privado.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="g4">Arquitectura contemporánea</figcaption></figure>
+        <figure><img src="img/infantil.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="g5">Área infantil</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="aerial" aria-labelledby="ae_h">
+    <img src="img/aerea.jpg" alt="Vista aérea de Terra Golf Living con la alberca, el jardín central y el campo de golf" data-i18n-alt="alt_aerial" width="1800" height="1350" loading="lazy">
+    <div class="wrap">
+      <div class="txt">
+        <div class="eyebrow" data-i18n="ae_eye">Vista aérea</div>
+        <h2 id="ae_h" data-i18n="ae_h">Un oasis privado junto al campo de golf</h2>
+        <p data-i18n="ae_t">Alberca, jardín central y terrazas rodeados de vegetación, en un desarrollo de solo 28 residencias.</p>
       </div>
     </div>
   </section>
@@ -472,7 +495,9 @@ footer p{margin:0;max-width:70ch}
       u_fine:'Prices in Mexican pesos, subject to change without notice. Availability as of November 2026.',
       plan_cap:'Unit layout, levels 1 to 4 · Towers A and B', alt_plan:'Unit floor plan, levels 1 to 4',
       pl_eye:'Layout', pl_h:'Open spaces facing the terrace', pl_t:'Living room, dining room and kitchen flow onto the terrace, with both bedrooms set apart from the social area. Ask for your unit’s floor plan with measurements.', pl_cta:'Request the floor plan',
-      a_eye:'Amenities', a_h:'Everything you need, right at home', g1:'Pool with sun deck', g2:'Golf course views', g3:'Terraces with garden', g4:'Contemporary architecture', g5:'Kids’ area',
+      a_eye:'Amenities', a_h:'Everything you need, right at home', g1:'Pool overlooking the golf course', g2:'Sun deck by the pool', g3:'Terraces with garden', g4:'Contemporary architecture', g5:'Kids’ area',
+      ae_eye:'Aerial view', ae_h:'A private oasis next to the golf course', ae_t:'Pool, central garden and terraces surrounded by greenery, in a development of only 28 residences.',
+      alt_aerial:'Aerial view of Terra Golf Living with the pool, the central garden and the golf course',
       l_eye:'Location', l_h:'Come and see it', l_t:'Book a visit with an advisor and tour the community. If you live out of town, we can also show it to you on a video call.', l_cta:'Book a visit', l_maps:'Get directions',
       c_h:'Six units left', c_t:'Ask for updated availability, the floor plan and payment options. We’ll reply on WhatsApp.',
       disc:'Images and content are for illustration purposes and may not fully match the finished construction. Prices subject to change without notice.',
