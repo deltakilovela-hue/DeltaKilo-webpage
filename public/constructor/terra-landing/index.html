@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terra Golf Living · Departamentos junto al campo de golf en Mazatlán</title>
+<meta name="description" content="Departamentos de 2 recámaras y 2 baños con terraza en Terra Golf Living, desarrollo boutique de 28 residencias junto al campo de golf en Mazatlán. Desde $3.2 millones MXN.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Terra Golf Living · Mazatlán">
+<meta property="og:description" content="Departamentos de 2 recámaras con terraza junto al campo de golf. Solo 6 disponibles.">
+<meta property="og:image" content="https://www.deltakilo.com.mx/constructor/terra-landing/img/acceso.jpg">
+<meta property="og:url" content="https://www.deltakilo.com.mx/constructor/terra-landing/">
+<!-- Prelanzamiento: quitar esta línea cuando la landing salga al aire -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#22382a">
+<link rel="icon" href="img/logo-terra.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/acceso.jpg">
+<style>
+:root{--green:#22382a;--green-d:#182a1f;--gold:#c4a35a;--gold-ink:#8a6d2b;--cream:#f5f1e8;--ink:#1d2620;--mute:#5d6860;--line:#e2ddd0;--err:#b3261e;--ok:#1d7a4a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:#fff;color:var(--ink);font:16.5px/1.6 Mulish,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+h1,h2,h3{font-family:Jost,system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0 0 .45em;text-wrap:balance}
+h1{font-size:clamp(36px,5.6vw,62px);font-weight:300}
+h2{font-size:clamp(30px,3.6vw,44px);font-weight:300}
+h3{font-size:20px;font-weight:500}
+p{margin:0 0 1em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+section{padding:clamp(64px,9vw,112px) 0}
+.eyebrow{font-family:Jost;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-ink);margin-bottom:14px;font-weight:500}
+.dark .eyebrow,.hero .eyebrow{color:var(--gold)}
+.mute{color:var(--mute)}
+.dark{background:var(--green);color:#efeadc}
+.cream{background:var(--cream)}
+
+/* Botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 26px;border-radius:999px;border:1px solid transparent;font:600 15.5px Mulish,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .15s}
+.btn:active{transform:translateY(1px)}
+.btn-gold{background:var(--gold);color:#1c2219}
+.btn-gold:hover{background:#d4b46c}
+.btn-line{border-color:currentColor;background:transparent}
+.btn-line:hover{background:rgba(255,255,255,.1)}
+.btn-wa{background:#1f8f4e;color:#fff}
+.btn-wa:hover{background:#1a7a43}
+.btn svg{width:20px;height:20px;flex:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* Encabezado */
+header{position:fixed;inset:0 0 auto;z-index:50;transition:background .25s,box-shadow .25s}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+header.solid{background:rgba(24,42,31,.96);box-shadow:0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(8px)}
+.word{color:#f3ecd9;text-decoration:none;font-family:Jost;line-height:1}
+.word b{display:block;font-weight:400;font-size:22px;letter-spacing:.42em}
+.word small{display:block;font-size:9.5px;letter-spacing:.42em;color:var(--gold);margin-top:5px}
+nav.top{display:flex;align-items:center;gap:26px;color:#e9e4d6;font-size:14.5px}
+nav.top a{text-decoration:none;opacity:.88}
+nav.top a:hover{opacity:1;color:#fff}
+.lang{display:inline-flex;border:1px solid rgba(255,255,255,.35);border-radius:999px;overflow:hidden}
+.lang button{background:none;border:0;color:#e9e4d6;font:600 12.5px Mulish;padding:7px 11px;cursor:pointer;letter-spacing:.06em}
+.lang button[aria-pressed="true"]{background:var(--gold);color:#1c2219}
+header .btn{min-height:42px;padding:0 20px;font-size:14.5px}
+@media (max-width:900px){nav.top .lnk{display:none}nav.top{gap:12px}header .btn{display:none}}
+
+/* Portada */
+.hero{position:relative;min-height:100svh;color:#fff;display:flex;align-items:center;padding:110px 0 56px}
+.hero .bg{position:absolute;inset:0;z-index:-1;background:#2b3a2f}
+.hero .bg img{width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+.hero .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(17,28,21,.86) 0%,rgba(17,28,21,.6) 45%,rgba(17,28,21,.28) 100%),linear-gradient(0deg,rgba(17,28,21,.55),transparent 40%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,430px);gap:clamp(28px,5vw,72px);align-items:center;width:100%}
+.hero .lead{font-size:clamp(17px,1.6vw,19.5px);color:#e7e3d6;max-width:46ch;margin-bottom:26px}
+.hero .price{font-family:Jost;font-size:15px;letter-spacing:.06em;color:#f3ecd9;display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:30px}
+.hero .price span{display:inline-flex;align-items:center;gap:9px}
+.hero .price span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .ctas .btn-line{color:#fff}
+@media (max-width:980px){
+  .hero{min-height:auto;padding:104px 0 0;display:block}
+  .hero .wrap{grid-template-columns:1fr}
+  .hero .copy{padding-bottom:30px}
+  .hero .bg{height:min(88svh,720px)}
+  .hero .bg::after{background:linear-gradient(180deg,rgba(17,28,21,.55) 0%,rgba(17,28,21,.72) 60%,rgba(17,28,21,.92) 100%)}
+  .hero .ctas .btn-gold{display:none}
+}
+
+/* Formulario */
+.card{background:#fff;color:var(--ink);border-radius:18px;padding:clamp(22px,3vw,32px);box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
+.card h2{font-size:26px;font-weight:400;margin-bottom:4px}
+.card .sub{color:var(--mute);font-size:14.5px;margin-bottom:18px}
+.f{display:grid;gap:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.row2{grid-template-columns:1fr}}
+.fld label{display:block;font-size:13px;font-weight:700;margin-bottom:5px;color:#38433b}
+.fld label i{font-style:normal;font-weight:400;color:var(--mute)}
+.fld input,.fld select{width:100%;height:48px;border:1px solid #cfd5cc;border-radius:10px;padding:0 13px;font:16px Mulish,sans-serif;color:var(--ink);background:#fff;appearance:none}
+.fld select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235d6860' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 13px center;padding-right:34px}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(34,56,42,.14)}
+.fld.bad input,.fld.bad select{border-color:var(--err)}
+.fld .msg{display:none;color:var(--err);font-size:12.5px;margin-top:4px}
+.fld.bad .msg{display:block}
+.tel{display:grid;grid-template-columns:118px 1fr;gap:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#46514a;line-height:1.45}
+.chk input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--green);flex:none}
+.chk.bad{color:var(--err)}
+.f .btn{width:100%;min-height:54px;font-size:16.5px;margin-top:4px}
+.f .btn[disabled]{opacity:.65;cursor:wait}
+.note{font-size:12.5px;color:var(--mute);text-align:center;margin:2px 0 0}
+.formerr{display:none;background:#fbeceb;color:var(--err);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.formerr.on{display:block}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:980px){.card{margin:0 0 -40px;position:relative}}
+
+/* Datos */
+.facts{background:var(--green-d);color:#efeadc;padding:34px 0}
+@media (max-width:980px){.facts{padding-top:80px}}
+.facts .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.facts div b{display:block;font-family:Jost;font-weight:300;font-size:clamp(28px,3.2vw,38px);color:var(--gold);line-height:1.1}
+.facts div span{font-size:14px;color:#cfd3c6}
+@media (max-width:700px){.facts .wrap{grid-template-columns:1fr 1fr;row-gap:24px}}
+
+/* Proyecto */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(30px,6vw,80px);align-items:center}
+.split img{border-radius:16px;aspect-ratio:4/3;object-fit:cover;width:100%}
+.ticks{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+.ticks li{display:flex;gap:12px;align-items:flex-start}
+.ticks li::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' fill='none' stroke='%23c4a35a' stroke-width='2'/%3E%3C/svg%3E") no-repeat center}
+@media (max-width:860px){.split{grid-template-columns:1fr}.split.rev img{order:-1}}
+
+/* Disponibilidad */
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:34px}
+.head p{max-width:52ch;margin:0}
+.units{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:900px){.units{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.units{grid-template-columns:1fr}}
+.unit{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,box-shadow .2s}
+.unit:hover{border-color:var(--gold);box-shadow:0 14px 36px -18px rgba(34,56,42,.35)}
+.unit .top{display:flex;justify-content:space-between;align-items:center}
+.unit .id{font-family:Jost;font-size:40px;font-weight:300;color:var(--green);line-height:1}
+.badge{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ok);background:#e6f3ec;border-radius:999px;padding:4px 10px}
+.unit .where{font-size:14px;color:var(--mute)}
+.unit .spec{font-size:15px;margin:4px 0 10px}
+.unit .p{font-family:Jost;font-size:24px;font-weight:400;margin-top:auto}
+.unit .p small{font-size:13px;color:var(--mute);font-family:Mulish}
+.unit .btn{margin-top:12px;background:var(--green);color:#fff;min-height:46px}
+.unit .btn:hover{background:#2e4a38}
+.fine{font-size:13px;color:var(--mute);margin-top:22px}
+.sold{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:14px;color:var(--mute)}
+.sold span{display:inline-flex;align-items:center;gap:8px}
+.sold i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* Planta */
+.plan figure{margin:0;background:var(--green);border-radius:16px;overflow:hidden}
+.plan figcaption{padding:14px 20px;font-size:14px;color:#d7dacd}
+
+/* Galería */
+.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(150px,17vw,230px);gap:12px}
+.gal figure{margin:0;position:relative;border-radius:14px;overflow:hidden;background:#dfe3da}
+.gal figure:first-child{grid-column:span 2;grid-row:span 2}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.gal figure:hover img{transform:scale(1.03)}
+.gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 11px;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+@media (max-width:760px){.gal{grid-template-columns:1fr 1fr;grid-auto-rows:150px}.gal figure:first-child{grid-row:span 2}}
+
+/* Ubicación */
+.map{border-radius:16px;overflow:hidden;background:#dfe3da;aspect-ratio:4/3}
+.map iframe{width:100%;height:100%;border:0;display:block}
+.addr{font-size:17px;margin:6px 0 20px}
+
+/* Cierre */
+.close{text-align:center}
+.close img{width:150px;margin:0 auto 26px}
+.close p{max-width:50ch;margin:0 auto 28px;color:#d7dacd}
+.close .ctas{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.close .btn-line{color:#efeadc}
+footer{background:var(--green-d);color:#aeb5a9;font-size:13px;padding:30px 0 90px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
+footer a{color:#d9d3c2}
+footer p{margin:0;max-width:70ch}
+
+/* WhatsApp flotante */
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:60;width:58px;height:58px;border-radius:50%;background:#1f8f4e;color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px -8px rgba(0,0,0,.45);transition:transform .2s}
+.wa-float:hover{transform:scale(1.06)}
+.wa-float svg{width:30px;height:30px}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+<script src="config.js"></script>
+<script src="track.js"></script>
+</head>
+<body>
+
+<header id="hdr">
+  <div class="wrap">
+    <a class="word" href="#top" aria-label="Terra Golf Living"><b>TERRA</b><small>GOLF LIVING</small></a>
+    <nav class="top">
+      <a class="lnk" href="#proyecto" data-i18n="nav_project">El proyecto</a>
+      <a class="lnk" href="#disponibilidad" data-i18n="nav_units">Disponibilidad</a>
+      <a class="lnk" href="#amenidades" data-i18n="nav_amen">Amenidades</a>
+      <a class="lnk" href="#ubicacion" data-i18n="nav_loc">Ubicación</a>
+      <div class="lang" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="btn btn-gold" href="#contacto" data-i18n="cta_info">Quiero información</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="bg"><img src="img/acceso.jpg" alt="" width="2000" height="1421" fetchpriority="high"></div>
+    <div class="wrap">
+      <div class="copy">
+        <div class="eyebrow">Mazatlán · Sinaloa</div>
+        <h1 data-i18n="h1">Vive junto al campo de golf en Mazatlán</h1>
+        <p class="lead" data-i18n="lead">Departamentos de 2 recámaras y 2 baños con terraza, en un desarrollo boutique de solo 28 residencias rodeado de jardines.</p>
+        <div class="price">
+          <span data-i18n="chip_from">Desde $3.2 millones MXN</span>
+          <span data-i18n="chip_left">Solo 6 disponibles</span>
+        </div>
+        <div class="ctas">
+          <a class="btn btn-gold" href="#contacto" data-i18n="cta_info">Quiero información</a>
+          <a class="btn btn-line js-wa" href="#" data-wa="general">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3Z"/></svg>
+            <span data-i18n="cta_wa">Escríbenos por WhatsApp</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="card" id="contacto">
+        <h2 data-i18n="form_title">Recibe precios, planos y disponibilidad</h2>
+        <p class="sub" data-i18n="form_sub">Un asesor te contacta por WhatsApp con la información completa.</p>
+        <form class="f" id="leadForm" novalidate>
+          <div class="fld" data-f="nombre">
+            <label for="nombre" data-i18n="l_name">Nombre completo</label>
+            <input id="nombre" name="nombre" autocomplete="name" required maxlength="80">
+            <div class="msg" data-i18n="e_name">Escribe tu nombre.</div>
+          </div>
+          <div class="fld" data-f="telefono">
+            <label for="telefono">WhatsApp</label>
+            <div class="tel">
+              <select id="lada" name="lada" aria-label="País del teléfono">
+                <option value="MX">🇲🇽 +52</option>
+                <option value="US">🇺🇸 +1</option>
+                <option value="CA">🇨🇦 +1</option>
+                <option value="OT" data-i18n="o_other_code">Otro</option>
+              </select>
+              <input id="telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="20" placeholder="10 dígitos" data-i18n-ph="ph_phone">
+            </div>
+            <div class="msg" data-i18n="e_phone">Revisa tu número: deben ser 10 dígitos.</div>
+          </div>
+          <div class="fld" data-f="email">
+            <label for="email" data-i18n="l_email">Correo</label>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
+            <div class="msg" data-i18n="e_email">Escribe un correo válido.</div>
+          </div>
+          <div class="row2">
+            <div class="fld">
+              <label for="unidad" data-i18n="l_unit">Departamento</label>
+              <select id="unidad" name="unidad">
+                <option value="Cualquiera disponible" data-i18n="o_any">Cualquiera</option>
+                <option value="1A">1A</option><option value="2A">2A</option><option value="3A">3A</option>
+                <option value="4A">4A</option><option value="5A">5A</option><option value="6A">6A</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label for="ciudad"><span data-i18n="l_city">Ciudad donde vives</span></label>
+              <input id="ciudad" name="ciudad" autocomplete="address-level2" maxlength="80">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="fld">
+              <label for="pago" data-i18n="l_pay">Forma de pago</label>
+              <select id="pago" name="pago">
+                <option value="" data-i18n="o_choose">Elige una opción</option>
+                <option value="Contado" data-i18n="o_cash">Contado</option>
+                <option value="Crédito hipotecario México" data-i18n="o_mx_mortgage">Crédito hipotecario México</option>
+                <option value="Crédito en el extranjero" data-i18n="o_foreign">Crédito en el extranjero</option>
+                <option value="Plan de pagos con el desarrollo" data-i18n="o_plan">Plan de pagos con el desarrollo</option>
+                <option value="Por definir" data-i18n="o_tbd">Por definir</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label for="cuando" data-i18n="l_when">¿Cuándo piensas comprar?</label>
+              <select id="cuando" name="cuando">
+                <option value="" data-i18n="o_choose">Elige una opción</option>
+                <option value="0 a 3 meses" data-i18n="o_0_3">En los próximos 3 meses</option>
+                <option value="3 a 6 meses" data-i18n="o_3_6">De 3 a 6 meses</option>
+                <option value="6 a 12 meses" data-i18n="o_6_12">De 6 a 12 meses</option>
+                <option value="Más de 12 meses" data-i18n="o_12">En más de un año</option>
+              </select>
+            </div>
+          </div>
+          <div class="fld">
+            <label for="uso" data-i18n="l_use">¿Para qué lo quieres?</label>
+            <select id="uso" name="uso">
+              <option value="" data-i18n="o_choose">Elige una opción</option>
+              <option value="Vivir" data-i18n="o_live">Para vivir</option>
+              <option value="Segunda casa / vacacional" data-i18n="o_vac">Segunda casa o vacacional</option>
+              <option value="Inversión / renta" data-i18n="o_inv">Inversión o renta</option>
+              <option value="Retiro" data-i18n="o_ret">Para mi retiro</option>
+            </select>
+          </div>
+          <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="chk" id="chkWrap">
+            <input type="checkbox" id="acepto" name="acepto" required>
+            <span><span data-i18n="consent">Acepto el</span> <a id="privLink" href="aviso-de-privacidad.html" target="_blank" rel="noopener" data-i18n="privacy">aviso de privacidad</a> <span data-i18n="consent2">y que me contacten por WhatsApp, llamada o correo.</span></span>
+          </label>
+          <div class="formerr" id="formErr" role="alert" data-i18n="e_send">No pudimos enviar tus datos. Intenta de nuevo o escríbenos por WhatsApp.</div>
+          <button class="btn btn-gold" type="submit" id="sendBtn" data-i18n="send">Quiero recibir la información</button>
+          <p class="note" data-i18n="note">Tus datos solo los usa el equipo de Terra.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="facts">
+    <div class="wrap">
+      <div><b>28</b><span data-i18n="f1">residencias en 2 torres</span></div>
+      <div><b>2 + 2</b><span data-i18n="f2">recámaras y baños, con terraza</span></div>
+      <div><b>6</b><span data-i18n="f3">departamentos disponibles</span></div>
+      <div><b>$3.2M</b><span data-i18n="f4">MXN, precio de entrada</span></div>
+    </div>
+  </div>
+
+  <section id="proyecto">
+    <div class="wrap split">
+      <div>
+        <div class="eyebrow" data-i18n="p_eye">El proyecto</div>
+        <h2 data-i18n="p_h">Pocas residencias, mucho jardín</h2>
+        <p class="mute" data-i18n="p_t">Terra Golf Living son dos torres de arquitectura contemporánea rodeadas de palmeras y áreas verdes, junto al campo de golf. Un desarrollo pensado para quien busca un lugar tranquilo en Mazatlán, para vivir, pasar temporadas o invertir.</p>
+        <ul class="ticks">
+          <li data-i18n="t1">2 recámaras y 2 baños completos en cada departamento</li>
+          <li data-i18n="t2">Terraza privada en cada unidad</li>
+          <li data-i18n="t3">Alberca con asoleadero, jardines y área infantil</li>
+          <li data-i18n="t4">Vista hacia el campo de golf</li>
+        </ul>
+      </div>
+      <img src="img/fachada.jpg" alt="Fachada de Terra Golf Living con jardines y palmeras" data-i18n-alt="alt_facade" width="1400" height="781" loading="lazy">
+    </div>
+  </section>
+
+  <section id="disponibilidad" class="cream">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <div class="eyebrow" data-i18n="u_eye">Disponibilidad</div>
+          <h2 data-i18n="u_h">Seis departamentos disponibles en Torre A</h2>
+        </div>
+        <p class="mute" data-i18n="u_t">Elige el que te interesa y te mandamos plano, precio final y formas de pago.</p>
+      </div>
+      <div class="units" id="units"></div>
+      <div class="sold">
+        <span><i style="background:#1d7a4a"></i><span data-i18n="s_av">Disponibles: 1A a 6A</span></span>
+        <span><i style="background:#b3261e"></i><span data-i18n="s_sold">Penthouses de Torre A: vendidos</span></span>
+        <span><i style="background:#c9c4b6"></i><span data-i18n="s_next">Siguientes niveles y Torre B: próximamente</span></span>
+      </div>
+      <p class="fine" data-i18n="u_fine">Precios en pesos mexicanos, sujetos a cambio sin previo aviso. Disponibilidad a noviembre de 2026.</p>
+    </div>
+  </section>
+
+  <section class="plan">
+    <div class="wrap split rev">
+      <figure>
+        <img src="img/planta.jpg" alt="Planta de distribución de los departamentos, niveles 1 al 4" data-i18n-alt="alt_plan" width="1600" height="918" loading="lazy">
+        <figcaption data-i18n="plan_cap">Distribución de departamentos, niveles 1 al 4 · Torres A y B</figcaption>
+      </figure>
+      <div>
+        <div class="eyebrow" data-i18n="pl_eye">Distribución</div>
+        <h2 data-i18n="pl_h">Espacios abiertos hacia la terraza</h2>
+        <p class="mute" data-i18n="pl_t">Sala, comedor y cocina integrados que se abren a la terraza, con las dos recámaras separadas del área social. Pide el plano de tu departamento con medidas.</p>
+        <a class="btn btn-line" style="color:var(--green)" href="#contacto" data-i18n="pl_cta">Pedir el plano</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="amenidades" class="cream">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <div class="eyebrow" data-i18n="a_eye">Amenidades</div>
+          <h2 data-i18n="a_h">Para disfrutar sin salir de casa</h2>
+        </div>
+      </div>
+      <div class="gal">
+        <figure><img src="img/alberca.jpg" alt="" width="1600" height="1084" loading="lazy"><figcaption data-i18n="g1">Alberca con asoleadero</figcaption></figure>
+        <figure><img src="img/amenidad-2.jpg" alt="" width="1000" height="710" loading="lazy"><figcaption data-i18n="g2">Vista al campo de golf</figcaption></figure>
+        <figure><img src="img/amenidad-1.jpg" alt="" width="1000" height="710" loading="lazy"><figcaption data-i18n="g3">Terrazas con jardín</figcaption></figure>
+        <figure><img src="img/amenidad-3.jpg" alt="" width="1000" height="666" loading="lazy"><figcaption data-i18n="g4">Arquitectura contemporánea</figcaption></figure>
+        <figure><img src="img/amenidad-4.jpg" alt="" width="1000" height="619" loading="lazy"><figcaption data-i18n="g5">Área infantil</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="ubicacion">
+    <div class="wrap split">
+      <div>
+        <div class="eyebrow" data-i18n="l_eye">Ubicación</div>
+        <h2 data-i18n="l_h">Ven a conocerlo</h2>
+        <p class="addr">Priv. del Pelícano, 82103 Mazatlán, Sin.</p>
+        <p class="mute" data-i18n="l_t">Agenda una visita con un asesor y recorre el desarrollo. Si vienes de fuera, también te lo mostramos por videollamada.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px">
+          <a class="btn" style="background:var(--green);color:#fff" href="#contacto" data-i18n="l_cta">Agendar visita</a>
+          <a class="btn btn-line" style="color:var(--green)" href="https://maps.app.goo.gl/V4Vc55u5agqhs1NY7" target="_blank" rel="noopener" data-i18n="l_maps">Cómo llegar</a>
+        </div>
+      </div>
+      <div class="map"><iframe title="Mapa de Terra Golf Living" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=23.2888392,-106.459081&amp;z=15&amp;output=embed"></iframe></div>
+    </div>
+  </section>
+
+  <section class="dark close">
+    <div class="wrap">
+      <img src="img/logo-terra.png" alt="Terra Golf Living" width="360" height="304" loading="lazy">
+      <h2 data-i18n="c_h">Quedan seis departamentos</h2>
+      <p data-i18n="c_t">Pide la disponibilidad actualizada, el plano y las formas de pago. Te respondemos por WhatsApp.</p>
+      <div class="ctas">
+        <a class="btn btn-gold" href="#contacto" data-i18n="cta_info">Quiero información</a>
+        <a class="btn btn-line js-wa" href="#" data-wa="general"><span data-i18n="cta_wa">Escríbenos por WhatsApp</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p data-i18n="disc">Las imágenes y el contenido son ilustrativos y pueden no coincidir completamente con la realidad de la construcción. Precios sujetos a cambio sin previo aviso.</p>
+    <p>© 2026 Terra Golf Living · <a href="aviso-de-privacidad.html" class="js-priv" data-i18n="privacy_cap">Aviso de privacidad</a></p>
+  </div>
+</footer>
+
+<a class="wa-float js-wa" href="#" data-wa="general" aria-label="WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3Z"/></svg>
+</a>
+
+<script>
+(function(){
+  var C = window.TERRA_CONFIG || {};
+  var UNITS = [
+    {id:'1A', lvl:1, price:3300000}, {id:'2A', lvl:1, price:3200000}, {id:'3A', lvl:1, price:3200000},
+    {id:'4A', lvl:2, price:3300000}, {id:'5A', lvl:2, price:3200000}, {id:'6A', lvl:2, price:3200000}
+  ];
+
+  var T = {
+    es: {},
+    en: {
+      nav_project:'The project', nav_units:'Availability', nav_amen:'Amenities', nav_loc:'Location',
+      cta_info:'Get information', cta_wa:'Message us on WhatsApp',
+      h1:'Live by the golf course in Mazatlán',
+      lead:'Two-bedroom, two-bathroom condos with a private terrace, in a boutique community of only 28 residences surrounded by gardens.',
+      chip_from:'From $3.2 million MXN', chip_left:'Only 6 available',
+      form_title:'Get prices, floor plans and availability', form_sub:'An advisor will send you the full details on WhatsApp.',
+      l_name:'Full name', e_name:'Please enter your name.', ph_phone:'10 digits', e_phone:'Check your number: it should have 10 digits.',
+      o_other_code:'Other', l_email:'Email', e_email:'Please enter a valid email.',
+      l_unit:'Unit', o_any:'Any', l_city:'City where you live',
+      l_pay:'Payment method', o_choose:'Choose an option', o_cash:'Cash', o_mx_mortgage:'Mexican mortgage', o_foreign:'Financing abroad', o_plan:'Developer payment plan', o_tbd:'Not sure yet',
+      l_when:'When are you planning to buy?', o_0_3:'Within 3 months', o_3_6:'In 3 to 6 months', o_6_12:'In 6 to 12 months', o_12:'In more than a year',
+      l_use:'What is it for?', o_live:'To live in', o_vac:'Second or vacation home', o_inv:'Investment or rental', o_ret:'For retirement',
+      consent:'I accept the', privacy:'privacy notice', consent2:'and agree to be contacted by WhatsApp, phone or email.',
+      e_send:'We couldn’t send your details. Please try again or message us on WhatsApp.',
+      send:'Send me the information', sending:'Sending…', note:'Your details are only used by the Terra team.',
+      f1:'residences in 2 towers', f2:'bedrooms and bathrooms, with terrace', f3:'units available', f4:'MXN, starting price',
+      p_eye:'The project', p_h:'Few residences, lots of garden',
+      p_t:'Terra Golf Living is two contemporary towers surrounded by palm trees and green areas, next to the golf course. A community designed for those looking for a quiet place in Mazatlán to live, spend the season or invest.',
+      t1:'2 bedrooms and 2 full bathrooms in every unit', t2:'Private terrace in every unit', t3:'Pool with sun deck, gardens and kids’ area', t4:'Views toward the golf course',
+      alt_facade:'Terra Golf Living facade with gardens and palm trees',
+      u_eye:'Availability', u_h:'Six units available in Tower A', u_t:'Pick the one you like and we’ll send you the floor plan, final price and payment options.',
+      s_av:'Available: 1A to 6A', s_sold:'Tower A penthouses: sold', s_next:'Upper levels and Tower B: coming soon',
+      u_fine:'Prices in Mexican pesos, subject to change without notice. Availability as of November 2026.',
+      plan_cap:'Unit layout, levels 1 to 4 · Towers A and B', alt_plan:'Unit floor plan, levels 1 to 4',
+      pl_eye:'Layout', pl_h:'Open spaces facing the terrace', pl_t:'Living room, dining room and kitchen flow onto the terrace, with both bedrooms set apart from the social area. Ask for your unit’s floor plan with measurements.', pl_cta:'Request the floor plan',
+      a_eye:'Amenities', a_h:'Everything you need, right at home', g1:'Pool with sun deck', g2:'Golf course views', g3:'Terraces with garden', g4:'Contemporary architecture', g5:'Kids’ area',
+      l_eye:'Location', l_h:'Come and see it', l_t:'Book a visit with an advisor and tour the community. If you live out of town, we can also show it to you on a video call.', l_cta:'Book a visit', l_maps:'Get directions',
+      c_h:'Six units left', c_t:'Ask for updated availability, the floor plan and payment options. We’ll reply on WhatsApp.',
+      disc:'Images and content are for illustration purposes and may not fully match the finished construction. Prices subject to change without notice.',
+      privacy_cap:'Privacy notice',
+      unit_where:'Tower A · Level {l}', unit_spec:'2 bedrooms · 2 bathrooms · terrace', unit_avail:'Available', unit_btn:'I’m interested in {u}',
+      wa_general:'Hi, I’d like information about Terra Golf Living in Mazatlán.',
+      wa_unit:'Hi, I’m interested in unit {u} at Terra Golf Living ({p} MXN). Could you send me more information?'
+    }
+  };
+  // Captura el texto en español que ya está en el HTML como diccionario base
+  document.querySelectorAll('[data-i18n]').forEach(function(el){ var k=el.dataset.i18n; if(!(k in T.es)) T.es[k]=el.textContent; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){ T.es[el.dataset.i18nPh]=el.placeholder; });
+  document.querySelectorAll('[data-i18n-alt]').forEach(function(el){ T.es[el.dataset.i18nAlt]=el.alt; });
+  Object.assign(T.es, {
+    sending:'Enviando…', unit_where:'Torre A · Nivel {l}', unit_spec:'2 recámaras · 2 baños · terraza', unit_avail:'Disponible', unit_btn:'Me interesa el {u}',
+    wa_general:'Hola, me interesa recibir información de Terra Golf Living en Mazatlán.',
+    wa_unit:'Hola, me interesa el departamento {u} de Terra Golf Living ({p} MXN). ¿Me pueden dar más información?'
+  });
+
+  var lang = 'es';
+  function t(k, v){ var s=(T[lang][k]!=null?T[lang][k]:T.es[k])||''; if(v) for(var x in v) s=s.split('{'+x+'}').join(v[x]); return s; }
+  function money(n){ return '$' + n.toLocaleString('en-US'); }
+
+  function renderUnits(){
+    document.getElementById('units').innerHTML = UNITS.map(function(u){
+      return '<article class="unit"><div class="top"><div class="id">'+u.id+'</div><span class="badge">'+t('unit_avail')+'</span></div>'+
+        '<div class="where">'+t('unit_where',{l:u.lvl})+'</div><div class="spec">'+t('unit_spec')+'</div>'+
+        '<div class="p">'+money(u.price)+' <small>MXN</small></div>'+
+        '<button type="button" class="btn" data-unit="'+u.id+'">'+t('unit_btn',{u:u.id})+'</button></article>';
+    }).join('');
+  }
+
+  function setLang(l){
+    lang = l === 'en' ? 'en' : 'es';
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function(el){ el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-alt]').forEach(function(el){ el.alt = t(el.dataset.i18nAlt); });
+    document.querySelectorAll('.lang button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.lang === lang); });
+    renderUnits();
+    try{ localStorage.setItem('terra_lang', lang); }catch(e){}
+  }
+  document.querySelectorAll('.lang button').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.dataset.lang); }); });
+  var qLang = new URLSearchParams(location.search).get('lang'), saved = null;
+  try{ saved = localStorage.getItem('terra_lang'); }catch(e){}
+  setLang(qLang || saved || ((navigator.language||'').toLowerCase().indexOf('en')===0 ? 'en' : 'es'));
+
+  // Aviso de privacidad configurable
+  document.querySelectorAll('#privLink,.js-priv').forEach(function(a){ a.href = C.PRIVACY_URL || '#'; });
+
+  // WhatsApp
+  function waUrl(unit){
+    var u = UNITS.filter(function(x){ return x.id === unit; })[0];
+    var msg = u ? t('wa_unit',{u:u.id,p:money(u.price)}) : t('wa_general');
+    return 'https://wa.me/' + (C.WHATSAPP||'') + '?text=' + encodeURIComponent(msg);
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('.js-wa');
+    if (a){ a.href = waUrl(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; window.TerraTrack && TerraTrack.event('Contact', {method:'whatsapp'}); return; }
+    var b = e.target.closest('[data-unit]');
+    if (b){
+      document.getElementById('unidad').value = b.dataset.unit;
+      document.getElementById('contacto').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
+      setTimeout(function(){ document.getElementById('nombre').focus({preventScroll:true}); }, 450);
+      window.TerraTrack && TerraTrack.event('ViewContent', {content_name: 'Depto ' + b.dataset.unit});
+    }
+  });
+
+  // Encabezado sólido al hacer scroll
+  var hdr = document.getElementById('hdr');
+  function onScroll(){ hdr.classList.toggle('solid', window.scrollY > 40); }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // ---------- Formulario ----------
+  var form = document.getElementById('leadForm'), started = Date.now();
+  var lada = document.getElementById('lada'), tel = document.getElementById('telefono');
+  var CODES = {MX:'52', US:'1', CA:'1'};
+
+  function phoneE164(){
+    var d = tel.value.replace(/\D/g,'');
+    if (lada.value === 'OT') return d.length >= 8 && d.length <= 15 ? '+' + d : null;
+    if (lada.value === 'MX' && d.length === 12 && d.indexOf('52') === 0) d = d.slice(2);
+    if (lada.value !== 'MX' && d.length === 11 && d[0] === '1') d = d.slice(1);
+    return d.length === 10 ? '+' + CODES[lada.value] + d : null;
+  }
+  lada.addEventListener('change', function(){
+    tel.placeholder = lada.value === 'OT' ? '+44 …' : t('ph_phone');
+  });
+
+  function mark(name, bad){ var f = form.querySelector('[data-f="'+name+'"]'); if (f) f.classList.toggle('bad', bad); }
+  form.addEventListener('input', function(e){ var f = e.target.closest('.fld'); if (f) f.classList.remove('bad'); if (e.target.id==='acepto') document.getElementById('chkWrap').classList.remove('bad'); });
+
+  function validate(){
+    var ok = true, first = null;
+    var nombre = form.nombre.value.trim();
+    if (nombre.length < 2){ mark('nombre', true); ok = false; first = first || form.nombre; }
+    if (!phoneE164()){ mark('telefono', true); ok = false; first = first || tel; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.value.trim())){ mark('email', true); ok = false; first = first || form.email; }
+    if (!form.acepto.checked){ document.getElementById('chkWrap').classList.add('bad'); ok = false; first = first || form.acepto; }
+    if (first) first.focus();
+    return ok;
+  }
+
+  function uuid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);})); }
+
+  function buildPayload(){
+    var a = window.TerraTrack ? TerraTrack.attribution() : {fuente:'fuente-sitio-web'};
+    var nombre = form.nombre.value.trim().replace(/\s+/g,' ');
+    var parts = nombre.split(' ');
+    var pais = {MX:'México', US:'Estados Unidos', CA:'Canadá', OT:'Otro'}[lada.value];
+    var ciudad = form.ciudad.value.trim();
+    var unidad = form.unidad.value;
+    var mercado = pais === 'México' ? (/mazatl/i.test(ciudad) ? 'local-mazatlan-fuera-de-mercado' : 'mercado-foraneo-mexico')
+                : (pais === 'Estados Unidos' || pais === 'Canadá') ? 'mercado-usa-canada' : '';
+    var tags = [a.fuente, unidad !== 'Cualquiera disponible' ? 'unidad-' + unidad.toLowerCase() : '', mercado].filter(Boolean);
+    var u = UNITS.filter(function(x){ return x.id === unidad; })[0];
+    return {
+      first_name: parts[0], last_name: parts.slice(1).join(' '), full_name: nombre,
+      phone: phoneE164(), email: form.email.value.trim().toLowerCase(),
+      ciudad_de_origen: ciudad, pais_de_origen: pais,
+      unidad_de_interes: unidad, precio_unidad: u ? u.price : '',
+      forma_de_pago: form.pago.value, fecha_probable_de_compra: form.cuando.value, uso_del_departamento: form.uso.value,
+      consentimiento: true,
+      consentimiento_texto: T.es.consent + ' ' + T.es.privacy + ' ' + T.es.consent2,
+      idioma: lang,
+      fuente: a.fuente, tags: tags.join(','),
+      utm_source: a.utm_source, utm_medium: a.utm_medium, utm_campaign: a.utm_campaign, utm_content: a.utm_content, utm_term: a.utm_term,
+      first_utm_source: a.first_utm_source, first_utm_campaign: a.first_utm_campaign,
+      fbclid: a.fbclid, gclid: a.gclid, fbp: a.fbp, fbc: a.fbc,
+      event_id: uuid(),
+      landing_url: location.href.split('#')[0], first_landing_url: a.first_landing_url, referrer: a.referrer,
+      user_agent: navigator.userAgent, enviado_en: new Date().toISOString(), formulario: 'landing-terra-v1'
+    };
+  }
+
+  function post(url, data){
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 10000) : null;
+    return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data), signal: ctl && ctl.signal, keepalive:true})
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r; })
+      .catch(function(err){
+        if (err && err.name === 'AbortError') throw err;
+        // Si el navegador bloquea la respuesta por CORS, reintenta como formulario simple (sin leer respuesta).
+        var body = new URLSearchParams(); Object.keys(data).forEach(function(k){ body.append(k, data[k] == null ? '' : data[k]); });
+        return fetch(url, {method:'POST', mode:'no-cors', body: body, keepalive:true});
+      })
+      .finally(function(){ if (timer) clearTimeout(timer); });
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    document.getElementById('formErr').classList.remove('on');
+    if (form.website.value || Date.now() - started < 2500) return; // robots
+    if (!validate()) return;
+    var btn = document.getElementById('sendBtn'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = t('sending');
+    var data = buildPayload();
+    var done = function(){
+      try{ sessionStorage.setItem('terra_lead', JSON.stringify({n: data.first_name, u: data.unidad_de_interes, e: data.event_id, l: lang})); }catch(_){}
+      location.href = C.THANKS_URL || 'gracias.html';
+    };
+    if (!C.WEBHOOK_URL){
+      var local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      if (local){
+        console.warn('[Terra] WEBHOOK_URL vacío: modo prueba. Esto se enviaría:', data);
+        setTimeout(done, 400); return;
+      }
+      // En línea y sin webhook: no se pierde el lead, se manda a WhatsApp con sus datos.
+      var en = lang === 'en';
+      var lines = [
+        (en ? 'Hi, I’m ' : 'Hola, soy ') + data.full_name + '.',
+        (en ? 'I’m interested in ' : 'Me interesa ') + (data.unidad_de_interes === 'Cualquiera disponible' ? (en ? 'a unit' : 'un departamento') : (en ? 'unit ' : 'el departamento ') + data.unidad_de_interes) + ' (Terra Golf Living).',
+        (en ? 'Email: ' : 'Correo: ') + data.email,
+        data.ciudad_de_origen ? (en ? 'City: ' : 'Ciudad: ') + data.ciudad_de_origen : '',
+        data.forma_de_pago ? (en ? 'Payment: ' : 'Forma de pago: ') + data.forma_de_pago : '',
+        data.fecha_probable_de_compra ? (en ? 'Timing: ' : 'Plazo: ') + data.fecha_probable_de_compra : ''
+      ].filter(Boolean).join('\n');
+      window.TerraTrack && TerraTrack.event('Contact', {method:'whatsapp_form'});
+      location.href = 'https://wa.me/' + (C.WHATSAPP || '') + '?text=' + encodeURIComponent(lines);
+      return;
+    }
+    post(C.WEBHOOK_URL, data).then(done).catch(function(){
+      btn.disabled = false; btn.textContent = label;
+      document.getElementById('formErr').classList.add('on');
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -15,6 +15,8 @@ import { NextRequest, NextResponse } from 'next/server';
 // A plain URL, not request.nextUrl.clone(): NextURL drops the trailing slash
 // when it serializes (trailingSlash is false), so the redirect would point back
 // at the same slash-less path and loop.
+const STATIC_PREFIXES = ['/propuestas', '/constructor'];
+
 function redirectWithSlash(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   return NextResponse.redirect(new URL(`${pathname}/${search}`, request.url));
@@ -51,7 +53,12 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  if (pathname === '/propuestas' || pathname.startsWith('/propuestas/')) {
+  // Static microsites under public/<prefix>/<slug>/: proposals and the
+  // landings built for clients (/constructor/<slug>/). Same rules for both.
+  const isStaticSite = STATIC_PREFIXES.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
+  if (isStaticSite) {
     if (!pathname.endsWith('/')) {
       return redirectWithSlash(request);
     }
