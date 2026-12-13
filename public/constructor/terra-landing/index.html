@@ -186,6 +186,36 @@ button.ftag:hover,button.ftag:focus-visible{transform:translate(-50%,-32%) scale
 @media (max-width:760px){.gal{grid-template-columns:1fr 1fr;grid-auto-rows:150px}.gal figure:first-child{grid-row:span 2}}
 
 /* Vista aérea */
+.tour{position:relative;padding:0;min-height:clamp(560px,60vw,820px);display:flex;align-items:center;background:var(--green-d);color:#fff;overflow:hidden}
+.tour-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 58%}
+.tour::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(17,28,21,.92) 0%,rgba(17,28,21,.72) 42%,rgba(17,28,21,.3) 100%),linear-gradient(0deg,rgba(17,28,21,.6),transparent 45%)}
+.tour .wrap{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,64px);align-items:center;padding-top:clamp(64px,8vw,104px);padding-bottom:clamp(64px,8vw,104px)}
+.tour .eyebrow{color:var(--gold)}
+.tour h2{text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.tour p{color:#e6e2d6;font-size:17.5px;max-width:48ch}
+.tour-list{list-style:none;padding:0;margin:0 0 30px;display:grid;gap:10px;font-family:Jost;font-size:16px;letter-spacing:.03em;color:#f3ecd9}
+.tour-list li{display:flex;gap:12px;align-items:center}
+.tour-list li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none}
+.tour .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.tour .btn-line{color:#fff}
+.tour .tour-note{font-size:14px;color:rgba(239,234,220,.62);margin:18px 0 0}
+.tour-screen{position:relative;display:block;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid rgba(196,163,90,.6);box-shadow:0 30px 80px rgba(0,0,0,.5);transform:perspective(1400px) rotateY(-7deg);transition:transform .45s}
+.tour-screen:hover{transform:perspective(1400px) rotateY(0)}
+.tour-screen img{width:100%;height:100%;object-fit:cover}
+.tour-screen .badge{position:absolute;left:14px;top:14px;background:rgba(17,28,21,.82);color:var(--gold);font:500 12px Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:6px 11px;border-radius:4px}
+.tour-screen .play{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgba(196,163,90,.94);display:grid;place-items:center;animation:tourPulse 2.4s ease-in-out infinite}
+.tour-screen .play svg{width:32px;height:32px;margin-left:4px;fill:#1c2219}
+.tour-screen:hover .play{background:#d4b46c}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes tourPulse{0%,100%{box-shadow:0 0 0 0 rgba(196,163,90,.5)}50%{box-shadow:0 0 0 18px rgba(196,163,90,0)}}
+@media (prefers-reduced-motion:reduce){.tour-screen,.tour-screen:hover{transform:none}.tour-screen .play{animation:none}}
+@media (max-width:900px){
+  .tour{display:block}
+  .tour .wrap{grid-template-columns:1fr;padding-top:56px;padding-bottom:60px}
+  .tour-screen{order:-1;transform:none}
+  .tour::after{background:linear-gradient(180deg,rgba(17,28,21,.6) 0%,rgba(17,28,21,.86) 40%,rgba(17,28,21,.94) 100%)}
+  .tour-screen .play{width:68px;height:68px;margin:-34px 0 0 -34px}
+}
 .aerial{position:relative;padding:0;min-height:clamp(440px,58vw,720px);display:flex;align-items:flex-end;background:var(--green-d);color:#fff;overflow:hidden}
 .aerial img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%}
 .aerial::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,30,22,.72) 0%,rgba(18,30,22,.4) 38%,rgba(18,30,22,0) 62%),linear-gradient(180deg,rgba(18,30,22,0) 35%,rgba(18,30,22,.8) 100%)}
@@ -229,6 +259,7 @@ footer p{margin:0;max-width:70ch}
     <nav class="top">
       <a class="lnk" href="#proyecto" data-i18n="nav_project">El proyecto</a>
       <a class="lnk" href="#disponibilidad" data-i18n="nav_units">Disponibilidad</a>
+      <a class="lnk" href="#recorrido" data-i18n="nav_tour">Recorrido 3D</a>
       <a class="lnk" href="#amenidades" data-i18n="nav_amen">Amenidades</a>
       <a class="lnk" href="#ubicacion" data-i18n="nav_loc">Ubicación</a>
       <div class="lang" role="group" aria-label="Idioma / Language">
@@ -257,6 +288,10 @@ footer p{margin:0;max-width:70ch}
           <a class="btn btn-line js-wa" href="#" data-wa="general">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3Z"/></svg>
             <span data-i18n="cta_wa">Escríbenos por WhatsApp</span>
+          </a>
+          <a class="btn btn-line js-tour" href="recorrido/" data-tour="hero">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3l8-4.5Z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></svg>
+            <span data-i18n="cta_tour">Recorrido 3D</span>
           </a>
         </div>
       </div>
@@ -356,6 +391,33 @@ footer p{margin:0;max-width:70ch}
       <div><b>$3.2M</b><span data-i18n="f4">MXN, precio de entrada</span></div>
     </div>
   </div>
+
+  <section class="tour" id="recorrido" aria-labelledby="tour_h">
+    <img class="tour-bg" src="img/recorrido-aerea.jpg" alt="" width="1600" height="900" loading="lazy">
+    <div class="wrap">
+      <div class="txt">
+        <div class="eyebrow" data-i18n="t_eye">Nuevo · Recorrido 3D</div>
+        <h2 id="tour_h" data-i18n="t_h">Recorre Terra en 3D, desde donde estés</h2>
+        <p data-i18n="t_p">Camina por la alberca, el jardín central y el campo de golf desde tu celular o computadora. Súbete al carrito de golf, revisa qué departamentos siguen disponibles y pregunta por WhatsApp sin salir del recorrido.</p>
+        <ul class="tour-list">
+          <li data-i18n="t_l1">Explora a pie o en carrito de golf</li>
+          <li data-i18n="t_l2">Disponibilidad y precio de cada departamento</li>
+          <li data-i18n="t_l3">Planta tipo en 3D, nivel por nivel</li>
+        </ul>
+        <div class="ctas">
+          <a class="btn btn-gold js-tour" href="recorrido/" data-tour="seccion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3l8-4.5Z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></svg><span data-i18n="t_cta">Iniciar recorrido 3D</span></a>
+          <a class="btn btn-line js-tour" href="recorrido/planta.html" data-tour="planta" data-i18n="t_cta2">Ver planta en 3D</a>
+        </div>
+        <p class="tour-note" data-i18n="t_note">Funciona en el navegador, sin descargar nada. Recorrido ilustrativo.</p>
+      </div>
+      <a class="tour-screen js-tour" href="recorrido/" data-tour="pantalla">
+        <img src="img/recorrido-juego.jpg" alt="Personaje caminando por el jardín central en el recorrido 3D de Terra" data-i18n-alt="t_alt" width="960" height="540" loading="lazy">
+        <span class="badge" data-i18n="t_badge">Jugable</span>
+        <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></svg></span>
+        <span class="sr" data-i18n="t_cta">Iniciar recorrido 3D</span>
+      </a>
+    </div>
+  </section>
 
   <section id="proyecto">
     <div class="wrap split">
@@ -497,7 +559,13 @@ footer p{margin:0;max-width:70ch}
     es: {},
     en: {
       nav_project:'The project', nav_units:'Availability', nav_amen:'Amenities', nav_loc:'Location',
-      cta_info:'Get information', cta_wa:'Message us on WhatsApp',
+      cta_info:'Get information', cta_wa:'Message us on WhatsApp', cta_tour:'3D tour', nav_tour:'3D tour',
+      t_eye:'New · 3D tour', t_h:'Walk through Terra in 3D, from anywhere',
+      t_p:'Stroll by the pool, the central garden and the golf course from your phone or computer. Hop on the golf cart, see which homes are still available and ask on WhatsApp without leaving the tour.',
+      t_l1:'Explore on foot or by golf cart', t_l2:'Availability and price of every home', t_l3:'Typical floor plan in 3D, level by level',
+      t_cta:'Start the 3D tour', t_cta2:'See the floor plan in 3D', t_badge:'Playable',
+      t_note:'Runs in your browser, nothing to download. Illustrative tour, in Spanish.',
+      t_alt:'Character walking through the central garden in the Terra 3D tour',
       h1:'Live by the golf course in Mazatlán',
       lead:'Two-bedroom, two-bathroom condos with a private terrace, in a boutique community of only 28 residences surrounded by gardens.',
       chip_from:'From $3.2 million MXN', chip_left:'Only 6 available',
@@ -618,6 +686,8 @@ footer p{margin:0;max-width:70ch}
   document.addEventListener('click', function(e){
     var a = e.target.closest('.js-wa');
     if (a){ a.href = waUrl(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; window.TerraTrack && TerraTrack.event('Contact', {method:'whatsapp'}); return; }
+    var tr = e.target.closest('.js-tour');
+    if (tr){ window.TerraTrack && TerraTrack.event('Recorrido3D', {ubicacion: tr.dataset.tour || ''}); return; }
     var b = e.target.closest('[data-unit]');
     if (b){
       document.getElementById('unidad').value = b.dataset.unit;
