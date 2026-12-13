@@ -145,17 +145,24 @@ const woodSlats = canvasTex(256, 256, (g, w, h) => {
 /* =========================================================================
    Terreno: lote plano + campo de golf ondulado
    ========================================================================= */
-const POOL = { x: -5, z: 22, rx: 12.5, rz: 5.2 };
+/* Distribución según las vistas aéreas del cliente (1-7 y 3-4):
+   bloque alto de 5 niveles al fondo (fachada hacia el golf), dos alas bajas que salen hacia el frente
+   con el jardín central entre ellas, y al frente la alberca curva de borde infinito sobre el talud del golf. */
+const BZ = -20;                                              // fachada del bloque principal
+const POOL = { x: -4, z: 29, rx: 9.5, rz: 10, back: 3.5 };   // alberca: frente curvo (z > POOL.z) hacia el golf
+const DROP = 2.4;                                            // el campo de golf queda abajo del desarrollo
 const GREEN = { x: 28, z: 122, r: 13 };
 const LAKE = { x: -64, z: 116, rx: 28, rz: 16 };
 const TEE = { x: 26, z: 60 };
 const FAIRWAY = [[26, 60], [16, 72], [10, 88], [16, 104], [28, 122]];
-const CARTPATH = [[24, 44], [30, 52], [40, 64], [40, 84], [36, 100], [42, 112], [44, 126]];
+const CARTPATH = [[27, 44], [30, 52], [40, 64], [40, 84], [36, 100], [42, 112], [44, 126]];
 
 function golfNoise(x, z) { return 1.8 * Math.sin(x * 0.031 + 1.3) * Math.cos(z * 0.026 + 0.4) + 0.8 * Math.sin(x * 0.067 + z * 0.043 + 2) + 0.45 * Math.cos(z * 0.085 - x * 0.031); }
+// Talud hacia el golf: frente a la alberca empieza justo después del borde infinito
+function dropAt(x, z) { const z0 = 44 - 3.2 * (1 - smooth(8.5, 12.5, Math.abs(x - POOL.x))); return DROP * smooth(z0, z0 + 4.5, z); }
 function rawH(x, z) {
-  const dx = Math.max(-60 - x, 0, x - 60), dz = Math.max(-72 - z, 0, z - 46);
-  return (golfNoise(x, z) + 1.0) * smooth(0, 26, Math.hypot(dx, dz));
+  const dx = Math.max((z < 36 ? -92 : -60) - x, 0, x - 60), dz = Math.max(-72 - z, 0, z - 46);   // al poniente sigue plano: vecinos
+  return (golfNoise(x, z) + 1.0) * smooth(0, 26, Math.hypot(dx, dz)) - dropAt(x, z);
 }
 const GREEN_H = rawH(GREEN.x, GREEN.z);
 function heightAt(x, z) {
@@ -163,12 +170,27 @@ function heightAt(x, z) {
   const gd = Math.hypot(x - GREEN.x, z - GREEN.z);
   h = lerp(GREEN_H, h, smooth(GREEN.r, GREEN.r + 12, gd));
   const q = Math.sqrt(((x - LAKE.x) / LAKE.rx) ** 2 + ((z - LAKE.z) / LAKE.rz) ** 2);
-  h = lerp(-2.2, h, smooth(0.75, 1.45, q));
+  h = lerp(-2.2 - DROP, h, smooth(0.75, 1.45, q));
   return h;
 }
-const LAKE_LEVEL = -0.7;
-function inPool(x, z, m = 0) { return ((x - POOL.x) / (POOL.rx + m)) ** 2 + ((z - POOL.z) / (POOL.rz + m)) ** 2 < 1; }
-function meshH(x, z) { return inPool(x, z, 2.2) ? -1.8 : heightAt(x, z); }
+const LAKE_LEVEL = -0.7 - DROP;
+// Alberca en "D": parte trasera recta y frente semielíptico
+function inPool(x, z, m = 0) {
+  if (z < POOL.z) return Math.abs(x - POOL.x) < POOL.rx + m && z > POOL.z - POOL.back - m;
+  return ((x - POOL.x) / (POOL.rx + m)) ** 2 + ((z - POOL.z) / (POOL.rz + m)) ** 2 < 1;
+}
+const PN = 48;
+function poolPts(m = 0) {
+  const pts = [[POOL.x + POOL.rx + m, POOL.z - POOL.back - m]];
+  for (let i = 0; i <= PN; i++) { const a = (i / PN) * Math.PI; pts.push([POOL.x + (POOL.rx + m) * Math.cos(a), POOL.z + (POOL.rz + m) * Math.sin(a)]); }
+  pts.push([POOL.x - POOL.rx - m, POOL.z - POOL.back - m]);
+  return pts;
+}
+const arcA = (i) => ((i - 1) / PN) * Math.PI;
+// tramos del frente curvo que llevan borde infinito (el resto lleva coronamiento de piedra)
+const isFront = (i, j) => j === i + 1 && i >= 1 && j <= PN + 1 && arcA(i) >= 0.4 - 1e-6 && arcA(j) <= Math.PI - 0.4 + 1e-6;
+const poolArc = (t, m) => [POOL.x + (POOL.rx + m) * Math.cos(t), POOL.z + (POOL.rz + m) * Math.sin(t)];
+function meshH(x, z) { return inPool(x, z, z > POOL.z ? 1.6 : 2.2) ? -1.8 : heightAt(x, z); }
 
 // Mapa pintado (también es la base del minimapa)
 const TPX = 2048 / 400;
@@ -234,20 +256,44 @@ function waterMat(deep, shallow, caustic) {
         col = mix(col, vec3(1.,.86,.72), smoothstep(70., 360., vD));
         gl_FragColor = vec4(col, 1.); }` });
 }
+function shapeFromPts(pts) { const s = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); s.closePath(); return s; }
+// Franja de cuadriláteros entre dos polilíneas cerradas con el mismo número de puntos (paredes y bordes)
+function ringGeo(inner, outer, y0, y1, filter) {
+  const pos = [], n = inner.length;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n; if (filter && !filter(i, j)) continue;
+    const a = inner[i], b = inner[j], c = outer[j], d = outer[i];
+    pos.push(a[0], y0, a[1], b[0], y0, b[1], c[0], y1, c[1], a[0], y0, a[1], c[0], y1, c[1], d[0], y1, d[1]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
 {
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.4, 72, 1, true), std(0x86d3da, 0.4, { side: THREE.BackSide }));
-  wall.scale.set(POOL.rx, 1, POOL.rz); wall.position.set(POOL.x, -0.68, POOL.z); scene.add(wall);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 72), waterMat([0.10, 0.58, 0.66], [0.30, 0.78, 0.82], 0.20));
-  water.rotation.x = -Math.PI / 2; water.scale.set(POOL.rx, POOL.rz, 1); water.position.set(POOL.x, -0.14, POOL.z); scene.add(water);
+  const P = (m) => poolPts(m), back = (i, j) => !isFront(i, j);
+  const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m); return m; };
+  const tile = std(0x86d3da, 0.4, { side: THREE.DoubleSide });
+  const dark = std(0x2f7d86, 0.35, { side: THREE.DoubleSide });
+  const stoneD = std(0xd9cfbd, 0.85, { side: THREE.DoubleSide });
+  add(ringGeo(P(0), P(0), -1.45, 0.02), tile);                                // muros de la alberca
+  const water = new THREE.Mesh(new THREE.ShapeGeometry(shapeFromPts(P(0))), waterMat([0.10, 0.58, 0.66], [0.30, 0.78, 0.82], 0.20));
+  water.rotation.x = -Math.PI / 2; water.position.y = -0.14; scene.add(water);
+  add(ringGeo(P(0), P(0.55), 0.06, 0.06, back), std(0xf1e9da, 0.7, { side: THREE.DoubleSide }));   // coronamiento
+  // borde infinito: el agua desborda hacia un canal más bajo y un muro de piedra que da al talud
+  add(ringGeo(P(0), P(0.25), -0.1, -0.1, isFront), dark);
+  add(ringGeo(P(0.25), P(0.25), -0.5, -0.1, isFront), dark);
+  const trough = new THREE.Mesh(ringGeo(P(0.25), P(1.3), -0.42, -0.42, isFront), waterMat([0.12, 0.55, 0.62], [0.30, 0.74, 0.78], 0.12));
+  scene.add(trough);
+  add(ringGeo(P(1.3), P(1.3), -0.5, -0.16, isFront), stoneD);
+  add(ringGeo(P(1.3), P(1.6), -0.16, -0.16, isFront), stoneD);
+  add(ringGeo(P(1.6), P(1.6), -2.8, -0.16, isFront), stoneD);
   const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 64), waterMat([0.16, 0.36, 0.40], [0.34, 0.55, 0.56], 0.07));
   lake.rotation.x = -Math.PI / 2; lake.scale.set(LAKE.rx * 1.6, LAKE.rz * 1.6, 1); lake.position.set(LAKE.x, LAKE_LEVEL, LAKE.z); scene.add(lake);
 }
 
 /* Superficies planas (decks, plaza, andadores) */
-function flat(shape, mat, y = 0.03, texScale = 0.5) {
+function flat(shape, mat, y = 0.03, texScale = 0.5, parent = scene) {
   const geo = new THREE.ShapeGeometry(shape, 24); geo.rotateX(-Math.PI / 2);
   const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * texScale, uv.getY(i) * texScale);
-  const m = new THREE.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; scene.add(m); return m;
+  const m = new THREE.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; parent.add(m); return m;
 }
 function rectShape(x0, z0, x1, z1, r = 0) {
   const s = new THREE.Shape(); const a = -z0, b = -z1; // shape y = -z
@@ -258,33 +304,41 @@ function rectShape(x0, z0, x1, z1, r = 0) {
 }
 const paverMat = std(0xffffff, 0.9, { map: pavers });
 const greyMat = std(0xffffff, 0.92, { map: greyPavers });
+const woodDeckMat = std(0xffffff, 0.8, { map: woodSlats });
+// Asoleadero: envuelve la parte trasera de la alberca y el lado poniente; el frente queda libre para el borde infinito
+const DECK_PTS = [[8.6, 22], [8.6, 33.2]];
+for (let i = 12; i >= 0; i--) DECK_PTS.push(poolArc((0.4 * i) / 12, 0.5));
+DECK_PTS.push([POOL.x + POOL.rx + 0.5, POOL.z - POOL.back - 0.5], [POOL.x - POOL.rx - 0.5, POOL.z - POOL.back - 0.5]);
+for (let i = 0; i <= 12; i++) DECK_PTS.push(poolArc(Math.PI - (0.4 * i) / 12, 0.5));
+DECK_PTS.push([-20, 39], [-30, 32], [-30, 22]);
 {
-  const deck = rectShape(-27, 11, 17, 35, 4);
-  const hole = new THREE.Path(); hole.absellipse(POOL.x, -POOL.z, POOL.rx + 0.5, POOL.rz + 0.5, 0, Math.PI * 2, false, 0); deck.holes.push(hole);
-  flat(deck, paverMat, 0.03);
-  const cop = new THREE.Shape(); cop.absellipse(POOL.x, -POOL.z, POOL.rx + 0.55, POOL.rz + 0.55, 0, Math.PI * 2, false, 0);
-  const h2 = new THREE.Path(); h2.absellipse(POOL.x, -POOL.z, POOL.rx, POOL.rz, 0, Math.PI * 2, false, 0); cop.holes.push(h2);
-  flat(cop, std(0xf1e9da, 0.7), 0.06);
-  // andadores
-  flat(rectShape(-1.8, 0.2, 1.8, 11.5), paverMat, 0.025);
-  flat(rectShape(-27, -25, 27, -22.4), paverMat, 0.025);
-  flat(rectShape(-27, -25, -24.6, 4), paverMat, 0.025);
-  flat(rectShape(24.6, -25, 27, 4), paverMat, 0.025);
-  flat(rectShape(-27, 0.2, 27, 3.2), paverMat, 0.02);
-  flat(rectShape(17, 18, 27, 21.5), paverMat, 0.025);
-  flat(rectShape(-46, 19, -27, 22.5), paverMat, 0.025);
-  flat(rectShape(30.5, -22, 34, 10), paverMat, 0.025);
-  // plaza y calle de acceso
-  flat(rectShape(-22, -50, 22, -25, 3), greyMat, 0.03, 0.25);
-  flat(rectShape(-4.5, -140, 4.5, -49), greyMat, 0.03, 0.25);
-  flat(rectShape(6, -36, 13, -25), std(0x3a3835, 0.9), 0.04);
+  flat(shapeFromPts(DECK_PTS), paverMat, 0.03);
+  // andadores perimetrales y pasillos que cruzan las alas
+  flat(rectShape(-28.5, -40, 29.5, -37.5), paverMat, 0.025);
+  flat(rectShape(-28.5, -40, -25, 22), paverMat, 0.025);
+  flat(rectShape(25, -40, 29.5, 44), paverMat, 0.025);
+  flat(rectShape(-25, -2, -9, 1), paverMat, 0.02);
+  flat(rectShape(9, -2, 25, 1), paverMat, 0.02);
+  flat(rectShape(-46, 19, -28.5, 22.5), paverMat, 0.025);
+  flat(rectShape(29.5, 18, 31.5, 21.5), paverMat, 0.025);
+  flat(rectShape(-3, -20, 3, -17), paverMat, 0.025);               // vestíbulo del bloque principal
+  flat(rectShape(7.9, 32.6, 9, 41.8), paverMat, 0.025);            // paso al mirador junto al ala oriente
+  flat(rectShape(9.2, 38, 24.3, 40.4), woodDeckMat, 0.04, 0.6);    // terrazas privadas del ala oriente
+  // plaza y calle de acceso (detrás del bloque principal)
+  flat(rectShape(-22, -64, 22, -40, 3), greyMat, 0.03, 0.25);
+  flat(rectShape(-4.5, -140, 4.5, -63), greyMat, 0.03, 0.25);
+  flat(rectShape(6, -52, 13, -41), std(0x3a3835, 0.9), 0.04);
   // área de juegos
-  const pg = new THREE.Shape(); pg.absellipse(35, -20, 9, 9, 0, Math.PI * 2, false, 0);
+  const pg = new THREE.Shape(); pg.absellipse(39, -20, 8.5, 8.5, 0, Math.PI * 2, false, 0);
   flat(pg, std(0xffffff, 1, { map: canvasTex(128, 128, (g) => { g.fillStyle = '#8a5c3a'; g.fillRect(0, 0, 128, 128); speckle(g, 128, 128, 1500, ['#6e4529', '#a5774f', '#5d3b22'], [1, 3]); }, { repeat: true }) }), 0.035, 0.4);
-  // piedras de paso hacia el golf
-  for (let i = 0; i < 7; i++) {
+  // jardín central: andador de piedras redondas del vestíbulo a la alberca y sala bajo los árboles
+  const lounge = new THREE.Shape(); lounge.absellipse(0, -12.5, 3.4, 3.4, 0, Math.PI * 2, false, 0);
+  flat(lounge, woodDeckMat, 0.04, 0.6);
+  for (let z = -16.4, k = 0; z < 22.5; z += 1.15, k++) {
+    const x = 1.3 * Math.sin(z * 0.16) + (k % 2 ? 0.32 : -0.32);
+    if (Math.hypot(x, z - 12.5) < 3.7) continue;
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.52, 0.08, 18), M.stone);
-    s.position.set(-1 + (i % 2 ? 0.7 : -0.5), 0.04, 35.8 + i * 1.15); s.receiveShadow = true; scene.add(s);
+    s.position.set(x, 0.04, z); s.receiveShadow = true; scene.add(s);
   }
 }
 
@@ -322,7 +376,8 @@ function facadeMat(px0, py0, px1, py1, extra = {}) {
   return new THREE.MeshBasicMaterial({ map: t, toneMapped: false, ...extra });
 }
 const roofMat = std(0xcfc6b8, 0.95);
-const building = new THREE.Group(); scene.add(building);
+// Bloque principal: coordenadas locales con la fachada en z = 0; el grupo se recorre al fondo del terreno
+const building = new THREE.Group(); building.position.z = BZ; scene.add(building);
 const buildingMeshes = [];
 function block(px0, py0, px1, py1, zBack, zFront) {
   const w = (px1 - px0) * S, h = (py1 - py0) * S, d = zFront - zBack, lv = Math.max(1, h / 3.7);
@@ -331,9 +386,9 @@ function block(px0, py0, px1, py1, zBack, zFront) {
   m.position.set((wx(px0) + wx(px1)) / 2, (wy(py0) + wy(py1)) / 2, (zBack + zFront) / 2);
   m.castShadow = m.receiveShadow = true; building.add(m); buildingMeshes.push(m); return m;
 }
-block(123, 367, 1477, 860, -22, 0);      // niveles 1-4
-block(160, 200, 1440, 367, -21, 0);      // penthouses
-block(738, 78, 862, 860, -22.6, 0.35);   // núcleo
+block(123, 367, 1477, 860, -16, 0);      // niveles 1-4
+block(160, 200, 1440, 367, -15.4, 0);    // penthouses
+block(738, 78, 862, 860, -16.6, 0.35);   // núcleo
 {
   // pérgola: frente con el render recortado + techo de duelas
   const w = (1382 - 218) * S, h = (200 - 122) * S;
@@ -341,16 +396,16 @@ block(738, 78, 862, 860, -22.6, 0.35);   // núcleo
   front.position.set(0, wy(161), 0.02); building.add(front);
   const slat = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = '#7d5532'; g.fillRect(0, 0, 64, 26); }, { repeat: true, srgb: true });
   slat.repeat.set(1, 60);
-  const topM = new THREE.Mesh(new THREE.PlaneGeometry(w, 18), new THREE.MeshStandardMaterial({ map: slat, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 }));
-  topM.rotation.x = -Math.PI / 2; topM.position.set(0, wy(122) - 0.1, -9); topM.castShadow = true; building.add(topM);
-  for (const x of [wx(218) + 0.2, wx(470), wx(1130), wx(1382) - 0.2]) for (const z of [-0.4, -17.6]) {
+  const topM = new THREE.Mesh(new THREE.PlaneGeometry(w, 13), new THREE.MeshStandardMaterial({ map: slat, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 }));
+  topM.rotation.x = -Math.PI / 2; topM.position.set(0, wy(122) - 0.1, -7); topM.castShadow = true; building.add(topM);
+  for (const x of [wx(218) + 0.2, wx(470), wx(1130), wx(1382) - 0.2]) for (const z of [-0.4, -13.2]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, 0.3), M.stucco); post.position.set(x, wy(161), z); post.castShadow = true; building.add(post);
   }
 }
 // rótulo dorado en la parte trasera del núcleo
 {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2 * 0.344), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, toneMapped: false }));
-  sign.position.set(0, 18, -22.62); sign.rotation.y = Math.PI; building.add(sign);
+  sign.position.set(0, 18, -16.62); sign.rotation.y = Math.PI; building.add(sign);
 }
 
 /* Unidades: recuadros sobre la fachada */
@@ -445,7 +500,7 @@ function plantGeo(seed) {
   }
   return mergeGeometries(leaves);
 }
-function instanced(geo, mat, list, { shadow = true, colorFn = null } = {}) {
+function instanced(geo, mat, list, { shadow = true, colorFn = null, parent = scene } = {}) {
   const im = new THREE.InstancedMesh(geo, mat, list.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   list.forEach((it, i) => {
@@ -454,7 +509,7 @@ function instanced(geo, mat, list, { shadow = true, colorFn = null } = {}) {
     im.setMatrixAt(i, m4);
     if (colorFn) im.setColorAt(i, colorFn(it, i));
   });
-  im.castShadow = shadow; im.receiveShadow = true; scene.add(im); return im;
+  im.castShadow = shadow; im.receiveShadow = true; parent.add(im); return im;
 }
 
 const colliders = { boxes: [], circles: [] };
@@ -474,17 +529,24 @@ function insideProperty(x, z, m = 0) { return x > -60 - m && x < 60 + m && z > -
 
 // Palmeras dentro del desarrollo
 const palmSpots = [
-  [-31, 5], [31, 5], [-26, 13], [-27, 33], [16, 12], [17, 34], [-12, 36], [8, 36], [-20, 36.5],
-  [-40, -2], [-48, 15], [-36, 26], [-52, -12], [-50, 30], [-30, -18], [-44, -30],
-  [29, -20], [36, -14], [29, -6], [36, 2], [29, 8], [36, -24],
-  [-15, -27], [15, -27], [-19, -47], [19, -47], [-7, -64], [7, -64], [-7, -80], [7, -80], [-7, -96], [7, -96],
-  [52, 40], [-55, 42], [45, -60], [-45, -62], [55, -35], [24, 41], [-30, 41], [44, 30],
+  [-28.6, 23.6], [-27, 36.4], [-15.8, 38.2], [7.1, 25.4], [7.1, 30.6], [4.2, 42.2], [12.5, 42.1], [21.8, 42.1],
+  [-40, -2], [-48, 15], [-36, 26], [-52, -12], [-50, 30], [-32, -18], [-44, -30], [-32, 8],
+  [31.5, -30], [31.5, -18], [31.5, -6], [31.5, 6], [36, -14], [36, -24], [36, 2], [31.5, 33],
+  [-24, -43], [24, -43], [-24.5, -61], [24.5, -61], [-7, -76], [7, -76], [-7, -92], [7, -92], [-7, -108], [7, -108],
+  [52, 40], [-55, 42], [45, -60], [-45, -62], [55, -35], [-33, 41], [44, 30], [-38, -46], [40, -46],
 ];
+// Vecinos según las aéreas: casas blancas de teja al poniente y un edificio institucional al oriente
+const NEIGHBOR_HOUSES = []; for (let i = 0; i < 9; i++) NEIGHBOR_HOUSES.push([-75, -64 + i * 10.4]);
+const INSTITUTIONAL = { x: 122, z: -104, w: 92, d: 38, h: 21 };
+function nearNeighbors(x, z, m = 0) {
+  return (x > -88 - m && x < -62 + m && z > -72 - m && z < 34 + m) || (Math.abs(x - INSTITUTIONAL.x) < INSTITUTIONAL.w / 2 + 8 + m && Math.abs(z - INSTITUTIONAL.z) < INSTITUTIONAL.d / 2 + 8 + m) ||
+    (x > 78 - m && x < 100 + m && z > -66 - m && z < -2 + m);
+}
 // Palmeras y árboles del campo de golf
 const golfPalms = [], golfTrees = [];
 for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); i++) {
   const x = R(-195, 195), z = R(-150, 240);
-  if (insideProperty(x, z, 6)) continue;
+  if (insideProperty(x, z, 6) || nearNeighbors(x, z, 2)) continue;
   if (distToPath(x, z, FAIRWAY) < 21 || Math.hypot(x - GREEN.x, z - GREEN.z) < 24 || distToPath(x, z, CARTPATH) < 4) continue;
   if (((x - LAKE.x) / (LAKE.rx * 1.5)) ** 2 + ((z - LAKE.z) / (LAKE.rz * 1.5)) ** 2 < 1) continue;
   if (Math.hypot(x - TEE.x, z - TEE.z) < 10) continue;
@@ -504,24 +566,41 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   const tb = [[], [], []];
   golfTrees.forEach(([x, z], i) => { tb[i % 3].push({ x, z, s: R(1.0, 1.9) }); addCircle(x, z, 0.6); });
   // ring perimetral para cerrar el horizonte
-  for (let a = 0; a < Math.PI * 2; a += 0.035) { const rr = R(186, 198); tb[(a * 100 | 0) % 3].push({ x: Math.cos(a) * rr, z: 45 + Math.sin(a) * rr, s: R(1.6, 2.6) }); }
+  for (let a = 0; a < Math.PI * 2; a += 0.035) { const rr = R(186, 198), x = Math.cos(a) * rr, z = 45 + Math.sin(a) * rr; if (!nearNeighbors(x, z)) tb[(a * 100 | 0) % 3].push({ x, z, s: R(1.6, 2.6) }); }
   tv.forEach((g, k) => tb[k].length && instanced(g, vegMat, tb[k]));
 }
 // Árbol del área de juegos
-{ const t = new THREE.Mesh(treeGeo(91, 1), vegMat); t.scale.setScalar(1.5); t.position.set(35, 0, 20); t.castShadow = true; scene.add(t); addCircle(35, 20, 2.1); }
+{ const t = new THREE.Mesh(treeGeo(91, 1), vegMat); t.scale.setScalar(1.5); t.position.set(39, 0, 20); t.castShadow = true; scene.add(t); addCircle(39, 20, 2.1); }
 
 // Arbustos, plantas tropicales y flores
 {
   const bushes = [], plants = [], flowers = [];
   const bush = (x, z, s = 1) => bushes.push({ x, z, s: s * R(0.55, 1.0), sy: s * R(0.45, 0.8) });
-  for (let x = -22.6; x <= 22.6; x += 1.15) { if (Math.abs(x) < 2.4) continue; bush(x + R(-0.2, 0.2), 0.9 + R(0, 0.5), 0.9); if (rand() < 0.35) plants.push({ x: x + R(-.3, .3), z: 2.1, s: R(0.7, 1.1) }); }
+  // jardín central: macizos al pie de las dos alas (sin tapar los pasillos)
+  for (let z = -18.5; z <= 21; z += 1.2) {
+    if (z > -3 && z < 1.8) continue;
+    bush(-8.3 + R(-.2, .2), z, 0.85); bush(8.3 + R(-.2, .2), z, 0.85);
+    if (rand() < 0.45) plants.push({ x: R(-7.6, -6.9), z, s: R(0.8, 1.25) });
+    if (rand() < 0.45) plants.push({ x: R(6.9, 7.6), z, s: R(0.8, 1.25) });
+  }
+  for (const [x, z] of [[-3.2, -18.6], [3.2, -18.6]]) for (let k = 0; k < 3; k++) bush(x + R(-.6, .6), z + R(-.4, .4), 0.7);
   for (let z = -71; z <= 44; z += 1.6) { bush(-59.5 + R(-.2, .2), z, 1.3); bush(59.5 + R(-.2, .2), z, 1.3); }
   for (let x = -59; x <= 59; x += 1.6) { if (Math.abs(x) > 6) bush(x, -71.5 + R(-.2, .2), 1.3); }
-  for (let x = -26; x <= 16; x += 2.2) { bush(x, 35.8 + R(0, .4), 0.8); }
-  for (let z = 12; z <= 34; z += 2.2) { bush(-28.2, z, 0.8); bush(18.2, z, 0.8); }
+  for (let x = -16.5; x <= 8.5; x += 1.3) bush(x + R(-.2, .2), 44.6 + R(-.2, .3), 1.05);   // al pie del borde infinito
+  for (let x = 10; x <= 24; x += 1.4) bush(x, 42.6 + R(-.1, .1), 0.7);                    // jardín privado del ala oriente
+  for (let z = 22.6; z <= 31.6; z += 1.5) bush(-30.7, z, 0.8);                             // borde poniente del asoleadero
+  for (let z = 24.6; z <= 31.4; z += 1.4) plants.push({ x: 7.1 + R(-.25, .25), z, y: 0.55, s: R(0.7, 1.0) });   // jardinera junto a la alberca
   for (const [x, z] of palmSpots) for (let k = 0; k < 4; k++) { const a = rand() * 6.28; bush(x + Math.cos(a) * 1.2, z + Math.sin(a) * 1.2, 0.8); }
   for (const [x, z] of palmSpots) if (rand() < 0.7) plants.push({ x: x + R(-1.5, 1.5), z: z + R(-1.5, 1.5), s: R(0.8, 1.3) });
-  for (let i = 0; i < 90; i++) { const x = R(-58, 58), z = R(-70, 44); if (x > -28 && x < 28 && z > -26 && z < 36) continue; if (x > -6 && x < 6 && z < -24) continue; if (rand() < 0.5) bush(x, z, 1.1); else plants.push({ x, z, s: R(0.9, 1.4) }); }
+  for (let i = 0; i < 90; i++) { const x = R(-58, 58), z = R(-70, 44); if (x > -31 && x < 31 && z > -42 && z < 45) continue; if (x > -6 && x < 6 && z < -40) continue; if (x > 30 && x < 48 && z > 11 && z < 29) continue; if (rand() < 0.5) bush(x, z, 1.1); else plants.push({ x, z, s: R(0.9, 1.4) }); }
+  // rocas y matorral en el talud hacia el golf (como en las aéreas)
+  const rocks = [];
+  for (let i = 0; i < 46; i++) {
+    const x = R(-58, 58), z = R(45, 49.5); if (x > 23 && x < 31) continue;
+    rocks.push({ x, z, y: heightAt(x, z) - 0.25, s: R(0.6, 1.3), sy: R(0.45, 0.8) });
+    if (rand() < 0.6) bush(x + R(-1.5, 1.5), z + R(-0.8, 0.8), 1.0);
+  }
+  instanced(colorize(new THREE.DodecahedronGeometry(1, 0), () => col(0xc4b8a2).offsetHSL(0, 0, R(-0.05, 0.03))), vegMat, rocks);
   for (const b of bushes) if (rand() < 0.45) for (let k = 0; k < 3; k++) flowers.push({ x: b.x + R(-.5, .5), z: b.z + R(-.5, .5), y: heightAt(b.x, b.z) + b.sy * R(0.5, 0.95), s: R(0.09, 0.15) });
   const bushGeo = colorize(new THREE.IcosahedronGeometry(1, 1), () => col(0xffffff).offsetHSL(0, 0, R(-0.06, 0.04)));
   bushGeo.translate(0, 0.6, 0);
@@ -538,7 +617,7 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   const mat = new THREE.MeshBasicMaterial({ color: 0xd4b8a8, fog: false, toneMapped: false });
   const mat2 = new THREE.MeshBasicMaterial({ color: 0xc8afa6, fog: false, toneMapped: false });
   for (let i = 0; i < 34; i++) {
-    const a = -1.6 + i * 0.075 + R(-.03, .03), d = R(900, 1100), h = R(28, 70);
+    const a = -2.8 + i * 0.075 + R(-.03, .03), d = R(900, 1100), h = R(28, 70);   // cerros detrás del desarrollo
     const g = new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
     const m = new THREE.Mesh(g, i % 2 ? mat : mat2);
     m.scale.set(R(140, 240), h, R(90, 160));
@@ -546,7 +625,26 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   }
   // suelo lejano para que el horizonte no quede vacío
   const far = new THREE.Mesh(new THREE.CircleGeometry(1300, 48), std(0x4d7533, 1));
-  far.rotation.x = -Math.PI / 2; far.position.set(0, -0.6, 45); far.receiveShadow = false; scene.add(far);
+  far.rotation.x = -Math.PI / 2; far.position.set(0, -0.6 - DROP, 45); far.receiveShadow = false; scene.add(far);
+}
+
+/* Vecindario: casas blancas de teja naranja (poniente) y edificio institucional (oriente) */
+{
+  const white = std(0xf2efe8, 0.85), tileMat = std(0xd2693a, 0.8), road = std(0x8f8a80, 0.95);
+  const roofGeo = (() => { const s = new THREE.Shape(); s.moveTo(-5.6, 0); s.lineTo(5.6, 0); s.lineTo(0, 2.1); s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: 9.4, bevelEnabled: false }); g.translate(0, 0, -4.7); return g; })();
+  for (const [x, z] of NEIGHBOR_HOUSES) {
+    box(10, 6.2, 8.6, white, x, 3.1, z);
+    const r = new THREE.Mesh(roofGeo, tileMat); r.scale.set(0.98, 1, 1); r.position.set(x, 6.2, z); r.castShadow = true; scene.add(r);
+    box(3.2, 0.25, 4.4, tileMat, x + 6.4, 2.7, z, scene); // cochera con teja
+    addBox(x - 5.2, z - 4.5, x + 5.2, z + 4.5);
+  }
+  flat(rectShape(-69.5, -72, -63.5, 34), road, 0.03, 0.25);
+  const I = INSTITUTIONAL;
+  const inst = box(I.w, I.h, I.d, tiled(sideTexBase, I.w / 7, I.h / 3.7), I.x, I.h / 2 + heightAt(I.x, I.z), I.z);
+  inst.material = [inst.material, inst.material, roofMat, roofMat, inst.material, inst.material];
+  box(9, 34, 9, std(0xe9e6df, 0.8), I.x + 38, 17 + heightAt(I.x + 38, I.z - 14), I.z - 14);
+  box(18, 8, 60, std(0xd9d2c4, 0.9), 89, 4 + heightAt(89, -34), -34);   // edificio largo de concreto
 }
 
 /* =========================================================================
@@ -558,38 +656,42 @@ function box(w, h, d, mat, x, y, z, parent = scene, cast = true) {
 function cyl(r1, r2, h, mat, x, y, z, parent = scene, seg = 12) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
-function lounger(x, z, rot = 0) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+function lounger(x, z, rot = 0, y = 0, parent = scene) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; parent.add(g);
   box(0.75, 0.12, 2.0, M.wood, 0, 0.32, 0, g);
   for (const sx of [-0.32, 0.32]) for (const sz of [-0.9, 0.9]) box(0.06, 0.3, 0.06, M.wood, sx, 0.15, sz, g);
   box(0.7, 0.1, 1.35, M.cushion, 0, 0.43, -0.3, g);
   const back = box(0.7, 0.1, 0.75, M.cushion, 0, 0.62, 0.62, g); back.rotation.x = 0.75;
-  addCircle(x, z, 0.8);
+  if (y < 1) addCircle(x, z, 0.8);
 }
 function umbrella(x, z, r = 1.6) {
   cyl(0.04, 0.04, 2.5, M.woodDark, x, 1.25, z);
   const top = new THREE.Mesh(new THREE.ConeGeometry(r, 0.55, 10, 1, true), std(0xf2eadb, 0.9, { side: THREE.DoubleSide }));
   top.position.set(x, 2.55, z); top.castShadow = true; scene.add(top);
 }
-function sofa(x, z, rot) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+function sofa(x, z, rot, y = 0, parent = scene) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; parent.add(g);
   box(2.2, 0.38, 0.95, M.wood, 0, 0.22, 0, g); box(2.0, 0.18, 0.8, M.cushion, 0, 0.5, 0.03, g);
   box(2.2, 0.55, 0.16, M.wood, 0, 0.6, -0.42, g); box(2.0, 0.42, 0.18, M.cushion, 0, 0.78, -0.3, g);
   for (const s of [-1, 1]) box(0.14, 0.5, 0.95, M.wood, s * 1.05, 0.45, 0, g);
   for (let k = 0; k < 3; k++) { const p = box(0.45, 0.4, 0.12, k === 1 ? std(0xcfc3ad, 0.95) : M.cushion, -0.6 + k * 0.6, 0.78, -0.15, g); p.rotation.x = -0.25; }
-  addCircle(x, z, 1.2);
+  if (y < 1) addCircle(x, z, 1.2);
 }
 function lampPost(x, z) {
   cyl(0.05, 0.07, 3.2, M.bronze, x, 1.6, z, scene, 8);
   const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), M.lamp); l.position.set(x, 3.25, z); scene.add(l);
   addCircle(x, z, 0.25);
 }
-// Alberca: camastros, sombrillas, lounge
-for (let i = 0; i < 7; i++) { const x = -21 + i * 3.1; lounger(x, 31.4); if (i % 2 === 1) umbrella(x + 1.55, 32.3); }
-for (let i = 0; i < 4; i++) lounger(-24.2, 15.5 + i * 2.3, Math.PI / 2);
-sofa(10.5, 23.2, 0); sofa(10.5, 28.6, Math.PI);
-cyl(0.55, 0.4, 0.42, M.stone, 10.5, 0.21, 25.9); umbrella(13.8, 26, 2.0);
-addCircle(10.5, 25.9, 0.7);
+// Alberca: camastros y sombrillas en el asoleadero (frente al ala poniente y detrás de la alberca)
+for (const x of [-7.6, -5, 2.6, 5.2]) lounger(x, 23.4, Math.PI);
+umbrella(-6.3, 24.6); umbrella(3.9, 24.6);
+for (const x of [-27.2, -24.6, -22]) lounger(x, 27.4, Math.PI);
+umbrella(-25.9, 28.8); umbrella(-23.3, 28.8);
+lounger(-24.6, 31.4, Math.PI - 0.45); lounger(-21.8, 31.6, Math.PI - 0.45);
+umbrella(-17.4, 30.6, 1.9);
+// Jardín central: sala bajo los árboles
+sofa(0, 10.7, 0); sofa(0, 14.3, Math.PI);
+cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
 // Jardín poniente con pérgola
 {
   const px = -44, pz = 9;
@@ -601,41 +703,51 @@ addCircle(10.5, 25.9, 0.7);
 }
 // Área de juegos: columpios, torre con resbaladilla, banca circular
 {
-  const sx = 30, sz = 15.5;
+  const sx = 34, sz = 15.5;
   for (const dx of [-2, 2]) { const a = box(0.12, 2.8, 0.12, M.woodDark, sx + dx, 1.3, sz - 0.6); a.rotation.x = 0.25; const b = box(0.12, 2.8, 0.12, M.woodDark, sx + dx, 1.3, sz + 0.6); b.rotation.x = -0.25; addCircle(sx + dx, sz, 0.5); }
   box(4.3, 0.14, 0.14, M.woodDark, sx, 2.65, sz);
   for (const dx of [-1, 1]) { box(0.55, 0.06, 0.22, M.dark, sx + dx, 0.55, sz); for (const e of [-0.24, 0.24]) box(0.02, 2.1, 0.02, M.metal, sx + dx + e, 1.6, sz, scene, false); }
-  const tx0 = 40, tz0 = 23;
+  const tx0 = 44, tz0 = 23;
   for (const dx of [-0.9, 0.9]) for (const dz of [-0.9, 0.9]) box(0.14, 3.2, 0.14, M.woodDark, tx0 + dx, 1.6, tz0 + dz);
   box(2.0, 0.12, 2.0, M.wood, tx0, 1.5, tz0); box(2.1, 0.9, 2.1, std(0xd9c3a0, 0.8), tx0, 2.4, tz0);
   const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.0, 4), std(0x6b4a2c, 0.8)); roof.position.set(tx0, 3.35, tz0); roof.rotation.y = Math.PI / 4; roof.castShadow = true; scene.add(roof);
   const slide = box(0.7, 0.06, 3.4, std(0xd0d4d6, 0.4, { metalness: 0.3 }), tx0, 0.8, tz0 - 2.5); slide.rotation.x = -0.5;
   addCircle(tx0, tz0, 1.6); addCircle(tx0, tz0 - 2.6, 0.7);
-  const bench = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.22, 6, 28), M.wood); bench.rotation.x = Math.PI / 2; bench.position.set(35, 0.45, 20); bench.castShadow = true; scene.add(bench);
+  const bench = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.22, 6, 28), M.wood); bench.rotation.x = Math.PI / 2; bench.position.set(39, 0.45, 20); bench.castShadow = true; scene.add(bench);
 }
-// Barandal con balaustres hacia el campo de golf (con paso en x 20..28)
+// Barandales con balaustres: borde del asoleadero, terrazas privadas y lindero hacia el golf.
+// Frente a la alberca no hay barandal (borde infinito); el paso al campo queda en x 24.5..29.5.
 {
-  const rail = std(0xf1e8d8, 0.8);
-  for (const [a, b] of [[-60, 20], [28, 60]]) { const len = b - a, c = (a + b) / 2;
-    box(len, 0.14, 0.42, rail, c, 0.95, 44.2); box(len, 0.2, 0.46, rail, c, 0.1, 44.2); addBox(a, 43.9, b, 44.5); }
-  const bal = []; for (let x = -59.8; x < 60; x += 0.34) if (x < 20 || x > 28) bal.push({ x, z: 44.2, y: 0.18, rot: 0, s: 1 });
+  const rail = std(0xf1e8d8, 0.8), bal = [];
+  const balustrade = (ax, az, bx, bz) => {
+    const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ang = Math.atan2(dx, dz), cx = (ax + bx) / 2, cz = (az + bz) / 2, y = heightAt(cx, cz);
+    box(0.42, 0.14, len, rail, cx, y + 0.95, cz).rotation.y = ang;
+    box(0.46, 0.2, len, rail, cx, y + 0.1, cz).rotation.y = ang;
+    for (let t = 0.17; t < len; t += 0.34) bal.push({ x: ax + (dx * t) / len, z: az + (dz * t) / len, y: y + 0.18, rot: 0, s: 1 });
+    for (let t = 0; t <= len; t += 0.6) addCircle(ax + (dx * t) / len, az + (dz * t) / len, 0.3);
+  };
+  balustrade(-13.6, 33.4, -20, 39); balustrade(-20, 39, -30, 32);
+  balustrade(-60, 44.2, -17, 44.2); balustrade(29.5, 44.2, 60, 44.2);
+  balustrade(9, 38.6, 9, 43.3); balustrade(9, 43.3, 24.5, 43.3); balustrade(24.5, 38, 24.5, 43.3);
+  addBox(-17, 43.9, 9, 44.5);   // matorral al pie del borde infinito
   instanced(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 6).translate(0, 0.35, 0), rail, bal);
-  for (const x of [19.6, 28.4]) box(0.6, 1.3, 0.6, rail, x, 0.65, 44.2);
+  for (const [x, z] of [[24.5, 44.2], [29.5, 44.2], [-20, 39], [-30, 32]]) box(0.6, 1.3, 0.6, rail, x, 0.65 + heightAt(x, z), z);
 }
 // Acceso: muro con logo, caseta, plumas, autos
 {
-  const wall = new THREE.Group(); wall.position.set(-10, 0, -56); scene.add(wall);
+  const wall = new THREE.Group(); wall.position.set(-14, 0, -68.6); scene.add(wall);
   box(11, 0.6, 1.0, M.stone, 0, 0.3, 0, wall);
   const wm = std(0xffffff, 0.75, { map: (() => { const t = woodSlats.clone(); t.repeat.set(6, 1); t.needsUpdate = true; return t; })() });
   box(10.4, 3.4, 0.7, wm, 0, 2.3, 0, wall);
   box(11, 0.25, 1.0, M.stone, 0, 4.1, 0, wall);
   for (const s of [-1, 1]) { const lg = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 6.2 * 0.344), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, toneMapped: false }));
     lg.position.set(0, 2.35, s * 0.37); if (s < 0) lg.rotation.y = Math.PI; wall.add(lg); }
-  addBox(-15.6, -56.6, -4.4, -55.4);
-  for (const x of [-6, 6]) { box(1.0, 3.0, 1.0, M.stone, x, 1.5, -66); addBox(x - 0.6, -66.6, x + 0.6, -65.4); }
-  box(3.4, 2.8, 3.0, M.stucco, 10, 1.4, -63); box(3.8, 0.2, 3.4, M.woodDark, 10, 2.9, -63); addBox(8.2, -64.6, 11.8, -61.4);
-  const glass = box(3.42, 1.1, 2.2, M.glass, 10, 1.7, -63, scene, false); glass.renderOrder = 1;
-  for (const [x, z] of [[-5, -60], [5, -60], [-5, -72], [5, -72], [-5, -84], [5, -84], [-24, -26], [24, -26], [-24, -49], [24, -49], [-29, 6], [29, 6], [-29, 36], [19, 36]]) lampPost(x, z);
+  addBox(-19.6, -69.2, -8.4, -68);
+  for (const x of [-6, 6]) { box(1.0, 3.0, 1.0, M.stone, x, 1.5, -70.6); addBox(x - 0.6, -71.2, x + 0.6, -70); }
+  box(3.4, 2.8, 3.0, M.stucco, 11, 1.4, -67.4); box(3.8, 0.2, 3.4, M.woodDark, 11, 2.9, -67.4); addBox(9.2, -69, 12.8, -65.8);
+  const glass = box(3.42, 1.1, 2.2, M.glass, 11, 1.7, -67.4, scene, false); glass.renderOrder = 1;
+  for (const [x, z] of [[-5.5, -78], [5.5, -78], [-5.5, -94], [5.5, -94], [-23.6, -41.5], [23.6, -41.5], [-23.6, -62.5], [23.6, -62.5],
+    [-29.6, -12], [-29.6, 12], [30.4, -12], [30.4, 12], [30.4, 38], [-3, -6], [3.2, 2], [-3, 18.6], [-29.4, 22.4]]) lampPost(x, z);
 }
 function car(x, z, rot, color) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
@@ -645,7 +757,7 @@ function car(x, z, rot, color) {
   for (const sx of [-0.88, 0.88]) for (const sz of [-1.45, 1.45]) { const w = cyl(0.36, 0.36, 0.28, M.rubber, sx, 0.36, sz, g, 14); w.rotation.z = Math.PI / 2; }
   addBox(x - 1.6, z - 2.6, x + 1.6, z + 2.6);
 }
-car(16.5, -31, 0, 0xe9e7e2); car(19.5, -31, 0, 0x2a2f36); car(-16.5, -42, 0, 0x8b8f94);
+car(16.5, -47, 0, 0xe9e7e2); car(19.5, -47, 0, 0x2a2f36); car(-16.5, -56, 0, 0x8b8f94);
 // Bandera del hoyo 1
 const flagMesh = (() => {
   const y = heightAt(GREEN.x, GREEN.z);
@@ -659,11 +771,99 @@ const flagMesh = (() => {
 })();
 for (const dx of [-2, 2]) { const tm = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), std(0xc9a86a, 0.4, { metalness: 0.5 })); tm.position.set(TEE.x + dx, heightAt(TEE.x, TEE.z) + 0.1, TEE.z); scene.add(tm); }
 
+/* =========================================================================
+   Alas bajas, jardín central y azotea con jacuzzi (vistas aéreas 1-7 y 3-4)
+   ========================================================================= */
+const wings = new THREE.Group(); scene.add(wings);   // se ocultan en modo disponibilidad para ver la fachada completa
+const court = new THREE.Group(); scene.add(court);   // árboles del jardín central: también se ocultan
+const groundSlats = [], roofSlats = [];
+{
+  const inTex = stuccoTex([[0.06, 0.6, 'glass'], [0.66, 0.92, 'wood']]);
+  const frontTex = stuccoTex([[0.05, 0.95, 'glass']]);
+  const roofTop = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#f1e9dc'; g.fillRect(0, 0, w, h); g.fillStyle = '#d2c8b8'; g.fillRect(6, 6, w - 12, h - 12);
+    g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(6, 6, w - 12, 3); g.fillRect(6, 6, 3, h - 12);
+    speckle(g, w, h, 400, ['rgba(90,80,60,.08)', 'rgba(255,255,255,.1)']);
+  });
+  const roofTopMat = std(0xffffff, 0.95, { map: roofTop });
+  const cache = {};
+  const face = (kind = 'out', len, h) => cache[`${kind}|${len.toFixed(1)}|${h.toFixed(1)}`] ||=
+    tiled(kind === 'in' ? inTex : kind === 'front' ? frontTex : sideTexBase, Math.max(1, Math.round(len / 5.5)), Math.max(1, Math.round(h / 3.5)));
+  // caras de BoxGeometry: +x, -x, +y, -y, +z, -z
+  const wingBox = (x0, x1, z0, z1, y0, y1, f = {}) => {
+    const w = x1 - x0, d = z1 - z0, h = y1 - y0;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [face(f.px, d, h), face(f.nx, d, h), roofTopMat, roofMat, face(f.pz, w, h), face(f.nz, w, h)]);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true;
+    wings.add(m); buildingMeshes.push(m);
+    if (y0 < 1) addBox(x0, z0, x1, z1);
+    return m;
+  };
+  // pérgola de madera: vigas perimetrales, duelas (instanciadas) y postes
+  const pergola = (x0, x1, z0, z1, y, { base = 0, parent = scene, posts = [] } = {}) => {
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
+    for (const z of [z0, z1]) box(w + 0.3, 0.22, 0.2, M.woodDark, cx, y, z, parent);
+    for (const x of [x0, x1]) box(0.2, 0.22, d, M.woodDark, x, y, cz, parent);
+    const list = parent === scene ? groundSlats : roofSlats;
+    for (let x = x0 + 0.3; x < x1 - 0.1; x += 0.42) list.push({ x, y: y + 0.16, z: cz, rot: 0, sx: 1, sy: 1, sz: d });
+    for (const [px, pz] of posts) { box(0.22, y - base, 0.22, M.woodDark, px, base + (y - base) / 2, pz, parent); if (base < 1) addCircle(px, pz, 0.3); }
+  };
+
+  // Ala poniente (izquierda): unidades escalonadas de 2 niveles, pasillo cubierto y remate acristalado hacia la alberca
+  const L = [[-20, -14], [-14, -8], [-8, -2], [1, 6.5], [6.5, 12]];
+  L.forEach(([z0, z1], i) => wingBox(-23 - (i % 2 ? 0.5 : 0), -9 - (i % 2 ? 1 : 0), z0, z1, 0, i % 2 ? 7.0 : 7.6, { px: 'in' }));
+  wingBox(-24.2, -9.4, 12, 22, 0, 7.4, { px: 'in', pz: 'front' });
+  pergola(-23.6, -10.2, 22, 24, 3.2, { posts: [[-23.6, 24], [-16.9, 24], [-10.2, 24]] });
+  pergola(-24, -10, -2, 1, 3.4);
+
+  // Ala oriente (derecha): más larga, sube a 3 niveles cerca del frente y remata con azotea y jacuzzi
+  const Rm = [[-20, -14], [-14, -8], [-8, -2], [1, 6.7], [6.7, 12.3], [12.3, 18]];
+  Rm.forEach(([z0, z1], i) => wingBox(9 + (i % 2 ? 1 : 0), 23 + (i % 2 ? 0.5 : 0), z0, z1, 0, i === 5 ? 10.6 : i % 2 ? 7.0 : 7.6, { nx: 'in' }));
+  pergola(10, 24, -2, 1, 3.4);
+  pergola(11, 22, 13, 17.4, 13.2, { base: 10.6, parent: wings, posts: [[11, 13], [22, 13], [11, 17.4], [22, 17.4]] });
+  const Y = 7.2;
+  wingBox(9, 24, 18, 38, 0, Y, { nx: 'in', pz: 'front' });
+  wingBox(9.8, 23.4, 18, 25, Y, 10.6, { nx: 'in', pz: 'front' });
+  pergola(10, 23.6, 38, 40.4, 3.2, { posts: [[10, 40.4], [16.8, 40.4], [23.6, 40.4]] });   // terrazas privadas en planta baja
+  // azotea: deck de madera, barandal de vidrio, pérgola, jacuzzi, jardineras y camastros
+  flat(rectShape(9.3, 25, 23.7, 37.7), woodDeckMat, Y + 0.05, 0.6, wings);
+  box(14.6, 1.0, 0.06, M.glass, 16.5, Y + 0.55, 37.8, wings, false);
+  box(0.06, 1.0, 12.8, M.glass, 9.2, Y + 0.55, 31.4, wings, false);
+  box(0.06, 1.0, 12.8, M.glass, 23.8, Y + 0.55, 31.4, wings, false);
+  pergola(12, 23.4, 25.6, 31.4, Y + 3.0, { base: Y, parent: wings, posts: [[12, 31.4], [23.4, 31.4]] });
+  box(3.0, 0.75, 3.0, M.stone, 20.4, Y + 0.38, 34.6, wings);
+  const jac = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), waterMat([0.10, 0.58, 0.66], [0.32, 0.8, 0.84], 0.22));
+  jac.rotation.x = -Math.PI / 2; jac.position.set(20.4, Y + 0.77, 34.6); wings.add(jac);
+  box(0.9, 0.55, 11, M.stucco, 9.8, Y + 0.28, 31.4, wings); box(10, 0.55, 0.9, M.stucco, 14.6, Y + 0.28, 37.1, wings);
+  const roofPlants = [];
+  for (let z = 26.5; z <= 36.5; z += 1.1) roofPlants.push({ x: 9.8, z, y: Y + 0.55, s: R(0.7, 1.0) });
+  for (let x = 10.5; x <= 19; x += 1.1) roofPlants.push({ x, z: 37.1, y: Y + 0.55, s: R(0.7, 1.0) });
+  instanced(plantGeo(9), leafMat, roofPlants, { parent: wings });
+  lounger(13.6, 34.2, Math.PI, Y + 0.05, wings); lounger(16.2, 34.2, Math.PI, Y + 0.05, wings);
+  sofa(17.6, 28.4, 0, Y + 0.05, wings);   // sala bajo la pérgola
+
+  // jardinera curva entre la alberca y el ala oriente
+  box(1.6, 0.55, 8, M.stone, 7.1, 0.28, 28); box(1.3, 0.06, 7.7, M.mulch, 7.1, 0.57, 28); addBox(6.3, 24, 7.9, 32);
+
+  // duelas de todas las pérgolas
+  const slatGeo = new THREE.BoxGeometry(0.09, 0.12, 1);
+  instanced(slatGeo, M.wood, groundSlats);
+  instanced(slatGeo, M.wood, roofSlats, { parent: wings });
+
+  // árboles y palmeras del jardín central
+  const pv = [palmGeos(9.5, 1.2, 44), palmGeos(11.5, 1.6, 55)];
+  const cp = [[-6.4, -15], [6.6, -11], [-6.2, 4.5], [6.6, 7.5], [-6.4, 16], [6, 19.6]].map(([x, z], i) => ({ x, z, i, s: R(0.9, 1.15), rot: rand() * 6.28 }));
+  pv.forEach((v, k) => { const l = cp.filter((c) => c.i % 2 === k); instanced(v.trunk, vegMat, l, { parent: court }); instanced(v.crown, leafMat, l, { parent: court }); });
+  cp.forEach((c) => addCircle(c.x, c.z, 0.45));
+  const ct = [[-3.6, -7.5, 1.5], [3.8, -2.6, 1.3], [-3.8, 7, 1.4], [3.6, -16, 1.15], [4.2, 16.5, 1.2]].map(([x, z, s]) => ({ x, z, s }));
+  instanced(treeGeo(81, 0), vegMat, ct, { parent: court });
+  ct.forEach((t) => addCircle(t.x, t.z, 0.45));
+}
+
 // Colisiones generales
-addBox(-23.2, -22.7, 23.2, 0.45);          // edificio
+addBox(-23.2, BZ - 16.7, 23.2, BZ + 0.45);  // bloque principal
 addBox(-61, -73, -59, 46); addBox(59, -73, 61, 46);
 addBox(-61, -73, -5, -71); addBox(5, -73, 61, -71);
-addBox(5.6, -36.5, 13.4, -24.6);           // rampa al sótano
+addBox(5.6, -52.5, 13.4, -40.6);           // rampa al sótano
 const WORLD = { x0: -182, x1: 182, z0: -138, z1: 228 };
 
 /* =========================================================================
@@ -690,7 +890,7 @@ function makeCharacter() {
 }
 const hero = makeCharacter();
 scene.add(hero.root);
-const player = { pos: new V3(6, 0, 11.5), vy: 0, yaw: Math.PI, onGround: true, speed: 0, phase: 0, run: false };
+const player = { pos: new V3(0, 0, 19.5), vy: 0, yaw: Math.PI, onGround: true, speed: 0, phase: 0, run: false };
 
 /* =========================================================================
    Carrito de golf
@@ -714,7 +914,7 @@ function makeCart() {
 }
 const cartModel = makeCart();
 scene.add(cartModel.root);
-const cart = { pos: new V3(14.5, 0, 8.5), heading: Math.PI / 2 + 0.3, speed: 0, occupied: false };
+const cart = { pos: new V3(27.2, 0, 5), heading: 0, speed: 0, occupied: false };
 
 /* =========================================================================
    Marcadores de puntos de interés y pines de departamentos
@@ -851,7 +1051,7 @@ function readInput() {
    ========================================================================= */
 function blocked(x, z, r) {
   if (x < WORLD.x0 || x > WORLD.x1 || z < WORLD.z0 || z > WORLD.z1) return true;
-  if (inPool(x, z, r + 0.15)) return true;
+  if (inPool(x, z, r + 0.15) || (z > POOL.z && inPool(x, z, r + 1.75))) return true;
   if (heightAt(x, z) < LAKE_LEVEL + 0.25) return true;
   for (const [x0, z0, x1, z1] of colliders.boxes) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return true;
   for (const [cx, cz, cr] of colliders.circles) { const d = cr + r; if (Math.abs(x - cx) < d && Math.abs(z - cz) < d && (x - cx) ** 2 + (z - cz) ** 2 < d * d) return true; }
@@ -958,7 +1158,10 @@ function openRender(m) {
     <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-wa btn-sm" href="${WA_GENERAL}" target="_blank" rel="noopener">✆ Preguntar</a><button class="btn btn-ghost btn-sm" data-close>Seguir explorando</button></div></div>`);
 }
 function openGallery() {
-  const items = [...markers, { id: 'planta', name: 'Planta tipo niveles 1–4', img: 'assets/planta.jpg', text: 'Distribución de los seis departamentos por nivel: Torre B a la izquierda, núcleo de escaleras y elevador al centro, Torre A a la derecha. Todas las terrazas miran al campo de golf.' }];
+  const items = [...markers,
+    { id: 'aerea-1', name: 'Vista aérea del conjunto', img: 'assets/aerea-1.jpg', text: 'Bloque principal al fondo, alas escalonadas alrededor del jardín central y la alberca de borde infinito frente al campo de golf.' },
+    { id: 'aerea-2', name: 'Vista aérea desde el golf', img: 'assets/aerea-2.jpg', text: 'El conjunto visto desde el campo de golf, con la alberca, el jardín central y la terraza con jacuzzi del ala oriente.' },
+    { id: 'planta', name: 'Planta tipo niveles 1–4', img: 'assets/planta.jpg', text: 'Distribución de los seis departamentos por nivel: Torre B a la izquierda, núcleo de escaleras y elevador al centro, Torre A a la derecha. Todas las terrazas miran al campo de golf.' }];
   openModal(`<div class="gallery"><p class="kicker">Galería</p><h3>Renders de Terra Golf Living</h3><div class="gallery-grid">
     ${items.map((m, i) => `<button data-i="${i}" class="${seen.has(m.id) ? 'seen' : ''}" style="background-image:url('${m.img}')"><span>${m.name}</span></button>`).join('')}</div></div>`);
   modalCard.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => openRender(items[+b.dataset.i])));
@@ -1021,13 +1224,15 @@ function enterDispo(u = null) {
   const fov = THREE.MathUtils.degToRad(camera.fov), t = Math.tan(fov / 2);
   const d = Math.max((BUILDING_H + 14) / (2 * t), (46 + 4) / (2 * t * camera.aspect));
   const ly = BUILDING_H / 2 - 1.5;
-  dispoCam = { from: camera.position.clone(), fromLook: camLook.clone(), to: new V3(0, ly, d), look: new V3(0, ly, 0), t: 0 };
+  dispoCam = { from: camera.position.clone(), fromLook: camLook.clone(), to: new V3(0, ly, BZ + d), look: new V3(0, ly, BZ), t: 0 };
+  wings.visible = court.visible = false;   // vista de rayos X: las alas tapan los niveles bajos de la fachada
   markers.forEach((m) => (m.group.visible = false));
   highlightChip(u);
 }
 function exitDispo() {
   mode = 'play'; dispoEl.classList.add('hidden'); $('#hud').classList.remove('hidden');
   unitPick.forEach((m) => (m.visible = false)); pins.forEach((p) => (p.visible = true));
+  wings.visible = court.visible = true;
   hovered = null; highlightChip(null); canvas.style.cursor = '';
   markers.forEach((m) => (m.group.visible = true));
 }
@@ -1046,14 +1251,20 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   const g = mapBase.getContext('2d');
   g.drawImage(terrainCanvas, 0, 0, 1024, 1024);
   const rect = (x0, z0, x1, z1, c) => { g.fillStyle = c; g.fillRect(mmx(x0), mmz(z0), (x1 - x0) * MMS, (z1 - z0) * MMS); };
-  rect(-27, 11, 17, 35, '#dccaa6'); rect(-4.5, -140, 4.5, -49, '#8f8a80'); rect(-22, -50, 22, -25, '#a39d92');
-  rect(-27, -25, 27, 3.2, '#d8c7a6'); rect(-1.8, 0, 1.8, 11.5, '#d8c7a6'); rect(30.5, -22, 34, 10, '#d8c7a6'); rect(17, 18, 27, 21.5, '#d8c7a6'); rect(-46, 19, -27, 22.5, '#d8c7a6');
-  g.fillStyle = '#8a5c3a'; g.beginPath(); g.arc(mmx(35), mmz(20), 9 * MMS, 0, 7); g.fill();
-  g.fillStyle = '#3fc0cf'; g.beginPath(); g.ellipse(mmx(POOL.x), mmz(POOL.z), POOL.rx * MMS, POOL.rz * MMS, 0, 0, 7); g.fill();
+  const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(mmx(x), mmz(z)) : g.moveTo(mmx(x), mmz(z)))); g.closePath(); g.fill(); };
+  poly(DECK_PTS, '#dccaa6'); rect(-4.5, -140, 4.5, -63, '#8f8a80'); rect(-22, -64, 22, -40, '#a39d92'); rect(-69.5, -72, -63.5, 34, '#8f8a80');
+  rect(-28.5, -40, 29.5, -37.5, '#d8c7a6'); rect(-28.5, -40, -25, 22, '#d8c7a6'); rect(25, -40, 29.5, 44, '#d8c7a6'); rect(-25, -2, 25, 1, '#d8c7a6');
+  rect(29.5, 18, 31.5, 21.5, '#d8c7a6'); rect(-46, 19, -28.5, 22.5, '#d8c7a6');
+  g.fillStyle = '#8a5c3a'; g.beginPath(); g.arc(mmx(39), mmz(20), 8.5 * MMS, 0, 7); g.fill();
+  poly(poolPts(0), '#3fc0cf');
   g.fillStyle = '#3a7d88'; g.beginPath(); g.ellipse(mmx(LAKE.x), mmz(LAKE.z), LAKE.rx * 0.95 * MMS, LAKE.rz * 0.95 * MMS, 0, 0, 7); g.fill();
-  g.fillStyle = '#efe4d0'; g.strokeStyle = '#c9a86a'; g.lineWidth = 2; g.fillRect(mmx(-23), mmz(-22), 46 * MMS, 22 * MMS); g.strokeRect(mmx(-23), mmz(-22), 46 * MMS, 22 * MMS);
-  g.fillStyle = '#1e3a2a'; g.font = '600 13px Jost, sans-serif'; g.textAlign = 'center'; g.fillText('TERRA', mmx(0), mmz(-9));
-  g.fillStyle = '#f1e8d8'; g.fillRect(mmx(-60), mmz(44), 80 * MMS, 1.2); g.fillRect(mmx(28), mmz(44), 32 * MMS, 1.2);
+  g.strokeStyle = '#c9a86a'; g.lineWidth = 2;
+  for (const [x0, z0, x1, z1] of [[-23, BZ - 16, 23, BZ], [-23.5, -20, -9.5, -2], [-24.2, 1, -9.4, 22], [9, -20, 23.5, -2], [9, 1, 24, 38]]) {
+    g.fillStyle = '#efe4d0'; g.fillRect(mmx(x0), mmz(z0), (x1 - x0) * MMS, (z1 - z0) * MMS); g.strokeRect(mmx(x0), mmz(z0), (x1 - x0) * MMS, (z1 - z0) * MMS);
+  }
+  for (const [x, z] of NEIGHBOR_HOUSES) { g.fillStyle = '#d2693a'; g.fillRect(mmx(x - 5), mmz(z - 4.3), 10 * MMS, 8.6 * MMS); }
+  g.fillStyle = '#1e3a2a'; g.font = '600 13px Jost, sans-serif'; g.textAlign = 'center'; g.fillText('TERRA', mmx(0), mmz(BZ - 6));
+  g.fillStyle = '#f1e8d8'; g.fillRect(mmx(-60), mmz(44), 43 * MMS, 1.2); g.fillRect(mmx(29.5), mmz(44), 30.5 * MMS, 1.2);
 }
 const mm = $('#minimap'), mctx = mm.getContext('2d');
 document.querySelector('.minimap-n').style.display = 'none';
@@ -1109,8 +1320,8 @@ function updateFollowCam(dt) {
    Cinemática de entrada
    ========================================================================= */
 const cinePath = new THREE.CatmullRomCurve3([
-  new V3(-80, 48, 170), new V3(-20, 32, 100), new V3(38, 22, 56), new V3(58, 14, 2), new V3(34, 10, -46),
-  new V3(-18, 8, -52), new V3(-48, 9, -4), new V3(-6, 6.5, 30), new V3(8, 3.6, 18.5),
+  new V3(-80, 48, 170), new V3(-20, 32, 100), new V3(38, 24, 58), new V3(60, 16, 2), new V3(38, 13, -52),
+  new V3(-18, 10, -60), new V3(-46, 12, -6), new V3(-30, 9.5, 36), new V3(-7, 5.5, 39), new V3(0.8, 3.6, 27),
 ]);
 let cineT = 0;
 const CINE_DUR = 15;
@@ -1197,12 +1408,12 @@ function frame(dt) {
 
   if (mode === 'intro') {
     const t = elapsed * 0.04;
-    camera.position.set(Math.sin(t) * 70, 26, 40 + Math.cos(t) * 70); camLook.set(0, 9, -8); camera.lookAt(camLook);
+    camera.position.set(Math.sin(t) * 80, 30, 6 + Math.cos(t) * 80); camLook.set(0, 8, -4); camera.lookAt(camLook);
   } else if (mode === 'cinematic') {
     cineT += dt;
     const u = smooth(0, 1, Math.min(1, cineT / CINE_DUR));
     camera.position.copy(cinePath.getPointAt(u));
-    const look = new V3(0, 10, -8).lerp(player.pos.clone().add(new V3(0, 1.55, 0)), smooth(0.78, 1, u));
+    const look = new V3(0, 9, BZ + 4).lerp(player.pos.clone().add(new V3(0, 1.55, 0)), smooth(0.78, 1, u));
     camLook.copy(look); camera.lookAt(camLook);
     if (cineT >= CINE_DUR) endCinematic();
   } else if (mode === 'play') {
@@ -1226,7 +1437,7 @@ function frame(dt) {
 
   // marcadores y pines
   for (const m of markers) { const p = 1 + Math.sin(elapsed * 3 + m.x) * 0.06; m.ring.scale.set(p, p, 1); m.icon.position.y = 3 + Math.sin(elapsed * 2 + m.z) * 0.15; }
-  const showPins = mode === 'play' && player.pos.z > -2 && player.pos.z < 60 && Math.abs(player.pos.x) < 70;
+  const showPins = mode === 'play' && player.pos.z > BZ - 2 && player.pos.z < 60 && Math.abs(player.pos.x) < 40;
   for (const p of pins) { p.visible = showPins; p.material.opacity = 0.75 + Math.sin(elapsed * 3) * 0.25; }
 
   // sol y sombras siguen al jugador

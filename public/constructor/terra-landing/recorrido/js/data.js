@@ -88,20 +88,22 @@ export function unitWa(u) {
 
 // Puntos de interés: posición en metros dentro de la escena.
 export const HOTSPOTS = [
-  { id: 'fachada', name: 'Fachada principal', img: 'assets/fachada.jpg', pos: [0, 10],
-    text: 'Dos torres de 4 niveles más penthouses, con terrazas al jardín y al campo de golf. Fachada de piedra clara, celosías de madera y vegetación en cada nivel.' },
-  { id: 'alberca', name: 'Alberca y lounge', img: 'assets/alberca.jpg', pos: [-20, 27],
-    text: 'Alberca de forma libre con camastros, sombrillas y salas lounge rodeadas de jardín tropical.' },
-  { id: 'golf', name: 'Vista al campo de golf', img: 'assets/vista-golf.jpg', pos: [-1, 40],
-    text: 'Las terrazas y las áreas comunes miran directo al campo de golf.' },
-  { id: 'juegos', name: 'Área de juegos', img: 'assets/juegos.jpg', pos: [33, 26],
+  { id: 'fachada', name: 'Fachada principal', img: 'assets/fachada.jpg', pos: [0, -5],
+    text: 'Bloque principal de 5 niveles: dos torres de 4 niveles más penthouses, unidas por el núcleo con celosía de madera. Mira al jardín central y, al fondo, al campo de golf.' },
+  { id: 'alberca', name: 'Alberca y lounge', img: 'assets/alberca.jpg', pos: [-19.5, 24.4],
+    text: 'Alberca curva de borde infinito con asoleadero, camastros y sombrillas, rodeada de jardín tropical.' },
+  { id: 'golf', name: 'Vista al campo de golf', img: 'assets/vista-golf.jpg', pos: [-19, 35.6],
+    text: 'Desde el asoleadero, el agua de la alberca se funde con el campo de golf que queda abajo, al pie del talud.' },
+  { id: 'terraza', name: 'Terraza con jacuzzi', img: 'assets/aerea-terraza.jpg', pos: [7.6, 40.6],
+    text: 'En la azotea del ala oriente: terraza con pérgola de madera, jacuzzi y camastros con vista al campo de golf.' },
+  { id: 'juegos', name: 'Área de juegos', img: 'assets/juegos.jpg', pos: [35, 27],
     text: 'Zona infantil con columpios, resbaladilla y casita de madera bajo la sombra de un árbol.' },
   { id: 'jardin', name: 'Jardines y terrazas', img: 'assets/jardin.jpg', pos: [-36, 10],
     text: 'Terrazas a nivel de jardín con camastros, pérgolas de madera y vegetación tropical.' },
-  { id: 'andadores', name: 'Andadores y palmeras', img: 'assets/andadores.jpg', pos: [34, -6],
-    text: 'Andadores arbolados que conectan el edificio con las áreas verdes.' },
-  { id: 'acceso', name: 'Acceso principal', img: 'assets/acceso.jpg', pos: [0, -62],
-    text: 'Acceso controlado con muro de bienvenida, estacionamiento y rampa al sótano.' },
+  { id: 'andadores', name: 'Andadores y palmeras', img: 'assets/andadores.jpg', pos: [27.2, -8],
+    text: 'Andadores arbolados que rodean las alas y conectan el edificio con las áreas verdes.' },
+  { id: 'acceso', name: 'Acceso principal', img: 'assets/acceso.jpg', pos: [0, -66],
+    text: 'Acceso controlado con muro de bienvenida, estacionamiento y rampa al sótano, detrás del bloque principal.' },
 ];
 
 export const MISSIONS = [
@@ -116,9 +118,10 @@ export const MISSIONS = [
 
 // Zonas: al entrar aparece el nombre en pantalla.
 export const ZONES = [
-  { name: 'Alberca', sub: 'Terra Golf Living', rect: [-26, 12, 16, 34] },
-  { name: 'Área de juegos', sub: 'Terra Golf Living', rect: [24, 10, 44, 32] },
-  { name: 'Acceso principal', sub: 'Terra Golf Living', rect: [-22, -72, 22, -28] },
-  { name: 'Jardines', sub: 'Terra Golf Living', rect: [-58, -20, -28, 40] },
+  { name: 'Alberca', sub: 'Borde infinito al campo de golf', rect: [-30, 22, 9, 41] },
+  { name: 'Jardín central', sub: 'Terra Golf Living', rect: [-9, -19, 9, 22] },
+  { name: 'Área de juegos', sub: 'Terra Golf Living', rect: [30, 10, 48, 32] },
+  { name: 'Acceso principal', sub: 'Terra Golf Living', rect: [-22, -72, 22, -40] },
+  { name: 'Jardines', sub: 'Terra Golf Living', rect: [-58, -20, -31, 40] },
   { name: 'Campo de golf', sub: 'Hoyo 1 · Par 4', rect: [-200, 46, 200, 220] },
 ];
