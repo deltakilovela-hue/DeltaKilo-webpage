@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Terra Golf Living · Interiores 3D</title>
+<meta name="description" content="Recorre por dentro el departamento y la villa de Terra Golf Living en 3D: maqueta interactiva y recorrido en primera persona.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Interiores 3D · Terra Golf Living">
+<meta property="og:description" content="Entra al departamento y a la villa de Terra Golf Living y recórrelos en 3D desde tu navegador.">
+<meta property="og:image" content="https://www.deltakilo.com.mx/constructor/terra-landing/recorrido/assets/int-villa-sala.jpg">
+<meta property="og:url" content="https://www.deltakilo.com.mx/constructor/terra-landing/recorrido/interiores.html">
+<link rel="icon" href="assets/emblema.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/planta.css?v=26">
+<link rel="stylesheet" href="css/interiores.css?v=26">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="interiores mode-maqueta">
+<canvas id="scene"></canvas>
+<div id="labels"></div>
+
+<header class="i-head">
+  <a href="./" class="p-back" title="Volver al recorrido">←<span> Recorrido</span></a>
+  <img src="assets/logo-horizontal.png" alt="Terra Golf Living" class="p-logo">
+  <nav class="i-tabs" aria-label="Modelo">
+    <button data-m="depa" class="on">Departamento</button><button data-m="villa">Villa</button>
+  </nav>
+  <div class="i-title"><p class="kicker">Interiores 3D</p><h1 id="mName">Departamento</h1><p class="i-sub" id="mSub"></p></div>
+</header>
+
+<div class="i-mode" role="group" aria-label="Vista">
+  <button data-v="maqueta" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Maqueta</button>
+  <button data-v="recorrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2" fill="currentColor"/><path d="m10 21 1.5-6L9 13l1-5h4l1.5 4 3 1.5M13.5 15l2 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Recorrer</button>
+</div>
+
+<nav class="p-levels i-levels hidden" aria-label="Nivel">
+  <span>Nivel</span>
+  <button data-l="0">PB</button><button data-l="1" class="on">PA</button>
+</nav>
+
+<div class="i-rooms" id="rooms"></div>
+
+<div class="i-actions">
+  <button class="btn btn-ghost btn-sm" id="btnRenders">Renders</button>
+  <a class="btn btn-gold btn-sm" id="btnWa" href="#" target="_blank" rel="noopener">Me interesa</a>
+</div>
+
+<aside id="card" class="p-card i-card hidden"></aside>
+
+<div class="i-joy" id="iJoy" aria-hidden="true"><i></i></div>
+<div class="p-hint" id="hint"></div>
+
+<div class="i-lightbox hidden" id="lightbox" role="dialog" aria-label="Renders">
+  <button class="x" id="lbClose" aria-label="Cerrar">✕</button>
+  <button class="nav prev" id="lbPrev" aria-label="Anterior">‹</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button class="nav next" id="lbNext" aria-label="Siguiente">›</button>
+</div>
+
+<div class="p-loading" id="loading"><div class="loader"><div class="loader-bar" id="loaderBar"></div></div><p>Amueblando los interiores…</p></div>
+<p class="legal">Modelo ilustrativo basado en los renders del desarrollador. Mobiliario de muestra; medidas y acabados aproximados.</p>
+
+<script type="module" src="js/interiores.js?v=26"></script>
+</body>
+</html>
