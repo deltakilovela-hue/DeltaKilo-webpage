@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODELS } from './interiores-data.js?v=26';
+import { MODELS } from './interiores-data.js?v=27';
 
 const $ = (s) => document.querySelector(s);
 const DEG = Math.PI / 180;

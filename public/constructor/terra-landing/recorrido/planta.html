@@ -2,55 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Terra Golf Living · Planta 3D</title>
-<meta name="description" content="Planta tipo en 3D de Terra Golf Living, Mazatlán: gira la maqueta, elige tu nivel y consulta cada departamento.">
 <meta name="robots" content="noindex">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Planta 3D · Terra Golf Living">
-<meta property="og:description" content="Gira la maqueta de la planta tipo, elige tu nivel y consulta precio y disponibilidad de cada departamento.">
-<meta property="og:image" content="https://www.deltakilo.com.mx/constructor/terra-landing/recorrido/assets/fachada.jpg">
-<meta property="og:url" content="https://www.deltakilo.com.mx/constructor/terra-landing/recorrido/planta.html">
-<link rel="icon" href="assets/emblema.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/planta.css">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
+<title>Terra Golf Living · Departamento 3D</title>
+<!-- La planta 3D se reemplazó por el modelo interactivo del departamento (interiores.html). -->
+<script>
+  var u = new URLSearchParams(location.search).get('u');
+  location.replace('interiores.html?m=depa' + (u ? '&u=' + encodeURIComponent(u) : ''));
 </script>
+<noscript><meta http-equiv="refresh" content="0;url=interiores.html?m=depa"></noscript>
 </head>
-<body class="planta">
-<canvas id="scene"></canvas>
-<div id="labels"></div>
-
-<header class="p-head">
-  <a href="./" class="p-back" title="Volver al recorrido">←<span> Recorrido</span></a>
-  <img src="assets/logo-horizontal.png" alt="Terra Golf Living" class="p-logo">
-  <div class="p-title"><p class="kicker">Planta 3D</p><h1>Niveles 1 a 4</h1></div>
-</header>
-
-<nav class="p-levels" aria-label="Nivel">
-  <span>Nivel</span>
-  <button data-l="1" class="on">1</button><button data-l="2">2</button><button data-l="3">3</button><button data-l="4">4</button>
-</nav>
-
-<div class="p-legend">
-  <span><i style="background:#2fbf71"></i>Disponible</span>
-  <span><i style="background:#f2a65a"></i>Próximamente</span>
-  <span><i style="background:#e5484d"></i>Vendido</span>
-</div>
-
-<aside id="card" class="p-card hidden"></aside>
-
-<div class="p-hint" id="hint">Arrastra para girar · rueda o pellizco para acercar · toca un departamento</div>
-<div class="p-loading" id="loading"><div class="loader"><div class="loader-bar" id="loaderBar"></div></div><p>Armando la planta…</p></div>
-<p class="legal">Planta ilustrativa basada en el render del desarrollador. Medidas aproximadas; puede no coincidir con la construcción final.</p>
-
-<script type="module" src="js/planta.js"></script>
-</body>
+<body><a href="interiores.html?m=depa">Ver el departamento en 3D</a></body>
 </html>
