@@ -149,6 +149,24 @@ header .btn{min-height:42px;padding:0 20px;font-size:14.5px}
 .unit .p small{font-size:13px;color:var(--mute);font-family:Mulish}
 .unit .btn{margin-top:12px;background:var(--green);color:#fff;min-height:46px}
 .unit .btn:hover{background:#2e4a38}
+
+/* Fachada con disponibilidad (como en el PDF) */
+.fac-scroll{border-radius:16px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;margin-bottom:12px}
+.facade{position:relative;min-width:720px;container-type:inline-size;background:#cfd6cc}
+.facade img{width:100%;height:auto}
+.facade .tw{position:absolute;top:8%;transform:translate(-50%,-50%);font-family:Jost;font-weight:500;font-size:clamp(20px,5.4cqi,64px);letter-spacing:.04em;color:#fbf6ea;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.28);pointer-events:none;white-space:nowrap}
+.ftag{position:absolute;transform:translate(-50%,-32%);display:flex;flex-direction:column;align-items:center;gap:.25em;padding:.45em .6em .5em;min-width:5.8em;border-radius:.7em;background:rgba(255,255,255,.84);backdrop-filter:blur(3px);border:0;font:700 clamp(8px,1.18cqi,14px)/1.15 Mulish,sans-serif;color:#2a2f2a;text-align:center;box-shadow:0 4px 14px -6px rgba(0,0,0,.35)}
+.ftag b{font-family:Jost;font-weight:500;font-size:1.25em;letter-spacing:.04em}
+.ftag .pr{font-size:.92em;font-weight:700}
+.ftag .st{display:inline-block;padding:.22em .7em;border-radius:99px;font-size:.82em;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.ftag.s-av .st{background:#1d7a4a}
+.ftag.s-sold .st{background:#b3261e}
+.ftag.s-soon .st{background:#c9c4b6;color:#2b2a24}
+button.ftag{cursor:pointer;transition:transform .15s,box-shadow .15s}
+button.ftag:hover,button.ftag:focus-visible{transform:translate(-50%,-32%) scale(1.07);box-shadow:0 8px 20px -6px rgba(0,0,0,.45);background:#fff}
+.fac-hint{font-size:14px;color:var(--mute);margin:0 0 26px}
+.fac-swipe{display:none}
+@media (max-width:760px){.fac-swipe{display:inline}}
 .fine{font-size:13px;color:var(--mute);margin-top:22px}
 .sold{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:14px;color:var(--mute)}
 .sold span{display:inline-flex;align-items:center;gap:8px}
@@ -365,6 +383,14 @@ footer p{margin:0;max-width:70ch}
         </div>
         <p class="mute" data-i18n="u_t">Elige el que te interesa y te mandamos plano, precio final y formas de pago.</p>
       </div>
+      <div class="fac-scroll" id="facScroll">
+        <div class="facade" id="facade">
+          <img src="img/disponibilidad-fachada.jpg" alt="Fachada de Terra Golf Living con la disponibilidad de cada departamento" data-i18n-alt="alt_fac" width="1600" height="900" loading="lazy">
+          <span class="tw" style="left:29%" data-i18n="tw_b">Torre B</span>
+          <span class="tw" style="left:71%" data-i18n="tw_a">Torre A</span>
+        </div>
+      </div>
+      <p class="fac-hint"><span data-i18n="fac_hint">Toca un departamento disponible para pedir su información.</span> <span class="fac-swipe" data-i18n="fac_swipe">Desliza para ver Torre B.</span></p>
       <div class="units" id="units"></div>
       <div class="sold">
         <span><i style="background:#1d7a4a"></i><span data-i18n="s_av">Disponibles: 1A a 6A</span></span>
@@ -491,6 +517,9 @@ footer p{margin:0;max-width:70ch}
       t1:'2 bedrooms and 2 full bathrooms in every unit', t2:'Private terrace in every unit', t3:'Pool with sun deck, gardens and kids’ area', t4:'Views toward the golf course',
       alt_facade:'Terra Golf Living facade with gardens and palm trees',
       u_eye:'Availability', u_h:'Six units available in Tower A', u_t:'Pick the one you like and we’ll send you the floor plan, final price and payment options.',
+      tw_a:'Tower A', tw_b:'Tower B', fac_hint:'Tap an available unit to request its information.', fac_swipe:'Swipe to see Tower B.',
+      alt_fac:'Terra Golf Living facade showing the availability of each unit',
+      fac_ph:'Penthouse', fac_av:'Available', fac_sold:'Sold', fac_soon:'Coming soon',
       s_av:'Available: 1A to 6A', s_sold:'Tower A penthouses: sold', s_next:'Upper levels and Tower B: coming soon',
       u_fine:'Prices in Mexican pesos, subject to change without notice. Availability as of November 2026.',
       plan_cap:'Unit layout, levels 1 to 4 · Towers A and B', alt_plan:'Unit floor plan, levels 1 to 4',
@@ -512,6 +541,7 @@ footer p{margin:0;max-width:70ch}
   document.querySelectorAll('[data-i18n-ph]').forEach(function(el){ T.es[el.dataset.i18nPh]=el.placeholder; });
   document.querySelectorAll('[data-i18n-alt]').forEach(function(el){ T.es[el.dataset.i18nAlt]=el.alt; });
   Object.assign(T.es, {
+    fac_ph:'Penthouse', fac_av:'Disponible', fac_sold:'Vendido', fac_soon:'Próximamente',
     sending:'Enviando…', unit_where:'Torre A · Nivel {l}', unit_spec:'2 recámaras · 2 baños · terraza', unit_avail:'Disponible', unit_btn:'Me interesa el {u}',
     wa_general:'Hola, me interesa recibir información de Terra Golf Living en Mazatlán.',
     wa_unit:'Hola, me interesa el departamento {u} de Terra Golf Living ({p} MXN). ¿Me pueden dar más información?'
@@ -530,6 +560,36 @@ footer p{margin:0;max-width:70ch}
     }).join('');
   }
 
+  // Fachada con la disponibilidad de los 28 departamentos (posiciones en % sobre la imagen, tomadas del PDF de disponibilidad).
+  // st: av = disponible (usa precio de UNITS), sold = vendido, soon = próximamente.
+  var FACADE = [
+    {id:'1A',x:61.2,y:82.3,st:'av'},{id:'2A',x:71.0,y:82.3,st:'av'},{id:'3A',x:82.9,y:82.3,st:'av'},
+    {id:'4A',x:61.2,y:69.8,st:'av'},{id:'5A',x:71.0,y:69.8,st:'av'},{id:'6A',x:82.9,y:69.8,st:'av'},
+    {id:'7A',x:61.2,y:58.6,st:'soon'},{id:'8A',x:71.1,y:58.6,st:'soon'},{id:'9A',x:83.0,y:58.6,st:'soon'},
+    {id:'10A',x:61.2,y:46.7,st:'soon'},{id:'11A',x:71.1,y:46.7,st:'soon'},{id:'12A',x:83.0,y:46.7,st:'soon'},
+    {ph:true,x:62.8,y:31.4,st:'sold'},{ph:true,x:77.9,y:31.4,st:'sold'},
+    {id:'1B',x:38.6,y:82.7,st:'soon'},{id:'2B',x:27.4,y:83.1,st:'soon'},{id:'3B',x:17.5,y:83.1,st:'soon'},
+    {id:'4B',x:38.7,y:70.8,st:'soon'},{id:'5B',x:27.5,y:70.8,st:'soon'},{id:'6B',x:17.7,y:70.8,st:'soon'},
+    {id:'7B',x:38.6,y:58.6,st:'soon'},{id:'8B',x:27.4,y:58.6,st:'soon'},{id:'9B',x:17.5,y:58.6,st:'soon'},
+    {id:'10B',x:38.6,y:46.7,st:'soon'},{id:'11B',x:27.4,y:46.7,st:'soon'},{id:'12B',x:17.5,y:46.7,st:'soon'},
+    {ph:true,x:19.1,y:29.4,st:'soon'},{ph:true,x:34.2,y:29.4,st:'soon'}
+  ];
+  function renderFacade(){
+    var box = document.getElementById('facade'); if(!box) return;
+    box.querySelectorAll('.ftag').forEach(function(n){ n.remove(); });
+    box.insertAdjacentHTML('beforeend', FACADE.map(function(f){
+      var u = f.st === 'av' ? UNITS.filter(function(x){ return x.id === f.id; })[0] : null;
+      var name = f.ph ? t('fac_ph') : f.id.replace(/(\d+)/, '$1 ');
+      var inner = '<b>'+name+'</b>' + (u ? '<span class="pr">'+money(u.price)+' MXN</span>' : '') + '<span class="st">'+t('fac_'+f.st)+'</span>';
+      var pos = ' style="left:'+f.x+'%;top:'+f.y+'%"';
+      return u ? '<button type="button" class="ftag s-av" data-unit="'+u.id+'"'+pos+' aria-label="'+t('unit_btn',{u:u.id})+'">'+inner+'</button>'
+               : '<span class="ftag s-'+f.st+'"'+pos+'>'+inner+'</span>';
+    }).join(''));
+  }
+  // En pantallas angostas la fachada se desliza; arranca mostrando Torre A, que es la que tiene disponibles.
+  var facScroll = document.getElementById('facScroll');
+  if (facScroll) requestAnimationFrame(function(){ facScroll.scrollLeft = facScroll.scrollWidth; });
+
   function setLang(l){
     lang = l === 'en' ? 'en' : 'es';
     document.documentElement.lang = lang;
@@ -538,6 +598,7 @@ footer p{margin:0;max-width:70ch}
     document.querySelectorAll('[data-i18n-alt]').forEach(function(el){ el.alt = t(el.dataset.i18nAlt); });
     document.querySelectorAll('.lang button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.lang === lang); });
     renderUnits();
+    renderFacade();
     try{ localStorage.setItem('terra_lang', lang); }catch(e){}
   }
   document.querySelectorAll('.lang button').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.dataset.lang); }); });
