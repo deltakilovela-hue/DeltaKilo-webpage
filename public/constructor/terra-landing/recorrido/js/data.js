@@ -1,0 +1,124 @@
+// Datos del recorrido Terra Golf Living.
+// Disponibilidad tomada de "DISPONIBILIDAD TERRA Nov 26.pdf" (noviembre 2026).
+// Para actualizar: cambia el campo status ('disponible' | 'bloqueado' | 'vendido') y price.
+
+export const WHATSAPP = '523112695246';
+export const AS_OF = 'noviembre de 2026';
+
+export const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+export const WA_GENERAL = waLink('Hola, me interesa Terra Golf Living en Mazatlán. ¿Me pueden compartir más información y la disponibilidad actual?');
+export const WA_VISITA = waLink('Hola, acabo de hacer el recorrido 3D de Terra Golf Living en Mazatlán y me gustaría agendar una visita o videollamada. ¿Qué horarios tienen?');
+
+// Medidas del render de fachada (px de la imagen original de 1600x900).
+// El edificio ocupa x 123..1477 y y 78..860 de ese render.
+export const FACADE_PX = { x0: 123, x1: 1477, y0: 78, y1: 860 };
+
+// Columnas de cada departamento en la fachada (px del render) y en la planta.
+const COLS = {
+  A: [ { col: 1, x0: 862, x1: 1030 }, { col: 2, x0: 1030, x1: 1225 }, { col: 3, x0: 1225, x1: 1455 } ],
+  B: [ { col: 1, x0: 548, x1: 738 },  { col: 2, x0: 345, x1: 548 },   { col: 3, x0: 145, x1: 345 } ],
+};
+const LEVELS = { 1: [715, 812], 2: [606, 702], 3: [497, 592], 4: [386, 482] };
+const PH = {
+  A: [ { n: 1, x0: 866, x1: 1135 }, { n: 2, x0: 1135, x1: 1436 } ],
+  B: [ { n: 1, x0: 468, x1: 734 },  { n: 2, x0: 164, x1: 468 } ],
+};
+const PH_Y = [212, 365];
+
+const STATUS = {
+  // Torre A
+  '1A': ['disponible', 3300000], '2A': ['disponible', 3200000], '3A': ['disponible', 3200000],
+  '4A': ['disponible', 3300000], '5A': ['disponible', 3200000], '6A': ['disponible', 3200000],
+  '7A': ['bloqueado'], '8A': ['bloqueado'], '9A': ['bloqueado'],
+  '10A': ['bloqueado'], '11A': ['bloqueado'], '12A': ['bloqueado'],
+  'PH A1': ['vendido'], 'PH A2': ['vendido'],
+  // Torre B
+  '1B': ['bloqueado'], '2B': ['bloqueado'], '3B': ['bloqueado'],
+  '4B': ['bloqueado'], '5B': ['bloqueado'], '6B': ['bloqueado'],
+  '7B': ['bloqueado'], '8B': ['bloqueado'], '9B': ['bloqueado'],
+  '10B': ['bloqueado'], '11B': ['bloqueado'], '12B': ['bloqueado'],
+  'PH B1': ['bloqueado'], 'PH B2': ['bloqueado'],
+};
+
+export const STATUS_LABEL = { disponible: 'Disponible', bloqueado: 'Próximamente', vendido: 'Vendido' };
+export const STATUS_COLOR = { disponible: '#2fbf71', bloqueado: '#f2a65a', vendido: '#e5484d' };
+
+export const fmtMXN = (n) => '$' + n.toLocaleString('en-US') + ' MXN';
+
+export const UNITS = [];
+for (const tower of ['A', 'B']) {
+  for (let level = 1; level <= 4; level++) {
+    for (const c of COLS[tower]) {
+      const id = `${(level - 1) * 3 + c.col}${tower}`;
+      const [status, price] = STATUS[id];
+      UNITS.push({
+        id, tower, level, type: 'depto', plan: `${c.col}${tower}`,
+        px: { x0: c.x0, x1: c.x1, y0: LEVELS[level][0], y1: LEVELS[level][1] },
+        status, price,
+      });
+    }
+  }
+  for (const p of PH[tower]) {
+    const id = `PH ${tower}${p.n}`;
+    const [status, price] = STATUS[id];
+    UNITS.push({
+      id, tower, level: 5, type: 'ph', plan: null,
+      px: { x0: p.x0, x1: p.x1, y0: PH_Y[0], y1: PH_Y[1] },
+      status, price,
+    });
+  }
+}
+
+export function unitTitle(u) {
+  return u.type === 'ph' ? `Penthouse ${u.tower}${u.id.slice(-1)}` : `Departamento ${u.id}`;
+}
+export function unitSub(u) {
+  return u.type === 'ph' ? `Torre ${u.tower} · Nivel 5 · Penthouse` : `Torre ${u.tower} · Nivel ${u.level}`;
+}
+export function unitWa(u) {
+  const name = u.type === 'ph' ? `penthouse ${u.tower}${u.id.slice(-1)} (Torre ${u.tower})` : `departamento ${u.id} (Torre ${u.tower}, nivel ${u.level})`;
+  if (u.status === 'disponible') {
+    return waLink(`Hola, me interesa el ${name} de Terra Golf Living, con precio de ${fmtMXN(u.price)}. ¿Me pueden dar más información?`);
+  }
+  if (u.status === 'bloqueado') {
+    return waLink(`Hola, vi el ${name} de Terra Golf Living en el recorrido 3D. ¿Me avisan cuando esté disponible y su precio?`);
+  }
+  return WA_GENERAL;
+}
+
+// Puntos de interés: posición en metros dentro de la escena.
+export const HOTSPOTS = [
+  { id: 'fachada', name: 'Fachada principal', img: 'assets/fachada.jpg', pos: [0, 10],
+    text: 'Dos torres de 4 niveles más penthouses, con terrazas al jardín y al campo de golf. Fachada de piedra clara, celosías de madera y vegetación en cada nivel.' },
+  { id: 'alberca', name: 'Alberca y lounge', img: 'assets/alberca.jpg', pos: [-20, 27],
+    text: 'Alberca de forma libre con camastros, sombrillas y salas lounge rodeadas de jardín tropical.' },
+  { id: 'golf', name: 'Vista al campo de golf', img: 'assets/vista-golf.jpg', pos: [-1, 40],
+    text: 'Las terrazas y las áreas comunes miran directo al campo de golf.' },
+  { id: 'juegos', name: 'Área de juegos', img: 'assets/juegos.jpg', pos: [33, 26],
+    text: 'Zona infantil con columpios, resbaladilla y casita de madera bajo la sombra de un árbol.' },
+  { id: 'jardin', name: 'Jardines y terrazas', img: 'assets/jardin.jpg', pos: [-36, 10],
+    text: 'Terrazas a nivel de jardín con camastros, pérgolas de madera y vegetación tropical.' },
+  { id: 'andadores', name: 'Andadores y palmeras', img: 'assets/andadores.jpg', pos: [34, -6],
+    text: 'Andadores arbolados que conectan el edificio con las áreas verdes.' },
+  { id: 'acceso', name: 'Acceso principal', img: 'assets/acceso.jpg', pos: [0, -62],
+    text: 'Acceso controlado con muro de bienvenida, estacionamiento y rampa al sótano.' },
+];
+
+export const MISSIONS = [
+  { id: 'alberca', text: 'Visita la alberca' },
+  { id: 'golf', text: 'Admira la vista al golf' },
+  { id: 'juegos', text: 'Conoce el área de juegos' },
+  { id: 'acceso', text: 'Pasa por el acceso principal' },
+  { id: 'carrito', text: 'Súbete al carrito de golf' },
+  { id: 'green', text: 'Llega al green del hoyo 1' },
+  { id: 'depa', text: 'Encuentra un depa disponible' },
+];
+
+// Zonas: al entrar aparece el nombre en pantalla.
+export const ZONES = [
+  { name: 'Alberca', sub: 'Terra Golf Living', rect: [-26, 12, 16, 34] },
+  { name: 'Área de juegos', sub: 'Terra Golf Living', rect: [24, 10, 44, 32] },
+  { name: 'Acceso principal', sub: 'Terra Golf Living', rect: [-22, -72, 22, -28] },
+  { name: 'Jardines', sub: 'Terra Golf Living', rect: [-58, -20, -28, 40] },
+  { name: 'Campo de golf', sub: 'Hoyo 1 · Par 4', rect: [-200, 46, 200, 220] },
+];
