@@ -89,7 +89,11 @@ export function unitWa(u) {
 // Puntos de interés: posición en metros dentro de la escena.
 export const HOTSPOTS = [
   { id: 'fachada', name: 'Fachada principal', img: 'assets/fachada.jpg', pos: [0, -5],
-    text: 'Bloque principal de 5 niveles: dos torres de 4 niveles más penthouses, unidas por el núcleo con celosía de madera. Mira al jardín central y, al fondo, al campo de golf.' },
+    text: 'Bloque principal de 5 niveles: dos torres de 4 niveles más penthouses, unidas por el núcleo con celosía de madera. Mira al jardín central y, al fondo, al campo de golf.',
+    link: 'interiores.html?m=depa', linkText: 'Recorrer un depa por dentro' },
+  { id: 'villas', name: 'Villas', img: 'assets/int-villa-sala.jpg', pos: [-26.8, -8],
+    text: 'Las alas que rodean el jardín central son villas de 2 niveles, con sala a doble altura, 3 recámaras y 3 baños.',
+    link: 'interiores.html?m=villa', linkText: 'Recorrer la villa por dentro' },
   { id: 'alberca', name: 'Alberca y lounge', img: 'assets/alberca.jpg', pos: [-19.5, 24.4],
     text: 'Alberca curva de borde infinito con asoleadero, camastros y sombrillas, rodeada de jardín tropical.' },
   { id: 'golf', name: 'Vista al campo de golf', img: 'assets/vista-golf.jpg', pos: [-19, 35.6],

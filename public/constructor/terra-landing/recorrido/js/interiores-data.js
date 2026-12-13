@@ -3,7 +3,7 @@
 // Todas las coordenadas están en píxeles de esos renders; `s` convierte a metros.
 // face: hacia dónde mira el frente del mueble (n = arriba del render, s = abajo, e = derecha, w = izquierda).
 
-import { waLink } from './data.js';
+import { waLink, UNITS, unitSub, unitWa, STATUS_LABEL } from './data.js';
 
 export const MODELS = {
   depa: {
@@ -249,3 +249,14 @@ export const MODELS = {
     ],
   },
 };
+
+// ?u=1A (enlaces desde la ficha de cada departamento): el modelo del depa muestra esa unidad
+{
+  const q = new URLSearchParams(location.search).get('u');
+  const u = q && UNITS.find((x) => x.id.toUpperCase() === q.toUpperCase() && x.type !== 'ph');
+  if (u) {
+    MODELS.depa.name = `Departamento ${u.id}`;
+    MODELS.depa.sub = `${unitSub(u)} · ${STATUS_LABEL[u.status]}`;
+    MODELS.depa.wa = unitWa(u);
+  }
+}
