@@ -203,3 +203,63 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
   .render-body h3 { font-size: 26px; }
   .unit-info h3 { font-size: 30px; }
 }
+
+/* ---------- elevador ---------- */
+#fade { position: fixed; inset: 0; z-index: 45; background: #070a08; opacity: 0; pointer-events: none; transition: opacity .45s; display: grid; place-items: center; text-align: center; }
+#fade.on { opacity: 1; pointer-events: auto; }
+#fade span { font: 500 34px var(--serif); color: var(--cream); }
+#fade small { display: block; margin-top: 10px; font: 500 12px var(--sans); letter-spacing: .38em; text-transform: uppercase; color: var(--gold); }
+
+/* ---------- hoyo 1 ---------- */
+#golfHud { position: fixed; inset: 0; z-index: 22; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#golfHud > * { pointer-events: auto; }
+.golf-card { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); min-width: 250px; padding: 10px 22px 12px; text-align: center; background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 2px solid var(--gold); pointer-events: none !important; }
+.golf-card .kicker { margin: 0 0 2px; }
+.golf-card b { display: block; font: 500 30px/1.1 var(--serif); }
+.golf-card span { display: block; margin-top: 3px; font: 400 13px var(--sans); color: rgba(244,237,225,.82); }
+.golf-exit { position: absolute; top: 16px; right: 16px; }
+.golf-power { position: absolute; left: 50%; bottom: calc(126px + var(--safe-b)); transform: translateX(-50%); width: min(340px, 70vw); height: 14px; border-radius: 8px; overflow: hidden; background: rgba(14,22,17,.7); border: 1px solid var(--line); pointer-events: none !important; }
+.golf-power.live { box-shadow: 0 0 14px rgba(227,201,146,.55); }
+#gPowerFill { height: 100%; width: 0; background: linear-gradient(90deg, #6ea842, #e3c992 70%, #e5484d); }
+.golf-btns { position: absolute; left: 50%; bottom: calc(28px + var(--safe-b)); transform: translateX(-50%); display: flex; gap: 16px; align-items: center; }
+.golf-btns .tbtn { cursor: pointer; font-size: 20px; }
+.golf-btns .tbtn-main { width: 88px; height: 88px; font: 600 11px/1.25 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.golf-hint { position: absolute; left: 16px; bottom: calc(28px + var(--safe-b)); max-width: 250px; margin: 0; padding: 8px 12px; font: 400 12px/1.8 var(--sans); color: rgba(244,237,225,.78); background: var(--glass); pointer-events: none !important; }
+
+/* ---------- concierge ---------- */
+.npc { max-width: 640px; margin: 0 auto; padding: 26px 24px 22px; }
+.npc-head { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+.npc-avatar { flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%; border: 1px solid var(--gold); display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #2a3c30, #101712); }
+.npc-avatar img { width: 28px; }
+.npc h3 { margin: 0; font: 500 30px var(--serif); }
+.npc .kicker { margin: 0 0 2px; }
+.npc-bubble { min-height: 76px; margin: 0 0 16px; padding: 16px 18px; background: rgba(244,237,225,.06); border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; font: 300 16px/1.55 var(--sans); }
+.npc-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.npc-opt { all: unset; cursor: pointer; padding: 11px 14px; border: 1px solid rgba(255,255,255,.12); font: 400 14px var(--sans); color: var(--gold-2); }
+.npc-opt::before { content: '›  '; color: var(--gold); }
+.npc-opt:hover { background: rgba(201,168,106,.14); border-color: var(--line); }
+.npc-opt.asked { color: rgba(244,237,225,.55); }
+.npc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- flyers ---------- */
+.flyers { display: grid; grid-template-columns: minmax(0, 400px) 1fr; gap: 24px; padding: 22px; align-items: center; }
+.flyer-view img { width: 100%; display: block; aspect-ratio: 4 / 5; object-fit: cover; background: #0b0f0c; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+.flyers h3 { margin: 0 0 8px; font: 500 32px var(--serif); }
+.flyers p { margin: 0 0 16px; font: 300 15px/1.55 var(--sans); color: rgba(244,237,225,.8); }
+.flyer-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.flyer-tabs button { all: unset; cursor: pointer; padding: 8px 14px; border: 1px solid var(--line); font: 500 12px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+.flyer-tabs button.on { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.flyer-actions { display: flex; flex-direction: column; gap: 8px; max-width: 320px; }
+@media (max-width: 720px) {
+  .flyers { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
+  .flyer-view img { width: auto; max-width: 100%; max-height: 50vh; margin: 0 auto; }
+  .flyers h3 { font-size: 26px; }
+}
+@media (max-width: 640px) {
+  .golf-hint { display: none; }
+  .golf-card { top: 10px; left: 10px; transform: none; min-width: 0; width: calc(100% - 150px); padding: 8px 12px; text-align: left; }
+  .golf-card b { font-size: 22px; }
+  .golf-card span { font-size: 12px; }
+  .golf-exit { top: 10px; right: 10px; padding: 9px 12px; }
+  #fade span { font-size: 26px; }
+}

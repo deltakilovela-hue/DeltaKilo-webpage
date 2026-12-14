@@ -111,21 +111,24 @@ export const HOTSPOTS = [
 ];
 
 export const MISSIONS = [
-  { id: 'alberca', text: 'Visita la alberca' },
+  { id: 'chapuzon', text: 'Chapotea en la alberca' },
+  { id: 'concierge', text: 'Saluda al concierge' },
+  { id: 'cowork', text: 'Sube al co-work del piso 4' },
+  { id: 'flyer', text: 'Toma un flyer del stand' },
+  { id: 'hoyo1', text: 'Juega el hoyo 1 de golf' },
   { id: 'golf', text: 'Admira la vista al golf' },
   { id: 'juegos', text: 'Conoce el área de juegos' },
-  { id: 'acceso', text: 'Pasa por el acceso principal' },
   { id: 'carrito', text: 'Súbete al carrito de golf' },
-  { id: 'green', text: 'Llega al green del hoyo 1' },
   { id: 'depa', text: 'Encuentra un depa disponible' },
 ];
 
 // Zonas: al entrar aparece el nombre en pantalla.
 export const ZONES = [
+  { name: 'Recepción', sub: 'Concierge 24/7', rect: [-4.6, -36, 4.6, -20] },
   { name: 'Alberca', sub: 'Borde infinito al campo de golf', rect: [-30, 22, 9, 41] },
   { name: 'Jardín central', sub: 'Terra Golf Living', rect: [-9, -19, 9, 22] },
   { name: 'Área de juegos', sub: 'Terra Golf Living', rect: [30, 10, 48, 32] },
   { name: 'Acceso principal', sub: 'Terra Golf Living', rect: [-22, -72, 22, -40] },
   { name: 'Jardines', sub: 'Terra Golf Living', rect: [-58, -20, -31, 40] },
-  { name: 'Campo de golf', sub: 'Hoyo 1 · Par 4', rect: [-200, 46, 200, 220] },
+  { name: 'Campo de golf', sub: 'Hoyo 1 · Par 3', rect: [-200, 46, 200, 220] },
 ];
