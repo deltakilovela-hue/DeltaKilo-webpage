@@ -263,3 +263,112 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
   .golf-exit { top: 10px; right: 10px; padding: 9px 12px; }
   #fade span { font-size: 26px; }
 }
+
+/* ---------- Elevador: tablero de pisos ---------- */
+.elev-panel { position: fixed; z-index: 23; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 14px; padding: 12px 14px 8px; background: rgba(18,20,18,.86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 20px 50px rgba(0,0,0,.45); animation: fadeIn .25s ease; }
+.elev-now { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 12px; background: #0b0d0b; border-radius: 4px; min-width: 96px; }
+.elev-now b { font: 600 30px var(--sans); color: var(--gold-2); line-height: 1; }
+.elev-now span { font: 500 9px var(--sans); white-space: nowrap; letter-spacing: .14em; text-transform: uppercase; color: rgba(244,237,225,.7); }
+.elev-btns { display: flex; gap: 8px; }
+.elev-btns button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 74px; padding: 7px 2px; border: 1px solid rgba(201,168,106,.3); border-radius: 8px; color: var(--cream); transition: background .15s, border-color .15s; }
+.elev-btns button b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); font: 600 14px var(--sans); color: var(--gold-2); flex: none; }
+.elev-btns button span { font: 500 9px var(--sans); letter-spacing: .08em; text-transform: uppercase; text-align: center; line-height: 1.2; }
+.elev-btns button:hover:not(:disabled) { background: rgba(201,168,106,.16); }
+.elev-btns button.on { border-color: var(--gold); background: rgba(201,168,106,.12); }
+.elev-btns button.dest b { background: var(--gold); color: var(--ink); box-shadow: 0 0 14px rgba(255,199,122,.7); }
+.elev-btns button:disabled { cursor: default; opacity: .55; }
+.elev-btns button.dest:disabled { opacity: 1; }
+.elev-hint { grid-column: 1 / -1; margin: 8px 0 0; text-align: center; font: 400 11px var(--sans); color: rgba(244,237,225,.5); }
+
+/* ---------- Depa por dentro ---------- */
+.depa-view { position: fixed; inset: 0; z-index: 58; background: #0b0f0c; display: flex; flex-direction: column; animation: fadeIn .35s ease; }
+.dv-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); background: #101712; border-bottom: 1px solid var(--line); }
+.dv-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dv-t small { font: 500 10px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-t b { font: 400 22px var(--serif, Georgia, serif); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.depa-view iframe { flex: 1; width: 100%; border: 0; background: #0b0f0c; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Helicóptero ---------- */
+.heli-hud, .cam-hud { position: fixed; inset: 0; z-index: 21; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.heli-hud > *, .cam-hud .cam-bar, .cam-hud .cam-bar * { pointer-events: auto; }
+.heli-info { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); text-align: center; padding: 10px 22px; background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 2px solid var(--gold); }
+.heli-info .kicker { margin: 0 0 2px; font-size: 10px; }
+.heli-info b { display: block; font: 500 20px var(--sans); color: var(--cream); }
+.heli-info span { font: 400 12px var(--sans); color: rgba(244,237,225,.7); }
+.heli-btns { position: absolute; left: 50%; bottom: calc(26px + var(--safe-b, 0px)); transform: translateX(-50%); display: flex; gap: 8px; }
+.hb { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 30px; font: 500 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--cream); white-space: nowrap; }
+.hb:hover { background: rgba(201,168,106,.2); }
+.hb-gold { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.hb-gold:hover { background: var(--gold-2); }
+.hb kbd { margin: 0 0 0 4px; }
+.hb-gold kbd { color: var(--ink); border-color: rgba(0,0,0,.3); }
+.heli-alt { position: absolute; right: 22px; bottom: calc(110px + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 10px; }
+.heli-alt .tbtn { font-size: 20px; touch-action: none; }
+.heli-keys, .cam-keys { position: absolute; left: 18px; bottom: 84px; margin: 0; font: 400 12px var(--sans); color: rgba(244,237,225,.75); max-width: 330px; line-height: 1.9; }
+body.heli-mode .touch-btns, body.heli-mode #prompt, body.heli-mode .hud-bl, body.heli-mode #zoneBanner { display: none !important; }
+body.cam-mode #hud > *:not(#touch), body.cam-mode .touch-btns, body.cam-mode #heliHud { display: none !important; }
+.hbtn-heli { border-right-color: #7fb7c9; }
+
+/* Modo cámara */
+.cam-frame { position: absolute; pointer-events: none; box-shadow: 0 0 0 1px rgba(244,237,225,.35); }
+.cam-frame .c { position: absolute; width: 26px; height: 26px; border: 0 solid var(--cream); }
+.cam-frame .tl { left: 10px; top: 10px; border-left-width: 2px; border-top-width: 2px; }
+.cam-frame .tr { right: 10px; top: 10px; border-right-width: 2px; border-top-width: 2px; }
+.cam-frame .bl { left: 10px; bottom: 10px; border-left-width: 2px; border-bottom-width: 2px; }
+.cam-frame .br { right: 10px; bottom: 10px; border-right-width: 2px; border-bottom-width: 2px; }
+.cam-cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%,-50%); }
+.cam-cross::before, .cam-cross::after { content: ''; position: absolute; background: rgba(244,237,225,.7); }
+.cam-cross::before { left: 12px; top: 0; width: 2px; height: 26px; }
+.cam-cross::after { top: 12px; left: 0; height: 2px; width: 26px; }
+.cam-rec { position: absolute; left: 44px; top: 16px; font: 500 11px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--cream); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.cam-rec::first-letter { color: #ff5a4f; }
+.cam-info { position: absolute; right: 44px; top: 16px; font: 500 12px var(--sans); letter-spacing: .08em; color: var(--cream); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.cam-bar { position: absolute; left: 50%; bottom: calc(44px + var(--safe-b, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 18px; }
+.cam-bar .heli-alt { position: static; flex-direction: row; }
+.cam-zoom { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--glass); border: 1px solid var(--line); border-radius: 30px; }
+.cam-zoom .hb { width: 30px; height: 30px; padding: 0; font-size: 20px; border: 0; background: transparent; }
+.cam-zoom input { width: 150px; accent-color: var(--gold); }
+.cam-shot { all: unset; cursor: pointer; width: 66px; height: 66px; border-radius: 50%; border: 4px solid var(--cream); box-shadow: inset 0 0 0 4px #101712; background: #fff; transition: transform .1s; }
+.cam-shot:active { transform: scale(.92); }
+.cam-keys { left: 50%; transform: translateX(-50%); bottom: 10px; max-width: none; white-space: nowrap; line-height: 1.4; }
+#flash { position: fixed; inset: 0; z-index: 59; background: #fff; opacity: 0; pointer-events: none; }
+#flash.on { animation: flash .5s ease-out; }
+@keyframes flash { from { opacity: .9; } to { opacity: 0; } }
+.shot { display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.shot img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
+.shot-side { padding: 26px 24px; display: flex; flex-direction: column; gap: 6px; }
+.shot-side h3 { margin: 0; font: 400 28px var(--serif, Georgia, serif); color: var(--cream); }
+.shot-side p { margin: 0; color: rgba(244,237,225,.75); font-size: 14px; }
+.shot-actions { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; }
+
+@media (max-width: 820px) {
+  .shot { grid-template-columns: 1fr; }
+  .shot-side { padding: 18px; }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  .hud-buttons { flex-wrap: wrap; }
+  .hud-buttons .hbtn { flex: 1 1 28%; }
+  .elev-panel { bottom: calc(196px + var(--safe-b, 0px)); grid-template-columns: 1fr; row-gap: 8px; padding: 10px 8px 6px; width: calc(100vw - 20px); max-width: 360px; box-sizing: border-box; }
+  .elev-now { flex-direction: row; justify-content: center; gap: 10px; padding: 4px 8px; }
+  .elev-now b { font-size: 22px; }
+  .elev-btns { gap: 5px; justify-content: center; }
+  .elev-btns button { width: auto; flex: 1; padding: 6px 0; }
+  .elev-btns button b { width: 32px; height: 32px; font-size: 13px; }
+  .elev-btns button span { display: none; }
+  .elev-hint .kb { display: none; }
+  .heli-info { top: auto; left: auto; right: 10px; transform: none; text-align: right; bottom: calc(300px + var(--safe-b, 0px)); padding: 6px 14px; white-space: nowrap; }
+  .heli-info .kicker { display: none; }
+  .heli-info b { font-size: 15px; }
+  .heli-btns { left: auto; right: 10px; transform: none; bottom: calc(176px + var(--safe-b, 0px)); flex-direction: column; align-items: flex-end; gap: 6px; }
+  .hb { padding: 8px 12px; font-size: 11px; }
+  .hb kbd { display: none; }
+  .heli-alt { right: 14px; bottom: calc(36px + var(--safe-b, 0px)); }
+  .heli-alt .tbtn { width: 56px; height: 56px; }
+  .heli-keys, .cam-keys { display: none; }
+  .cam-bar { left: 0; right: 0; transform: none; bottom: calc(186px + var(--safe-b, 0px)); justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 10px; }
+  .cam-zoom input { width: 110px; }
+  .cam-bar .heli-alt { position: fixed; right: 14px; bottom: calc(36px + var(--safe-b, 0px)); flex-direction: column; }
+  .dv-t b { font-size: 17px; }
+  .dv-wa { display: none; }
+}

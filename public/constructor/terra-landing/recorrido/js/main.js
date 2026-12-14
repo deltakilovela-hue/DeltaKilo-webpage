@@ -424,8 +424,19 @@ const BUILDING_H = FH * S;
 const pxAt = (x) => x / S + (FACADE_PX.x0 + FACADE_PX.x1) / 2, pyAt = (y) => FACADE_PX.y1 - y / S;
 const LOBBY = { x0: -4.6, x1: 4.6, z0: BZ - 16, z1: BZ, h: 3.6 };
 const LEVEL_H = (wy(367) - wy(860)) / 4, L4_Y = LEVEL_H * 3;
-const COWORK = { x0: -15.5, x1: -6.9, z0: BZ - 13.5, z1: BZ };
-const ELEV = { z: BZ - 11, x0: -6.9, x1: LOBBY.x0 };   // cabina de doble puerta entre la recepción y el co-work
+const COWORK = { x0: -15.5, x1: -6.9, z0: BZ - 12.2, z1: BZ };
+const ELEV = { z: BZ - 11, x0: -6.9, x1: LOBBY.x0 };   // eje de la puerta del elevador hacia la recepción
+// Pisos del edificio: PB (recepción), 2, 3, 4 (co-work) y PH. Pasillo de departamentos detrás del núcleo.
+const FLOORS = [0, 2, 3, 4, 5];
+const FLOOR_NAME = { 0: 'PB', 2: '2', 3: '3', 4: '4', 5: 'PH' };
+const FLOOR_SUB = { 0: 'Recepción', 2: 'Departamentos', 3: 'Departamentos', 4: 'Co-work · Depas', 5: 'Penthouses' };
+const floorY = (l) => (l === 0 ? 0 : LEVEL_H * (l - 1));
+const CAB = { x0: -6.8, x1: -4.7, z0: BZ - 12.1, z1: BZ - 9.9 };     // cabina del elevador
+const HALL = { x0: -21.4, x1: 21.4, z0: BZ - 15.2, z1: BZ - 12.2 };   // pasillo de cada piso
+const HALL_H = 2.85;
+const FOOT = [-23.2, BZ - 16.7, 23.2, BZ + 0.45];                     // huella del bloque principal
+const ELEVN = { x: (CAB.x0 + CAB.x1) / 2, hw: 0.8 };                  // puerta del elevador hacia los pasillos
+const CW_DOOR = { x: -8.4, hw: 0.8 };                                  // entrada al co-work desde el pasillo del piso 4
 const HIDE = new THREE.MeshBasicMaterial({ visible: false });
 
 function stuccoTex(bands) {
@@ -467,9 +478,10 @@ function block(px0, py0, px1, py1, zBack, zFront, over = {}) {
 // niveles 1-4, con la planta baja del centro abierta para la recepción
 block(123, 367, pxAt(LOBBY.x0), 860, -16, 0, { 0: HIDE });
 block(pxAt(LOBBY.x1), 367, 1477, 860, -16, 0, { 1: HIDE });
-block(pxAt(LOBBY.x0), 367, pxAt(LOBBY.x1), pyAt(LOBBY.h), -16, 0);
+block(pxAt(LOBBY.x0), 367, pxAt(LOBBY.x1), pyAt(LOBBY.h), -16, 0, { 0: HIDE, 1: HIDE });   // sus costados quedan dentro de las torres
 block(160, 200, 1440, 367, -15.4, 0);    // penthouses
-block(738, 78, 862, pyAt(LOBBY.h), -16.6, 0.35);   // núcleo (su planta baja es la recepción)
+const nucleo = block(738, 78, 862, pyAt(LOBBY.h), -16.6, 0.35);   // núcleo (su planta baja es la recepción)
+const nucleoSides = nucleo.material.slice(0, 2);   // se ocultan cuando caminas por los pasillos que lo cruzan
 {
   // pérgola: frente con el render recortado + techo de duelas
   const w = (1382 - 218) * S, h = (200 - 122) * S;
@@ -856,13 +868,13 @@ function umbrella(x, z, r = 1.6) {
   const top = new THREE.Mesh(new THREE.ConeGeometry(r, 0.55, 10, 1, true), std(0xf2eadb, 0.9, { side: THREE.DoubleSide }));
   top.position.set(x, 2.55, z); top.castShadow = true; scene.add(top);
 }
-function sofa(x, z, rot, y = 0, parent = scene) {
+function sofa(x, z, rot, y = 0, parent = scene, coll = true) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; parent.add(g);
   box(2.2, 0.38, 0.95, M.wood, 0, 0.22, 0, g); box(2.0, 0.18, 0.8, M.cushion, 0, 0.5, 0.03, g);
   box(2.2, 0.55, 0.16, M.wood, 0, 0.6, -0.42, g); box(2.0, 0.42, 0.18, M.cushion, 0, 0.78, -0.3, g);
   for (const s of [-1, 1]) box(0.14, 0.5, 0.95, M.wood, s * 1.05, 0.45, 0, g);
   for (let k = 0; k < 3; k++) { const p = box(0.45, 0.4, 0.12, k === 1 ? std(0xcfc3ad, 0.95) : M.cushion, -0.6 + k * 0.6, 0.78, -0.15, g); p.rotation.x = -0.25; }
-  if (y < 1) addCircle(x, z, 1.2);
+  if (coll && y < 1) addCircle(x, z, 1.2);
 }
 function lampPost(x, z) {
   cyl(0.05, 0.07, 3.2, M.bronze, x, 1.6, z, scene, 8);
@@ -1062,7 +1074,7 @@ const groundSlats = [], roofSlats = [];
 }
 
 // Colisiones generales
-addBox(-23.2, BZ - 16.7, LOBBY.x0 + 0.1, BZ + 0.45); addBox(LOBBY.x1 - 0.1, BZ - 16.7, 23.2, BZ + 0.45);   // bloque principal (sin la recepción)
+// el bloque principal se resuelve en blocked() con las zonas caminables (WALK)
 addBox(-61, -73, -59, 46); addBox(59, -73, 61, 46);
 addBox(-61, -73, -5, -71); addBox(5, -73, 61, -71);
 addBox(5.6, -52.5, 13.4, -40.6);           // rampa al sótano
@@ -1123,31 +1135,6 @@ function storefront(x0, x1, z, h, s, parent) {
   };
   doors.push({ kind: 'slide', a: panel(), b: panel(), x: 0, z, hw, level: 0, open: 0 });
 }
-// puerta de elevador en un muro x = xw; s = +1 abre hacia +x, -1 hacia -x
-const cabWall = std(0xa88d6a, 0.45, { side: THREE.BackSide }), cabFloor = std(0x3a332c, 0.6, { side: THREE.BackSide }), cabTop = std(0xf3ead8, 0.6, { side: THREE.BackSide });
-function elevatorFront(xw, y0, s, level, parent) {
-  const z = ELEV.z, x = xw + s * 0.03;
-  for (const dz of [-0.86, 0.86]) box(0.1, 2.5, 0.12, M.bronze, x, y0 + 1.25, z + dz, parent, false);
-  box(0.1, 0.14, 1.84, M.bronze, x, y0 + 2.55, z, parent, false);
-  const ind = textTex(128, 64, (g, w, h) => { g.fillStyle = '#121412'; g.fillRect(0, 0, w, h); g.fillStyle = '#e3c992'; g.font = '600 40px Jost, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(level === 4 ? '4' : 'PB', w / 2, h / 2 + 2); });
-  ipl(0.36, 0.18, basic(ind, { transparent: false }), xw + s * 0.02, y0 + 2.86, z, 0, s * Math.PI / 2, parent);
-  box(0.04, 0.32, 0.12, steel, xw + s * 0.02, y0 + 1.15, z - 1.15, parent, false);
-  const btn = new THREE.Mesh(new THREE.CircleGeometry(0.028, 12), M.lamp); btn.position.set(xw + s * 0.045, y0 + 1.2, z - 1.15); btn.rotation.y = s * Math.PI / 2; parent.add(btn);
-  const a = box(0.03, 2.4, 0.8, steel, xw + s * 0.02, y0 + 1.2, z - 0.4, parent, false);
-  const b = box(0.03, 2.4, 0.8, steel, xw + s * 0.02, y0 + 1.2, z + 0.4, parent, false);
-  doors.push({ kind: 'elev', a, b, x: xw + s * 1.0, z, level, open: 0 });
-  // cabina (se ve por dentro al abrir)
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(ELEV.x1 - ELEV.x0 - 0.12, 2.6, 1.7), [cabWall, cabWall, cabTop, cabFloor, cabWall, cabWall]);
-  cab.position.set((ELEV.x0 + ELEV.x1) / 2, y0 + 1.3, z); parent.add(cab);
-}
-// muro con vano de puerta en ELEV.z (vano de 1.6 x 2.5)
-function wallWithDoor(xw, y0, len, z0, h, ry, parent) {
-  const zA = ELEV.z - 0.8, zB = ELEV.z + 0.8, z1 = z0 + len;
-  ipl(zA - z0, h, wallMat, xw, y0 + h / 2, (z0 + zA) / 2, 0, ry, parent);
-  ipl(z1 - zB, h, wallMat, xw, y0 + h / 2, (zB + z1) / 2, 0, ry, parent);
-  ipl(1.6, h - 2.5, wallMat, xw, y0 + 2.5 + (h - 2.5) / 2, ELEV.z, 0, ry, parent);
-}
 const lightGeo = new THREE.CircleGeometry(0.17, 16);
 function ceilingLights(x0, x1, z0, z1, y, parent) {
   for (let x = x0 + 1.6; x < x1 - 0.8; x += 2.6) for (let z = z0 + 1.8; z < z1 - 0.8; z += 3.2) {
@@ -1160,8 +1147,8 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
   ipl(W, D, std(0xffffff, 0.3, { map: rep(tileTex, W / 1.2, D / 1.2) }), 0, 0.03, cz, -Math.PI / 2, 0, P);
   ipl(W, D, std(0xffffff, 0.8, { map: rep(woodSlats, W / 1.6, D / 4) }), 0, H, cz, Math.PI / 2, 0, P);
   ceilingLights(L.x0, L.x1, L.z0, L.z1, H, P);
-  wallWithDoor(L.x0 + 0.1, 0, D, L.z0 + 0.05, H, Math.PI / 2, P);                 // muro poniente con el elevador
-  ipl(D, H, wallMat, L.x1 - 0.1, H / 2, cz, 0, -Math.PI / 2, P);                  // muro oriente
+  wallAlong('x', L.x0 + 0.1, 0, L.z0 + 0.05, L.z0 + 0.05 + D, H, Math.PI / 2, P, [[HALL.z0, HALL.z1, HALL_H], [ELEV.z - 0.8, ELEV.z + 0.8, 2.5]]);   // poniente: pasillo Torre B y elevador
+  wallAlong('x', L.x1 - 0.1, 0, L.z0 + 0.05, L.z0 + 0.05 + D, H, -Math.PI / 2, P, [[HALL.z0, HALL.z1, HALL_H]]);                                    // oriente: pasillo Torre A
   storefront(L.x0 + 0.1, L.x1 - 0.1, L.z1 - 0.05, H, -1, P);                       // hacia el jardín central
   storefront(L.x0 + 0.1, L.x1 - 0.1, L.z0 + 0.05, H, 1, P);                        // hacia la plaza de acceso
   for (const [z, ry] of [[L.z1 + 0.02, 0], [L.z0 - 0.02, Math.PI]]) {
@@ -1193,8 +1180,7 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
     for (const sx of [-0.42, 0.42]) box(0.12, 0.34, 0.8, M.wood, sx, 0.42, 0, ch);
     addCircle(-1.05, L.z1 - 4.2 + dz, 0.5);
   }
-  for (const [x, z] of [[L.x0 + 0.6, L.z1 - 0.8], [L.x1 - 0.6, L.z1 - 0.8], [L.x0 + 0.6, L.z0 + 0.8], [L.x1 - 0.6, L.z0 + 0.8], [L.x0 + 0.55, ELEV.z + 1.7]]) potPlant(x, z, 1, P, colliders);
-  elevatorFront(L.x0 + 0.1, 0, 1, 0, P);
+  for (const [x, z] of [[L.x0 + 0.6, L.z1 - 0.8], [L.x1 - 0.6, L.z1 - 0.8], [L.x0 + 0.55, ELEV.z + 1.7]]) potPlant(x, z, 1, P, colliders);
 
   // ---------- Co-work, piso 4 Torre B ----------
   const C = COWORK, Q = new THREE.Group(), ccz = (C.z0 + C.z1) / 2, cw = C.x1 - C.x0 - 0.2, cd = C.z1 - C.z0 - 0.1, ch = 3.2, ccx = (C.x0 + C.x1) / 2;
@@ -1203,8 +1189,8 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
   ipl(cw, cd, std(0xf6f3ee, 0.95), ccx, ch, ccz, Math.PI / 2, 0, Q);
   ceilingLights(C.x0, C.x1, C.z0, C.z1, ch, Q);
   ipl(cd, ch, std(0xffffff, 0.75, { map: rep(woodSlats, cd / 1.2, 1) }), C.x0 + 0.1, ch / 2, ccz, 0, Math.PI / 2, Q);   // muro de duela
-  wallWithDoor(C.x1 - 0.1, 0, cd, C.z0 + 0.05, ch, -Math.PI / 2, Q);
-  ipl(cw, ch, wallMat, ccx, ch / 2, C.z0 + 0.1, 0, 0, Q);
+  ipl(cd, ch, wallMat, C.x1 - 0.1, ch / 2, ccz, 0, -Math.PI / 2, Q);
+  wallAlong('z', C.z0 + 0.1, 0, C.x0 + 0.1, C.x1 - 0.1, ch, 0, Q, [[CW_DOOR.x - CW_DOOR.hw, CW_DOOR.x + CW_DOOR.hw, 2.45]]);   // puerta al pasillo
   glazing(C.x0 + 0.1, C.x1 - 0.1, C.z1 - 0.05, 0, ch, Q);                                 // ventanal con vista al golf
   box(cw, 0.06, 0.3, std(0xe9e1d2, 0.7), ccx, 0.5, C.z1 - 0.2, Q, false);
   const cowork = textTex(1024, 160, (g, w, h) => { g.fillStyle = '#e3c992'; g.font = '500 110px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1239,7 +1225,7 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
     addBox4(k.x - 0.78, k.z - 0.4, k.x + 0.78, k.z + 0.4);
   }
   // sala, librero con el módem y plantas
-  sofa(ccx - 1.2, C.z0 + 0.8, 0, 0, Q); coll4.circles.push([ccx - 1.2, C.z0 + 0.8, 1.2]);
+  sofa(ccx - 1.2, C.z0 + 0.8, 0, 0, Q, false); coll4.circles.push([ccx - 1.2, C.z0 + 0.8, 1.2]);
   cyl(0.42, 0.36, 0.38, std(0x6e4a2b, 0.6), ccx - 1.2, 0.19, C.z0 + 2.1, Q, 18); coll4.circles.push([ccx - 1.2, C.z0 + 2.1, 0.5]);
   const shelfX = C.x1 - 0.35, shelfZ = C.z1 - 5.2;
   box(0.4, 1.7, 1.5, deskTop, shelfX, 0.85, shelfZ, Q);
@@ -1250,10 +1236,7 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
   for (const dz of [-0.1, 0.1]) box(0.015, 0.18, 0.015, M.white, shelfX + 0.06, 1.49, shelfZ + 0.3 + dz, Q, false);
   for (let i = 0; i < 3; i++) box(0.005, 0.012, 0.025, routerLeds, shelfX - 0.081, 1.39, shelfZ + 0.22 + i * 0.06, Q, false);
   addBox4(shelfX - 0.25, shelfZ - 0.8, C.x1, shelfZ + 0.8);
-  for (const [x, z] of [[C.x0 + 0.55, C.z1 - 0.7], [C.x1 - 0.55, C.z1 - 0.7], [C.x0 + 0.55, C.z0 + 0.6], [C.x1 - 0.55, C.z0 + 0.6]]) potPlant(x, z, 1, Q, coll4);
-  elevatorFront(C.x1 - 0.1, L4_Y, -1, 4, coworkG);
-  addBox4(C.x0 - 1, C.z0 - 1, C.x0 + 0.15, C.z1 + 1); addBox4(C.x1 - 0.15, C.z0 - 1, C.x1 + 1, C.z1 + 1);
-  addBox4(C.x0 - 1, C.z0 - 1, C.x1 + 1, C.z0 + 0.15); addBox4(C.x0 - 1, C.z1 - 0.15, C.x1 + 1, C.z1 + 1);
+  for (const [x, z] of [[C.x0 + 0.55, C.z1 - 0.7], [C.x1 - 0.55, C.z1 - 0.7], [C.x0 + 0.55, C.z0 + 0.6]]) potPlant(x, z, 1, Q, coll4);
 
   // colisiones de la recepción: muros a los lados de las puertas
   addBox(L.x0, L.z1 - 0.2, -1.25, L.z1 + 0.45); addBox(1.25, L.z1 - 0.2, L.x1, L.z1 + 0.45);
@@ -1261,6 +1244,150 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
   flat(rectShape(-2, -37.6, 2, L.z0), paverMat, 0.025);                                   // paso a la plaza de acceso
   for (const g of [lobbyG, coworkG]) g.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } });
 }
+
+/* =========================================================================
+   Pisos del edificio: pasillo en cada nivel, elevador con cabina y puertas de los departamentos
+   ========================================================================= */
+const floorG = {};
+for (const l of FLOORS) { const g = new THREE.Group(); g.position.y = floorY(l); g.visible = false; scene.add(g); floorG[l] = g; }
+const collUp = { boxes: [], circles: [] };   // pisos 2, 3 y PH (sin muebles)
+const collFor = (l) => (l === 0 ? colliders : l === 4 ? coll4 : collUp);
+// muro con vanos. Muro paralelo a z (en x = xw) o a x (en z = zw); holes: [a, b, alto, base]
+function wallAlong(axis, w, y0, a0, a1, h, ry, parent, holes = [], mat = wallMat) {
+  const hs = holes.map(([a, b, top, base = 0]) => [Math.max(a0, a), Math.min(a1, b), top, base]).sort((p, q) => p[0] - q[0]);
+  const put = (a, b, ya, yb) => {
+    if (b - a < 0.01 || yb - ya < 0.01) return;
+    const c = (a + b) / 2, y = y0 + (ya + yb) / 2;
+    if (axis === 'x') ipl(b - a, yb - ya, mat, w, y, c, 0, ry, parent); else ipl(b - a, yb - ya, mat, c, y, w, 0, ry, parent);
+  };
+  let s = a0;
+  for (const [a, b, top, base] of hs) { put(s, a, 0, h); put(a, b, top, h); put(a, b, 0, base); s = b; }
+  put(s, a1, 0, h);
+}
+const darkWood = std(0x4a3524, 0.55), doorWood = std(0x6b4a2f, 0.5), frameBronze = M.bronze, handleMat = std(0xc9a86a, 0.3, { metalness: 0.8 });
+const hallFloor = (w, d, l) => std(0xffffff, l === 0 ? 0.3 : 0.6, { map: l === 0 ? rep(tileTex, w / 1.2, d / 1.2) : rep(oakTex, w / 2.2, d / 2.2) });
+const ceilMat = std(0xf6f3ee, 0.95), panelMat = std(0xffffff, 0.75, { map: rep(woodSlats, 20, 1) }), glassView = std(0xa9c6d0, 0.05, { metalness: 0.3, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide });
+function sign(text, sub, w, h, color = '#1e3a2a', bg = null) {
+  return basic(textTex(512, Math.round((512 * h) / w), (g, cw, ch) => {
+    if (bg) { g.fillStyle = bg; g.fillRect(0, 0, cw, ch); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.font = `600 ${ch * (sub ? 0.42 : 0.62)}px Jost, sans-serif`;
+    g.fillText(text, cw / 2, ch * (sub ? 0.36 : 0.52));
+    if (sub) { g.fillStyle = '#7a6544'; g.font = `400 ${ch * 0.2}px Jost, sans-serif`; g.fillText(sub, cw / 2, ch * 0.78); }
+  }));
+}
+// puerta de un departamento sobre el muro del pasillo (z = HALL.z1, mirando al pasillo)
+const unitDoors = [];
+function unitDoor(u, x, l) {
+  const G = floorG[l], z = HALL.z1 - 0.03;
+  box(1.24, 2.36, 0.08, darkWood, x, 1.18, z, G, false);
+  const pivot = new THREE.Group(); pivot.position.set(x + 0.52, 0, z - 0.05); G.add(pivot);
+  box(1.04, 2.2, 0.05, doorWood, -0.52, 1.1, 0, pivot, false);
+  box(0.03, 0.03, 0.18, handleMat, -0.95, 1.05, -0.06, pivot, false);
+  box(0.14, 0.03, 0.03, handleMat, -0.9, 1.05, -0.14, pivot, false);
+  const st = u.status, plaque = textTex(256, 112, (g, w, h) => {
+    g.fillStyle = '#f4ede1'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a86a'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1e3a2a'; g.font = '600 50px Jost, sans-serif';
+    g.fillText(u.id, w / 2, 44);
+    g.fillStyle = STATUS_COLOR[st]; g.beginPath(); g.arc(w / 2 - 58, 88, 7, 0, 7); g.fill();
+    g.fillStyle = '#5a4a35'; g.font = '500 22px Jost, sans-serif'; g.fillText(STATUS_LABEL[st], w / 2 + 8, 89);
+  });
+  ipl(0.5, 0.22, basic(plaque, { transparent: false }), x, 2.62, HALL.z1 - 0.025, 0, Math.PI, G);
+  const sconce = box(0.1, 0.22, 0.06, M.lamp, x - 0.85, 1.9, HALL.z1 - 0.04, G, false);
+  unitDoors.push({ u, x, z: HALL.z1, level: l, pivot, open: 0, want: 0, sconce });
+}
+// puertas por columna de la fachada (x de la puerta en planta baja y en los pisos)
+const DOOR_X = { '1B': [-7.75, -3.3], '2B': [-12.0, -12.0], '3B': [-18.9, -18.9], '1A': [6.2, 3.3], '2A': [11.1, 11.1], '3A': [18.3, 18.3] };
+const PH_DOOR_X = { 'PH B2': -16.5, 'PH B1': -9.6, 'PH A1': 6.8, 'PH A2': 16.5 };
+for (const l of FLOORS) {
+  const G = floorG[l], z0 = HALL.z0, z1 = HALL.z1, zc = (z0 + z1) / 2, dz = z1 - z0, H = HALL_H;
+  const segs = l === 0 ? [[HALL.x0, LOBBY.x0 + 0.1], [LOBBY.x1 - 0.1, HALL.x1]] : [[HALL.x0, HALL.x1]];
+  for (const [a, b] of segs) {
+    const w = b - a, cx = (a + b) / 2;
+    ipl(w, dz, hallFloor(w, dz, l), cx, 0.02, zc, -Math.PI / 2, 0, G);
+    ipl(w, dz, ceilMat, cx, H, zc, Math.PI / 2, 0, G);
+    ceilingLights(a, b, z0 - 0.4, z1 + 0.6, H, G);
+    ipl(w, H, wallMat, cx, H / 2, z0, 0, 0, G);                                         // muro del fondo
+    ipl(w, 0.95, panelMat, cx, 0.48, z0 + 0.012, 0, 0, G);                              // lambrín de duela
+    box(w, 0.04, 0.04, frameBronze, cx, 0.97, z0 + 0.03, G, false);
+    const holes = [];
+    if (l !== 0) holes.push([ELEVN.x - ELEVN.hw, ELEVN.x + ELEVN.hw, 2.4]);
+    if (l === 4) holes.push([CW_DOOR.x - CW_DOOR.hw, CW_DOOR.x + CW_DOOR.hw, 2.45]);
+    wallAlong('z', z1, 0, a, b, H, Math.PI, G, holes);                                  // muro de los departamentos
+    box(w, 0.08, 0.04, frameBronze, cx, 0.06, z1 - 0.02, G, false);
+  }
+  // remates con ventana a cada extremo
+  for (const [x, ry] of [[HALL.x0, Math.PI / 2], [HALL.x1, -Math.PI / 2]]) {
+    wallAlong('x', x, 0, z0, z1, H, ry, G, [[z0 + 0.6, z1 - 0.6, 2.4, 0.8]]);
+    const g = ipl(dz - 1.2, 1.6, glassView, x, 1.6, zc, 0, ry, G); g.renderOrder = 2;
+  }
+  // puertas de los departamentos de este nivel
+  const lv = l === 0 ? 1 : l;
+  for (const u of UNITS) {
+    if (u.level !== lv) continue;
+    if (u.type === 'ph') { unitDoor(u, PH_DOOR_X[u.id], l); continue; }
+    const col = u.plan;   // '1A'…'3B'
+    if (l === 4 && col === '2B') continue;   // su lugar lo ocupa el co-work
+    unitDoor(u, DOOR_X[col][l === 0 ? 0 : 1], l);
+  }
+  if (l !== 0) {
+    // vestíbulo del elevador: marco, indicador de piso y señalización
+    const ex = ELEVN.x, ez = z1 - 0.04;
+    for (const s of [-1, 1]) box(0.1, 2.5, 0.1, frameBronze, ex + s * (ELEVN.hw + 0.05), 1.25, ez, G, false);
+    box(ELEVN.hw * 2 + 0.2, 0.12, 0.1, frameBronze, ex, 2.46, ez, G, false);
+    ipl(0.42, 0.21, sign(FLOOR_NAME[l], null, 0.42, 0.21, '#e3c992', '#121412'), ex, 2.66, ez - 0.01, 0, Math.PI, G);
+    box(0.12, 0.3, 0.03, steel, ex + ELEVN.hw + 0.4, 1.15, ez, G, false);
+    const lvl = l === 5 ? 'PENTHOUSES' : `NIVEL ${l}`;
+    ipl(2.6, 0.65, sign(lvl, l === 4 ? 'Co-work · Torre B' : 'Terra Golf Living', 2.6, 0.65), ex, 1.75, z0 + 0.02, 0, 0, G);
+    ipl(1.5, 0.3, sign('← TORRE B', null, 1.5, 0.3, '#7a6544'), ex - 3.2, 1.75, z0 + 0.02, 0, 0, G);
+    ipl(1.5, 0.3, sign('TORRE A →', null, 1.5, 0.3, '#7a6544'), ex + 3.6, 1.75, z0 + 0.02, 0, 0, G);
+    potPlant(ex - 1.6, z0 + 0.45, 0.85, G, null); potPlant(ex + 1.9, z0 + 0.45, 0.85, G, null);
+    collFor(l).circles.push([ex - 1.6, z0 + 0.45, 0.32], [ex + 1.9, z0 + 0.45, 0.32]);
+  }
+  if (l === 4) {
+    const cx = CW_DOOR.x, ez = z1 - 0.04;
+    for (const s of [-1, 1]) box(0.08, 2.5, 0.12, frameBronze, cx + s * (CW_DOOR.hw + 0.04), 1.25, ez, G, false);
+    box(CW_DOOR.hw * 2 + 0.16, 0.1, 0.12, frameBronze, cx, 2.5, ez, G, false);
+    ipl(1.5, 0.3, sign('CO-WORK', null, 1.5, 0.3, '#c9a86a'), cx, 2.7, ez - 0.02, 0, Math.PI, G);
+  }
+}
+
+/* ---------- Cabina del elevador (sube y baja con el jugador) ---------- */
+const cabG = new THREE.Group(); scene.add(cabG);
+const CAB_H = 2.5, cabDoors = { E: [], N: [], openE: 0, openN: 0 };
+let cabShow = null;
+{
+  const C = CAB, cx = (C.x0 + C.x1) / 2, cz = (C.z0 + C.z1) / 2, w = C.x1 - C.x0, d = C.z1 - C.z0;
+  const cWall = std(0xa88d6a, 0.45), cFloor = std(0x2f2a25, 0.5), cTop = std(0xf3ead8, 0.6), mirror = std(0xc8cfcf, 0.18, { metalness: 0.35 });
+  ipl(w, d, cFloor, cx, 0.03, cz, -Math.PI / 2, 0, cabG);
+  ipl(w, d, cTop, cx, CAB_H, cz, Math.PI / 2, 0, cabG);
+  ipl(w * 0.6, d * 0.6, M.lamp, cx, CAB_H - 0.01, cz, Math.PI / 2, 0, cabG);
+  ipl(d, CAB_H, cWall, C.x0, CAB_H / 2, cz, 0, Math.PI / 2, cabG);
+  ipl(d * 0.7, 1.3, mirror, C.x0 + 0.01, 1.55, cz, 0, Math.PI / 2, cabG);
+  box(0.05, 0.05, d - 0.3, frameBronze, C.x0 + 0.08, 0.92, cz, cabG, false);
+  ipl(w, CAB_H, cWall, cx, CAB_H / 2, C.z1, 0, Math.PI, cabG);
+  box(0.36, 0.7, 0.03, steel, cx + 0.55, 1.25, C.z1 - 0.02, cabG, false);
+  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.CircleGeometry(0.035, 12), M.lamp); b.position.set(cx + 0.55, 1.0 + i * 0.12, C.z1 - 0.04); b.rotation.y = Math.PI; cabG.add(b); }
+  cabShow = textTex(128, 64, (g, cw, ch) => {
+    g.fillStyle = '#121412'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#e3c992'; g.font = '600 40px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(cabShow?.userData.label ?? 'PB', cw / 2, ch / 2 + 2);
+  });
+  ipl(0.3, 0.15, basic(cabShow, { transparent: false }), cx + 0.55, 1.75, C.z1 - 0.04, 0, Math.PI, cabG);
+  // muros con puerta: oriente (hacia la recepción) y norte (hacia los pasillos)
+  wallAlong('x', C.x1, 0, C.z0, C.z1, CAB_H, -Math.PI / 2, cabG, [[ELEV.z - 0.8, ELEV.z + 0.8, 2.3]], cWall);
+  wallAlong('z', C.z0, 0, C.x0, C.x1, CAB_H, 0, cabG, [[ELEVN.x - ELEVN.hw, ELEVN.x + ELEVN.hw, 2.3]], cWall);
+  const dm = std(0xbdb8ae, 0.3, { metalness: 0.75, side: THREE.DoubleSide });
+  for (const s of [-1, 1]) {
+    cabDoors.E.push(box(0.03, 2.3, 0.8, dm, C.x1 + 0.09, 1.15, ELEV.z + s * 0.4, cabG, false));
+    cabDoors.N.push(box(0.8, 2.3, 0.03, dm, ELEVN.x + s * 0.4, 1.15, C.z0 - 0.07, cabG, false));
+  }
+  // marco y piso en la recepción (planta baja)
+  const fx = LOBBY.x0 + 0.13;
+  for (const dzz of [-0.86, 0.86]) box(0.1, 2.5, 0.12, frameBronze, fx, 1.25, ELEV.z + dzz, lobbyG, false);
+  box(0.1, 0.14, 1.84, frameBronze, fx, 2.43, ELEV.z, lobbyG, false);
+  ipl(0.36, 0.18, sign('PB', null, 0.36, 0.18, '#e3c992', '#121412'), fx + 0.02, 2.75, ELEV.z, 0, Math.PI / 2, lobbyG);
+  box(0.04, 0.32, 0.12, steel, fx, 1.15, ELEV.z - 1.15, lobbyG, false);
+}
+function setCabLabel(l) { cabShow.userData.label = FLOOR_NAME[l]; const c = cabShow.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); cabShow.userData.draw(g, c.width, c.height); cabShow.needsUpdate = true; }
 
 // Concierge 24/7 detrás del mostrador
 const concierge = makeCharacter({ skin: 0x8d5a3b, shirt: 0x1f2b3d, pants: 0x1a1e26, shoe: 0x111111, hair: 0x15100c, noShades: true });
@@ -1308,7 +1435,10 @@ function bakeStatic(root, skip) {
 {
   const skip = new Set([concierge.root, bubble]);
   for (const d of doors) { skip.add(d.a); skip.add(d.b); }
-  bakeStatic(lobbyG, skip); bakeStatic(coworkG, skip);
+  for (const d of unitDoors) skip.add(d.pivot);
+  for (const m of [...cabDoors.E, ...cabDoors.N]) skip.add(m);
+  bakeStatic(lobbyG, skip); bakeStatic(coworkG, skip); bakeStatic(cabG, skip);
+  for (const l of FLOORS) bakeStatic(floorG[l], skip);
 }
 
 // Stand de Terra con flyers, en el jardín central junto a la puerta de la recepción
@@ -1435,9 +1565,21 @@ let modalOpen = false;
 
 addEventListener('keydown', (e) => {
   if (e.code === 'Tab') { e.preventDefault(); if (mode === 'play') enterDispo(); else if (mode === 'dispo') exitDispo(); return; }
-  if (e.code === 'Escape') { if (modalOpen) closeModal(); else if (mode === 'dispo') exitDispo(); else if (mode === 'golf') exitGolf(); return; }
-  if (modalOpen) return;
+  if (e.code === 'Escape') { if (depaOpen) closeDepa(); else if (modalOpen) closeModal(); else if (mode === 'heli' && heli.cam) exitCam(); else if (mode === 'dispo') exitDispo(); else if (mode === 'golf') exitGolf(); return; }
+  if (modalOpen || depaOpen) return;
   keys.add(e.code);
+  if (mode === 'heli') {
+    if (e.code === 'Space') e.preventDefault();
+    if (e.repeat) return;
+    if (e.code === 'KeyC') { if (heli.cam) exitCam(); else enterCam(); }
+    else if (e.code === 'KeyE' && !heli.cam) heliLand(false);
+    else if (e.code === 'KeyH' && !heli.cam) heliLand(true);
+    else if ((e.code === 'Enter' || e.code === 'KeyF') && heli.cam) shootFullHD();
+    else if (e.code === 'Equal' || e.code === 'NumpadAdd') setZoom(heli.zoom * 1.25);
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') setZoom(heli.zoom / 1.25);
+    return;
+  }
+  if (mode === 'play' && /^(Digit|Numpad)[1-5]$/.test(e.code) && inCab(player.pos)) { const n = +e.code.slice(-1); rideTo(n === 1 ? 0 : n); return; }
   if (mode === 'golf') { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) golfCharge(true); } return; }
   if (e.code === 'KeyE' && mode === 'play') doAction();
   if (e.code === 'KeyG' && mode === 'play') openGallery();
@@ -1457,6 +1599,10 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag && e.pointerId === drag.id) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
     if (mode === 'play') { camState.yaw -= dx * 0.005; camState.pitch = clamp(camState.pitch + dy * 0.004, -0.05, 1.2); camState.userTouched = performance.now(); }
+    else if (mode === 'heli' && camTouches.size < 2) {
+      if (heli.cam) { const k = 0.0032 / heli.zoom; heli.look.yaw -= dx * k; heli.look.pitch = clamp(heli.look.pitch - dy * k, -1.5, 0.45); }
+      else { heli.cy -= dx * 0.005; heli.cp = clamp(heli.cp + dy * 0.004, -0.15, 1.35); heli.lastDrag = performance.now(); }
+    }
     else if (mode === 'golf' && golf.state === 'aim' && !golf.charging) golf.aim -= dx * (golf.club.putt ? 0.002 : 0.0035);
   }
   if (mode === 'dispo' && e.pointerType === 'mouse') hoverUnit(e);
@@ -1468,7 +1614,10 @@ canvas.addEventListener('pointerup', (e) => {
   if (moved < 8 && dt < 500) pick(e);
 });
 canvas.addEventListener('pointercancel', () => { drag = null; });
-canvas.addEventListener('wheel', (e) => { if (mode === 'play') camState.targetDist = clamp(camState.targetDist + e.deltaY * 0.01, 3.5, 16); }, { passive: true });
+canvas.addEventListener('wheel', (e) => {
+  if (mode === 'play') camState.targetDist = clamp(camState.targetDist + e.deltaY * 0.01, 3.5, 16);
+  else if (mode === 'heli') { if (heli.cam) setZoom(heli.zoom * Math.exp(-e.deltaY * 0.0012)); else heli.cd = clamp(heli.cd + e.deltaY * 0.02, 10, 45); }
+}, { passive: true });
 
 function setPointer(e) { pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(pointer, camera); }
 function pick(e) {
@@ -1522,7 +1671,10 @@ function readInput() {
    ========================================================================= */
 function blocked(x, z, r) {
   if (x < WORLD.x0 || x > WORLD.x1 || z < WORLD.z0 || z > WORLD.z1) return true;
-  if (r > 1) { if (inPool(x, z, r + 0.15)) return true; if (x > LOBBY.x0 - 1 && x < LOBBY.x1 + 1 && z > LOBBY.z0 - 1 && z < LOBBY.z1 + 1) return true; }
+  if (collSet !== colliders) { if (!inWalk(WALK[player.level], x, z, r)) return true; }
+  else if (x > FOOT[0] - r && x < FOOT[2] + r && z > FOOT[1] - r && z < FOOT[3] + r && (r > 1 || !inWalk(WALK[0], x, z, r))) return true;
+  if (collSet === colliders && heli.state === 'parked') { const d = 2.3 + r; if ((x - heli.pos.x) ** 2 + (z - heli.pos.z) ** 2 < d * d) return true; }
+  if (r > 1) { if (inPool(x, z, r + 0.15)) return true; }
   else if (collSet === colliders && poolFrontArc(x, z) && inPool(x, z, r + 1.75) && !inPool(x, z, -r)) return true;
   for (const [x0, z0, x1, z1] of collSet.boxes) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return true;
   for (const [cx, cz, cr] of collSet.circles) { const d = cr + r; if (Math.abs(x - cx) < d && Math.abs(z - cz) < d && (x - cx) ** 2 + (z - cz) ** 2 < d * d) return true; }
@@ -1581,18 +1733,21 @@ function updateAction() {
     const P = player.pos, dd = (x, z) => Math.hypot(P.x - x, P.z - z);
     let best = 99;
     const cand = (d, max, obj) => { if (d < max && d < best) { a = obj; best = d; } };
-    if (player.level === 4) {
-      cand(dd(ELEV.x0 - 0.9, ELEV.z), 1.8, { kind: 'elev', to: 0, label: 'Bajar a recepción' });
-      for (const k of DESKS) cand(dd(k.x, k.z - 1.0), 1.3, { kind: 'sit', desk: k, label: 'Sentarte a trabajar' });
+    if (player.level !== 0) {
+      if (!inCab(P)) cand(dd(ELEVN.x, CAB.z0 - 0.9), 1.6, { kind: 'cab', label: 'Tomar el elevador' });
+      if (player.level === 4) for (const k of DESKS) cand(dd(k.x, k.z - 1.0), 1.3, { kind: 'sit', desk: k, label: 'Sentarte a trabajar' });
     } else {
       cand(dd(cart.pos.x, cart.pos.z), 3.2, { kind: 'cart', label: 'Subirte al carrito de golf' });
       for (const m of markers) cand(dd(m.x, m.z), 2.6, { kind: 'render', label: `Ver render · ${m.name}`, m });
       if (player.wet) cand(0.5, 9, { kind: 'splash', label: 'Chapotear' });
       cand(dd(STAND.x + 1.1, STAND.z), 2.0, { kind: 'flyer', label: 'Tomar un flyer de Terra' });
       cand(dd(CDESK.x - 1.2, CDESK.z), 1.9, { kind: 'concierge', label: 'Hablar con el concierge' });
-      cand(dd(ELEV.x1 + 0.9, ELEV.z), 1.8, { kind: 'elev', to: 4, label: 'Subir al co-work · Piso 4' });
+      if (!inCab(P)) cand(dd(CAB.x1 + 0.9, ELEV.z), 1.6, { kind: 'cab', label: 'Tomar el elevador · Pisos 2 a PH' });
+      if (heli.state === 'parked') cand(dd(heli.pos.x, heli.pos.z), 6, { kind: 'heli', label: 'Subirte al helicóptero' });
       cand(dd(TEE.x, TEE.z), 4, { kind: 'golf', label: `Jugar el hoyo 1 · Par ${PAR}` });
     }
+    for (const d of unitDoors) if (d.level === player.level) cand(dd(d.x, d.z - 0.9), 1.3, { kind: 'door', d,
+      label: d.u.type === 'ph' ? `Penthouse ${d.u.id.slice(3)} · ${STATUS_LABEL[d.u.status]}` : `Entrar al depa ${d.u.id} · ${STATUS_LABEL[d.u.status]}` });
   }
   const key = a ? a.kind + a.label : '';
   if (key !== (action ? action.kind + action.label : '')) {
@@ -1609,7 +1764,9 @@ function doAction() {
   else if (k === 'exitCart') exitCart();
   else if (k === 'flyer') openFlyers();
   else if (k === 'concierge') openConcierge();
-  else if (k === 'elev') rideElevator(action.to);
+  else if (k === 'cab') enterCab();
+  else if (k === 'door') openDoor(action.d);
+  else if (k === 'heli') boardHeli();
   else if (k === 'golf') startGolf();
   else if (k === 'splash') bigSplash();
   else if (k === 'sit') sitAt(action.desk);
@@ -1958,38 +2115,413 @@ function bigSplash() {
 /* =========================================================================
    Recepción, elevador, co-work y concierge
    ========================================================================= */
-const IN_LOBBY = [LOBBY.x0 + 0.3, 0.3, LOBBY.z0 + 0.3, LOBBY.x1 - 0.3, LOBBY.h - 0.3, LOBBY.z1 - 0.3];
-const IN_COWORK = [COWORK.x0 + 0.3, L4_Y + 0.3, COWORK.z0 + 0.3, COWORK.x1 - 0.3, L4_Y + 2.95, COWORK.z1 - 0.3];
+/* =========================================================================
+   Recepción, pisos y elevador: por dónde se camina y dónde va la cámara
+   ========================================================================= */
+const LOBBY_R = [LOBBY.x0 + 0.12, LOBBY.z0 + 0.1, LOBBY.x1 - 0.12, LOBBY.z1 - 0.1];
+const CAB_R = [CAB.x0, CAB.z0, CAB.x1, CAB.z1];
+const HALL_R = [HALL.x0 + 0.1, HALL.z0 + 0.1, HALL.x1 - 0.1, HALL.z1 - 0.1];
+const COWORK_R = [COWORK.x0 + 0.12, COWORK.z0 + 0.1, COWORK.x1 - 0.12, COWORK.z1 - 0.12];
+// Zonas caminables dentro del bloque principal: el jugador (un círculo) debe caber completo en alguna.
+// Los rectángulos de las puertas se traslapan con los cuartos para pasar de uno a otro sin atorarse.
+const WALK = {
+  0: [LOBBY_R, [-1.25, LOBBY.z1 - 1.3, 1.25, LOBBY.z1 + 1.8], [-1.25, LOBBY.z0 - 2.2, 1.25, LOBBY.z0 + 1.3], CAB_R,
+    [CAB.x1 - 1.0, ELEV.z - 0.75, LOBBY.x0 + 1.5, ELEV.z + 0.75],
+    [HALL_R[0], HALL_R[1], LOBBY.x0 + 1.5, HALL_R[3]], [LOBBY.x1 - 1.5, HALL_R[1], HALL_R[2], HALL_R[3]]],
+};
+for (const l of [2, 3, 4, 5]) WALK[l] = [HALL_R, CAB_R, [ELEVN.x - 0.75, HALL.z1 - 1.5, ELEVN.x + 0.75, CAB.z0 + 1.4]];
+WALK[4].push(COWORK_R, [CW_DOOR.x - 0.75, HALL.z1 - 1.5, CW_DOOR.x + 0.75, COWORK.z0 + 1.5]);
+function inWalk(list, x, z, r) { for (const q of list) if (x > q[0] + r && x < q[2] - r && z > q[1] + r && z < q[3] - r) return true; return false; }
+const ROOMS = { 0: [[CAB_R, CAB_H], [LOBBY_R, LOBBY.h], [WALK[0][5], HALL_H], [WALK[0][6], HALL_H]], 4: [[CAB_R, CAB_H], [COWORK_R, 3.2], [HALL_R, HALL_H]] };
+for (const l of [2, 3, 5]) ROOMS[l] = [[CAB_R, CAB_H], [HALL_R, HALL_H]];
+const rectDist = (q, x, z) => Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - z, 0, z - q[3]));
+const inRect = (q, p) => p.x > q[0] && p.x < q[2] && p.z > q[1] && p.z < q[3];
 function roomOf(p) {
   if (cart.occupied) return null;
-  if (player.level === 4) return IN_COWORK;
-  return p.x > LOBBY.x0 && p.x < LOBBY.x1 && p.z > LOBBY.z0 && p.z < LOBBY.z1 ? IN_LOBBY : null;
+  const l = player.level;
+  if (l === 0 && !(p.x > FOOT[0] && p.x < FOOT[2] && p.z > FOOT[1] && p.z < FOOT[3])) return null;
+  let best = ROOMS[l][0], bd = 1e9;
+  for (const r of ROOMS[l]) { const d = rectDist(r[0], p.x, p.z); if (d < bd) { bd = d; best = r; } }
+  const [q, h] = best, y0 = floorY(l);
+  return [q[0] + 0.2, y0 + 0.35, q[1] + 0.2, q[2] - 0.2, y0 + h - 0.2, q[3] - 0.2];
 }
 function groundAt(x, z) {
-  if (player.level === 4) return L4_Y;
+  if (player.level !== 0) return floorY(player.level);
+  if (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 7.2) return PAD_Y;
   if (inPool(x, z, -0.15)) return POOL_FLOOR;
   return heightAt(x, z);
 }
-let busy = false;
+const inCab = (p) => inRect(CAB_R, p);
+
+/* ---------- Elevador: se entra a la cabina y se elige el piso ---------- */
+let busy = false, ride = null, paused = false;
 const fadeEl = $('#fade');
-function rideElevator(to) {
-  if (busy) return;
-  busy = true; keys.clear(); player.speed = 0;
-  fadeEl.querySelector('span').innerHTML = to === 4 ? 'Subiendo al piso 4<small>Co-work · Torre B</small>' : 'Bajando a planta baja<small>Recepción</small>';
-  fadeEl.classList.add('on');
-  setTimeout(() => {
-    player.level = to; collSet = to === 4 ? coll4 : colliders;
-    if (to === 4) { player.pos.set(ELEV.x0 - 1.0, L4_Y, ELEV.z); player.yaw = -Math.PI / 2; camState.yaw = Math.PI / 2 - 0.9; }
-    else { player.pos.set(ELEV.x1 + 1.0, 0, ELEV.z); player.yaw = Math.PI / 2; camState.yaw = -Math.PI / 2 + 0.9; }
-    player.vy = 0; camState.pitch = 0.22;
-    hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
-    updateFollowCam(1);
-    setTimeout(() => {
-      fadeEl.classList.remove('on'); busy = false;
-      if (to === 4) { showBanner('Co-work', 'Piso 4 · Torre B'); complete('cowork'); } else showBanner('Recepción', 'Concierge 24/7');
-    }, 650);
-  }, 650);
+const elevPanel = $('#elevPanel');
+$('#elevBtns').innerHTML = [...FLOORS].reverse().map((l) => `<button data-l="${l}"><b>${FLOOR_NAME[l]}</b><span>${FLOOR_SUB[l]}</span></button>`).join('');
+elevPanel.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => rideTo(+b.dataset.l)));
+function updateElevPanel(showL) {
+  const cur = showL ?? player.level;
+  $('#elevNow').textContent = FLOOR_NAME[cur];
+  $('#elevSub').textContent = ride ? (FLOORS.indexOf(ride.to) > FLOORS.indexOf(ride.from) ? 'Subiendo…' : 'Bajando…') : FLOOR_SUB[cur];
+  elevPanel.querySelectorAll('[data-l]').forEach((b) => {
+    const l = +b.dataset.l;
+    b.classList.toggle('on', !ride && l === player.level); b.classList.toggle('dest', !!ride && l === ride.to); b.disabled = !!ride;
+  });
 }
+function enterCab() {
+  player.pos.set((CAB.x0 + CAB.x1) / 2 - 0.15, floorY(player.level), (CAB.z0 + CAB.z1) / 2 + 0.2);
+  player.yaw = player.level === 0 ? Math.PI / 2 : Math.PI; player.speed = 0;
+  camState.yaw = player.yaw + Math.PI; camState.pitch = 0.3;
+  hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
+  updateElevPanel();
+}
+function rideTo(l) {
+  if (ride || busy || l === player.level || !inCab(player.pos) || mode !== 'play') return;
+  ride = { from: player.level, to: l, t: 0, moved: false };
+  ride.travel = 1.1 + 0.45 * Math.abs(FLOORS.indexOf(l) - FLOORS.indexOf(player.level));
+  busy = true; keys.clear(); player.speed = 0; input.x = input.y = 0;
+  updateElevPanel();
+}
+function updateRide(dt) {
+  if (!ride) return;
+  const r = ride; r.t += dt;
+  const tm = r.t - 0.75;
+  if (tm > 0 && tm < r.travel) {
+    const k = tm / r.travel, lab = FLOORS[Math.round(lerp(FLOORS.indexOf(r.from), FLOORS.indexOf(r.to), smooth(0, 1, k)))];
+    if (cabShow.userData.label !== FLOOR_NAME[lab]) { setCabLabel(lab); updateElevPanel(lab); }
+    camera.position.y += Math.sin(r.t * 38) * 0.003;
+    if (!r.moved && k >= 0.5) {
+      r.moved = true;
+      const dy = floorY(r.to) - floorY(r.from);
+      player.level = r.to; collSet = collFor(r.to);
+      player.pos.y += dy; hero.root.position.y += dy; camera.position.y += dy; camLook.y += dy;
+      cabG.position.y = floorY(r.to);
+    }
+  }
+  if (r.t > 0.75 + r.travel + 0.7) {
+    ride = null; busy = false; setCabLabel(r.to); updateElevPanel();
+    const t = r.to === 0 ? ['Recepción', 'Concierge 24/7'] : r.to === 5 ? ['Penthouses', 'Nivel 5'] : [`Nivel ${r.to}`, r.to === 4 ? 'Co-work · Torre B' : 'Departamentos'];
+    showBanner(t[0], t[1]);
+    if (r.to === 4) complete('cowork');
+  }
+}
+function updateCab(dt) {
+  const P = player.pos, l = player.level, here = mode === 'play' && !cart.occupied;
+  const inside = here && inCab(P);
+  const out = l === 0 ? [CAB.x1 + 0.7, ELEV.z] : [ELEVN.x, CAB.z0 - 0.7];
+  let wantE = 0, wantN = 0;
+  if (ride) { if (ride.t > 0.75 + ride.travel) { if (l === 0) wantE = 1; else wantN = 1; } }
+  else if (inside || (here && Math.hypot(P.x - out[0], P.z - out[1]) < 2.4)) { if (l === 0) wantE = 1; else wantN = 1; }
+  cabDoors.openE = clamp(cabDoors.openE + (wantE ? 1 : -1) * dt * 1.6, 0, 1);
+  cabDoors.openN = clamp(cabDoors.openN + (wantN ? 1 : -1) * dt * 1.6, 0, 1);
+  const e = smooth(0, 1, cabDoors.openE), n = smooth(0, 1, cabDoors.openN);
+  cabDoors.E.forEach((m, i) => { m.position.z = ELEV.z + (i ? 1 : -1) * (0.4 + e * 0.76); });
+  cabDoors.N.forEach((m, i) => { m.position.x = ELEVN.x + (i ? 1 : -1) * (0.4 + n * 0.76); });
+  const show = inside && !modalOpen && !depaOpen;
+  if (show === elevPanel.classList.contains('hidden')) { elevPanel.classList.toggle('hidden', !show); if (show) updateElevPanel(); }
+}
+
+/* ---------- Puertas de los departamentos: se abren y llevan al depa en 3D ---------- */
+let depaOpen = null, doorBusy = false;
+const depaView = $('#depaView'), dvFrame = $('#dvFrame');
+function openDoor(d) {
+  if (doorBusy) return;
+  if (d.u.type === 'ph') { openUnit(d.u); toast('Penthouse', 'Aún no hay recorrido interior: pide información'); return; }
+  d.want = 1; doorBusy = true; busy = true; keys.clear(); player.speed = 0;
+  setTimeout(() => { busy = false; doorBusy = false; openDepa(d); }, 600);
+}
+function openDepa(d) {
+  const u = d.u;
+  $('#dvKicker').textContent = `${unitSub(u)} · ${STATUS_LABEL[u.status]}${u.status === 'disponible' && u.price ? ' · ' + fmtMXN(u.price) : ''}`;
+  $('#dvTitle').textContent = unitTitle(u);
+  $('#dvWa').href = unitWa(u);
+  dvFrame.src = `interiores.html?m=depa&u=${encodeURIComponent(u.id)}&v=recorrer&embed=1`;
+  depaView.classList.remove('hidden'); depaOpen = d; paused = true; keys.clear();
+  dvFrame.addEventListener('load', () => {
+    const w = dvFrame.contentWindow; if (!w || !depaOpen) return;
+    w.focus(); w.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDepa(); });
+  }, { once: true });
+  complete('puerta'); if (u.status === 'disponible') complete('depa');
+}
+function closeDepa() {
+  if (!depaOpen) return;
+  const d = depaOpen; depaOpen = null; paused = false;
+  depaView.classList.add('hidden'); dvFrame.src = 'about:blank';
+  d.want = 0; clock.getDelta(); keys.clear(); canvas.focus?.();
+}
+$('#dvClose').addEventListener('click', closeDepa);
+
+/* =========================================================================
+   Helicóptero: vuelo libre sobre el complejo y modo cámara con foto Full HD
+   ========================================================================= */
+const HELIPAD = { x: -20, z: 70 };
+const PAD_Y = Math.max(...[[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].map(([dx, dz]) => groundY(HELIPAD.x + dx, HELIPAD.z + dz))) + 0.3;
+const heli = {
+  pos: new V3(HELIPAD.x, PAD_Y, HELIPAD.z), yaw: Math.atan2(-HELIPAD.x, BZ - HELIPAD.z), vel: new V3(), vy: 0, spool: 0, state: 'parked',
+  cam: false, look: { yaw: 0, pitch: -0.3 }, zoom: 1, tiltX: 0, tiltZ: 0, lastDrag: 0, up: false, down: false, cy: 0, cp: 0.3, cd: 18,
+};
+const heliG = new THREE.Group(), heliBody = new THREE.Group(), rotor = new THREE.Group(), tailRotor = new THREE.Group();
+heliG.add(heliBody); scene.add(heliG);
+let rotorDisc = null;
+{
+  const green = std(0x2f6a49, 0.4, { metalness: 0.1 }), gold = std(0xc9a86a, 0.35, { metalness: 0.7 }), dark = std(0x1b1d1c, 0.5, { metalness: 0.3 });
+  const glass = std(0x1d2a30, 0.05, { metalness: 0.7, transparent: true, opacity: 0.8 });
+  const B = heliBody, add = (m) => { m.castShadow = true; B.add(m); return m; };
+  const body = add(new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), green)); body.scale.set(1.22, 1.1, 2.25); body.position.set(0, 1.6, 0.15);
+  const can = add(new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), glass));
+  can.rotation.x = Math.PI / 2 - 0.35; can.scale.set(1.16, 1.0, 1.1); can.position.set(0, 1.85, 1.15);
+  const ring = add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.13, 36, 1, true), gold)); ring.scale.set(1.235, 1, 2.27); ring.position.set(0, 1.28, 0.15);
+  const boom = add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.3, 4.6, 14), green)); boom.rotation.x = Math.PI / 2; boom.position.set(0, 1.95, -3.75);
+  const fin = add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.35, 0.85), green)); fin.position.set(0, 2.5, -5.85); fin.rotation.x = -0.35;
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.5), green)).position.set(0, 2.0, -5.1);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.55, 10), dark)).position.set(0, 2.92, 0.1);
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.32, 1.4), green)).position.set(0, 2.62, -0.35);
+  for (const s of [-1, 1]) {
+    const skid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.9, 8), dark)); skid.rotation.x = Math.PI / 2; skid.position.set(s * 1.05, 0.08, 0.2);
+    const tip = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 8), dark)); tip.position.set(s * 1.05, 0.22, 2.25); tip.rotation.x = 0.9;
+    for (const z of [-0.75, 1.05]) { const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), dark)); st.position.set(s * 0.86, 0.48, z); st.rotation.z = s * 0.45; }
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.52), basic(logoTex)); logo.position.set(s * 1.215, 1.68, -0.35); logo.rotation.y = s * Math.PI / 2; B.add(logo);
+  }
+  rotor.position.set(0, 3.22, 0.1); B.add(rotor);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 12), dark)).position.set(0, 3.22, 0.1);
+  for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 5.3), dark); b.position.z = 2.75; const arm = new THREE.Group(); arm.rotation.y = (i * Math.PI) / 2; arm.add(b); b.castShadow = true; rotor.add(arm); }
+  rotorDisc = new THREE.Mesh(new THREE.CircleGeometry(5.6, 40), new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0, depthWrite: false }));
+  rotorDisc.rotation.x = -Math.PI / 2; rotorDisc.position.set(0, 3.2, 0.1); B.add(rotorDisc);
+  tailRotor.position.set(0.16, 2.5, -5.95); B.add(tailRotor);
+  for (let i = 0; i < 2; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.25, 0.13), dark); b.rotation.x = (i * Math.PI) / 2; tailRotor.add(b); }
+  // helipuerto
+  const pad = cyl(7.2, 7.4, 1.2, std(0x8d8b84, 0.9), HELIPAD.x, PAD_Y - 0.6, HELIPAD.z, scene, 48); pad.receiveShadow = true;
+  const ht = textTex(512, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.fillStyle = '#9b9890'; g.beginPath(); g.arc(256, 256, 254, 0, 7); g.fill();
+    g.strokeStyle = '#f4f0e6'; g.lineWidth = 14; g.beginPath(); g.arc(256, 256, 214, 0, 7); g.stroke();
+    g.strokeStyle = '#c9a86a'; g.lineWidth = 6; g.beginPath(); g.arc(256, 256, 236, 0, 7); g.stroke();
+    g.fillStyle = '#f4f0e6'; g.font = '700 250px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', 256, 268);
+  });
+  const hm = ipl(14.2, 14.2, std(0xffffff, 0.9, { map: ht, transparent: true, alphaTest: 0.4 }), HELIPAD.x, PAD_Y + 0.02, HELIPAD.z, -Math.PI / 2, 0, scene); hm.receiveShadow = true;
+  hm.rotation.z = heli.yaw;
+  // letrero
+  const sg = new THREE.Group(); sg.position.set(HELIPAD.x + 8.6, groundY(HELIPAD.x + 8.6, HELIPAD.z - 2), HELIPAD.z - 2); sg.rotation.y = -0.6; scene.add(sg);
+  box(0.1, 1.2, 0.1, M.woodDark, 0, 0.6, 0, sg); box(1.3, 0.6, 0.06, M.woodDark, 0, 1.3, 0, sg);
+  ipl(1.2, 0.5, sign('VUELO', 'panorámico · Terra', 1.2, 0.5, '#e3c992', '#1e3a2a'), 0, 1.3, 0.035, 0, 0, sg);
+  addCircle(sg.position.x, sg.position.z, 0.3);
+}
+function placeHeli(dt) {
+  const H = heli;
+  heliG.position.copy(H.pos); heliG.rotation.y = H.yaw;
+  heliBody.rotation.x = H.tiltX; heliBody.rotation.z = H.tiltZ;
+  rotor.rotation.y += dt * 30 * H.spool; tailRotor.rotation.x += dt * 50 * H.spool;
+  rotorDisc.material.opacity = 0.13 * clamp((H.spool - 0.5) * 2, 0, 1);
+}
+const fwdOf = (yaw) => new V3(Math.sin(yaw), 0, Math.cos(yaw));
+const rightOf = (yaw) => new V3(-Math.cos(yaw), 0, Math.sin(yaw));
+function heliFloor(x, z) {
+  if (x > FOOT[0] - 3 && x < FOOT[2] + 3 && z > FOOT[1] - 3 && z < FOOT[3] + 3) return BUILDING_H + 1.5;
+  const g = groundY(x, z);
+  return insideProperty(x, z, 0) ? g + 11 : g;
+}
+const landY = (x, z) => (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 7 ? PAD_Y : groundY(x, z));
+function heliClear(x, z) {
+  // las aspas miden 5.6 m de radio: deja libre ese círculo (árboles, muros y casas)
+  for (const [cx, cz, cr] of colliders.circles) if (Math.abs(x - cx) < cr + 6 && Math.abs(z - cz) < cr + 6 && Math.hypot(x - cx, z - cz) < cr + 6) return false;
+  for (const [x0, z0, x1, z1] of colliders.boxes) if (x > x0 - 5.6 && x < x1 + 5.6 && z > z0 - 5.6 && z < z1 + 5.6) return false;
+  return !inPool(x, z, 3);
+}
+function canLand(x, z) {
+  if (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 6) return true;
+  return !insideProperty(x, z, 3) && !nearNeighbors(x, z, 2) && x > WORLD.x0 + 8 && x < WORLD.x1 - 8 && z > WORLD.z0 + 8 && z < WORLD.z1 - 8 && heliClear(x, z);
+}
+function boardHeli() {
+  if (mode !== 'play' || busy || modalOpen || heli.state !== 'parked') return;
+  if (cart.occupied) exitCart();
+  if (player.sit) standUp();
+  if (player.level !== 0) { player.level = 0; collSet = colliders; }
+  mode = 'heli'; heli.state = 'spin'; heli.vel.set(0, 0, 0); heli.vy = 0; heli.cam = false; heli.climb = 0;
+  heli.cy = heli.yaw + Math.PI; heli.cp = 0.3; heli.cd = 18;
+  hero.root.visible = false; action = null; promptEl.classList.add('hidden'); keys.clear();
+  document.body.classList.add('heli-mode'); $('#heliHud').classList.remove('hidden');
+  complete('heli');
+  toast('Helicóptero Terra', isTouch ? 'Joystick para volar · ▲ ▼ para la altura' : 'W S avanzar · A D girar · Espacio y Shift altura');
+}
+function heliLand(toPad) {
+  if (heli.state !== 'fly') return;
+  if (heli.cam) exitCam();
+  if (toPad) { heli.state = 'auto'; toast('Volviendo al helipuerto', 'Aterrizaje automático'); return; }
+  if (canLand(heli.pos.x, heli.pos.z)) { heli.state = 'land'; toast('Aterrizando', 'Espera a que se detengan las aspas'); }
+  else toast('Aquí no se puede aterrizar', 'Busca un claro en el campo o vuelve al helipuerto');
+}
+function finishLanding() {
+  const H = heli;
+  H.state = 'parked'; H.spool = 0; H.vel.set(0, 0, 0); H.vy = 0; H.tiltX = H.tiltZ = 0;
+  mode = 'play'; hero.root.visible = true; resetPose();
+  let p = H.pos.clone().addScaledVector(rightOf(H.yaw), -3.3);
+  for (const s of [-3.3, 3.3, -4.6, 4.6]) { const q = H.pos.clone().addScaledVector(rightOf(H.yaw), s); if (!blocked(q.x, q.z, 0.35)) { p = q; break; } }
+  player.pos.set(p.x, landY(p.x, p.z), p.z); player.yaw = H.yaw; player.vy = 0; player.speed = 0;
+  hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
+  camState.yaw = Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z); camState.pitch = 0.3; camState.targetDist = 8;
+  document.body.classList.remove('heli-mode'); $('#heliHud').classList.add('hidden');
+}
+const _tv = new V3();
+function updateHeli(dt) {
+  const H = heli;
+  readInput();
+  const up = keys.has('Space') || H.up, down = keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyQ') || H.down;
+  if (H.state === 'spin') { H.spool = Math.min(1, H.spool + dt / 1.6); if (H.spool >= 1) { H.state = 'fly'; H.vy = 5; H.climb = 2.6; } }
+  if (H.state === 'stop') { H.spool = Math.max(0, H.spool - dt / 1.5); if (H.spool <= 0) { finishLanding(); return; } }
+  if (H.state === 'fly' || H.state === 'land' || H.state === 'auto') {
+    let yawRate = 0, vyT = 0;
+    if (H.state === 'land') {
+      _tv.set(0, 0, 0); vyT = -clamp((H.pos.y - landY(H.pos.x, H.pos.z)) * 0.7, 2.2, 18);
+    } else if (H.state === 'auto') {
+      const dx = HELIPAD.x - H.pos.x, dz = HELIPAD.z - H.pos.z, d = Math.hypot(dx, dz);
+      if (d > 4) H.yaw = angLerp(H.yaw, Math.atan2(dx, dz), 1 - Math.exp(-dt * 2));
+      const sp = Math.min(26, d * 0.7); _tv.set(d > 0.01 ? (dx / d) * sp : 0, 0, d > 0.01 ? (dz / d) * sp : 0);
+      vyT = H.pos.y < 32 && d > 40 ? 5 : 0;
+      if (d < 1.2 && H.vel.length() < 1.2) H.state = 'land';
+    } else if (H.cam) {
+      const sp = 14 / H.zoom, f = fwdOf(H.look.yaw), r = rightOf(H.look.yaw);
+      _tv.copy(f).multiplyScalar(input.y * sp).addScaledVector(r, input.x * sp);
+      vyT = ((up ? 1 : 0) - (down ? 1 : 0)) * 7 / Math.sqrt(H.zoom);
+    } else {
+      yawRate = -input.x * 1.25;
+      _tv.copy(fwdOf(H.yaw)).multiplyScalar(input.y * 28);
+      vyT = ((up ? 1 : 0) - (down ? 1 : 0)) * 10;
+      if (H.climb > 0) { H.climb -= dt; if (!down) vyT = Math.max(vyT, 9); }
+    }
+    H.yaw += yawRate * dt;
+    H.vel.lerp(_tv, 1 - Math.exp(-dt * (H.cam ? 3 : 1.6)));
+    H.vy = lerp(H.vy, vyT, 1 - Math.exp(-dt * 3));
+    H.pos.addScaledVector(H.vel, dt); H.pos.y += H.vy * dt;
+    H.pos.x = clamp(H.pos.x, -300, 300); H.pos.z = clamp(H.pos.z, -240, 380);
+    if (H.state === 'land') {
+      const ly = landY(H.pos.x, H.pos.z);
+      if (H.pos.y <= ly) { H.pos.y = ly; H.state = 'stop'; }
+    } else {
+      const fl = heliFloor(H.pos.x, H.pos.z) + 2.2;
+      if (H.pos.y < fl) { H.pos.y = lerp(H.pos.y, fl, 1 - Math.exp(-dt * 4)); H.vy = Math.max(H.vy, 0); }
+      H.pos.y = Math.min(H.pos.y, 190);
+    }
+    const fs = H.vel.dot(fwdOf(H.yaw)), ss = H.vel.dot(rightOf(H.yaw));
+    H.tiltX = lerp(H.tiltX, (fs / 28) * 0.22, 1 - Math.exp(-dt * 3));
+    H.tiltZ = lerp(H.tiltZ, -yawRate * 0.1 - (ss / 14) * 0.18, 1 - Math.exp(-dt * 3));
+  }
+  player.pos.set(H.pos.x, groundY(H.pos.x, H.pos.z), H.pos.z); player.yaw = H.yaw;
+  // HUD
+  const alt = Math.max(0, H.pos.y - landY(H.pos.x, H.pos.z));
+  $('#hAlt').textContent = `${Math.round(alt)} m de altura`;
+  $('#hInfo').textContent = H.state === 'spin' ? 'Encendiendo rotor…' : H.state === 'land' || H.state === 'stop' ? 'Aterrizando…' : H.state === 'auto' ? 'Volviendo al helipuerto…' : `${Math.round(H.vel.length() * 3.6)} km/h`;
+  if (H.cam) return;
+  if (performance.now() - H.lastDrag > 1600) H.cy = angLerp(H.cy, H.yaw + Math.PI, 1 - Math.exp(-dt * 1.5));
+  const off = new V3(Math.sin(H.cy) * Math.cos(H.cp), Math.sin(H.cp), Math.cos(H.cy) * Math.cos(H.cp));
+  const tgt = H.pos.clone().add(new V3(0, 2, 0)), want = tgt.clone().addScaledVector(off, H.cd);
+  want.y = Math.max(want.y, groundY(want.x, want.z) + 1.5);
+  camera.position.lerp(want, 1 - Math.exp(-dt * 5)); camLook.lerp(tgt, 1 - Math.exp(-dt * 10)); camera.lookAt(camLook);
+}
+const _hf = new V3();
+function heliFocus() {
+  const H = heli;
+  if (H.cam) {
+    const L = H.look, dy = Math.sin(L.pitch);
+    const t = dy < -0.05 ? Math.min(450, (H.pos.y + 1.4) / -dy) : 120;
+    return _hf.set(H.pos.x + Math.sin(L.yaw) * Math.cos(L.pitch) * t, 0, H.pos.z + Math.cos(L.yaw) * Math.cos(L.pitch) * t);
+  }
+  return H.pos.y - groundY(H.pos.x, H.pos.z) < 25 ? _hf.copy(H.pos) : _hf.set(H.pos.x, 0, H.pos.z);
+}
+
+/* ---------- Modo cámara: encuadre 16:9, zoom y foto Full HD ---------- */
+const BASE_FOV = 58;
+const camTouches = new Map();
+let camRect = { x: 0, y: 0, w: 1, h: 1 }, shots = 0;
+function layoutCam() {
+  const W = innerWidth, Hh = innerHeight, top = isTouch ? 58 : 70, bot = isTouch ? (Hh > W ? 330 : 96) : 150;
+  const w = Math.max(160, Math.min(W - 24, ((Hh - top - bot) * 16) / 9)), h = (w * 9) / 16;
+  camRect = { x: (W - w) / 2, y: top + (Hh - top - bot - h) / 2, w, h };
+  Object.assign($('#camFrame').style, { left: `${camRect.x}px`, top: `${camRect.y}px`, width: `${w}px`, height: `${h}px` });
+}
+function setZoom(z) { heli.zoom = clamp(z, 1, 8); $('#camZoom').value = heli.zoom; }
+function enterCam() {
+  if (heli.state !== 'fly' || heli.cam) return;
+  heli.cam = true; heli.look.yaw = heli.yaw; heli.look.pitch = -0.28; setZoom(1); heliG.visible = false;
+  document.body.classList.add('cam-mode'); $('#heliHud').classList.add('hidden'); $('#camHud').classList.remove('hidden');
+  layoutCam();
+}
+function exitCam() {
+  if (!heli.cam) return;
+  heli.cam = false; heliG.visible = true;
+  camera.fov = BASE_FOV; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  heli.cy = heli.look.yaw + Math.PI;
+  document.body.classList.remove('cam-mode'); $('#camHud').classList.add('hidden'); $('#heliHud').classList.remove('hidden');
+}
+function updateCamMode() {
+  const H = heli, L = H.look;
+  const dir = new V3(Math.sin(L.yaw) * Math.cos(L.pitch), Math.sin(L.pitch), Math.cos(L.yaw) * Math.cos(L.pitch));
+  camera.position.copy(H.pos).add(new V3(0, 1.4, 0));
+  camera.lookAt(camLook.copy(camera.position).add(dir));
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) / H.zoom));
+  camera.aspect = 16 / 9; camera.updateProjectionMatrix();
+  $('#camInfo').textContent = `${H.zoom.toFixed(1)}×  ·  ${Math.round(H.pos.y - landY(H.pos.x, H.pos.z))} m`;
+}
+const _cc = new THREE.Color();
+function renderView() {
+  if (mode === 'heli' && heli.cam) {
+    const f = camRect, y = innerHeight - f.y - f.h, ca = renderer.getClearAlpha();
+    renderer.getClearColor(_cc);
+    renderer.setScissorTest(false); renderer.setClearColor(0x050706, 1); renderer.clear();
+    renderer.setViewport(f.x, y, f.w, f.h); renderer.setScissor(f.x, y, f.w, f.h); renderer.setScissorTest(true);
+    renderer.render(scene, camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setClearColor(_cc, ca);
+  } else renderer.render(scene, camera);
+}
+async function shootFullHD() {
+  if (!heli.cam || modalOpen) return;
+  const pr = renderer.getPixelRatio();
+  renderer.setPixelRatio(1); renderer.setSize(1920, 1080, false);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, 1920, 1080);
+  camera.aspect = 16 / 9; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.92);
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+  const fl = $('#flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+  shots++; complete('foto');
+  let href = url;
+  try { href = URL.createObjectURL(await (await fetch(url)).blob()); } catch (e) { /* se usa el data URL */ }
+  openModal(`<div class="shot"><img src="${href}" alt="Foto aérea de Terra Golf Living"><div class="shot-side">
+    <p class="kicker">Foto aérea · Full HD</p><h3>Tu toma de Terra</h3><p>1920 × 1080 px, lista para guardar o compartir.</p>
+    <div class="shot-actions"><a class="btn btn-gold btn-sm" href="${href}" download="terra-golf-living-aerea-${shots}.jpg">Descargar foto</a>
+    <button class="btn btn-ghost btn-sm" data-close>Seguir tomando fotos</button></div>
+    <p class="render-note">Recorrido ilustrativo: es una simulación 3D, no una fotografía real.</p></div></div>`);
+}
+{
+  const hold = (el, on, off) => {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); on(); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, off);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+  hold($('#hUp'), () => (heli.up = true), () => (heli.up = false));
+  hold($('#hDown'), () => (heli.down = true), () => (heli.down = false));
+  $('#hLand').addEventListener('click', () => heliLand(false));
+  $('#hPad').addEventListener('click', () => heliLand(true));
+  $('#hCamBtn').addEventListener('click', enterCam);
+  $('#camExit').addEventListener('click', exitCam);
+  $('#camShot').addEventListener('click', shootFullHD);
+  $('#camZoom').addEventListener('input', (e) => setZoom(+e.target.value));
+  $('#camIn').addEventListener('click', () => setZoom(heli.zoom * 1.3));
+  $('#camOut').addEventListener('click', () => setZoom(heli.zoom / 1.3));
+  $('#btnHeli').addEventListener('click', boardHeli);
+  hold($('#cUp'), () => (heli.up = true), () => (heli.up = false));
+  hold($('#cDown'), () => (heli.down = true), () => (heli.down = false));
+  // pellizco para zoom en el modo cámara
+  const touches = camTouches; let pinchD = 0;
+  const tdist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  canvas.addEventListener('pointerdown', (e) => { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) pinchD = tdist(); });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size === 2 && mode === 'heli' && heli.cam) { const d = tdist(); if (pinchD) setZoom(heli.zoom * (d / pinchD)); pinchD = d; }
+  });
+  const endT = (e) => { touches.delete(e.pointerId); pinchD = 0; };
+  canvas.addEventListener('pointerup', endT); canvas.addEventListener('pointercancel', endT);
+}
+
 function sitAt(k) {
   player.sit = k; player.speed = 0; complete('cowork');
   toast('Wi-Fi 24/7', 'Ya estás conectado');
@@ -2018,7 +2550,14 @@ function updateInterior(dt) {
   const P = player.pos;
   lobbyG.visible = mode !== 'dispo' && player.level === 0 && Math.hypot(P.x, P.z - (LOBBY.z0 + LOBBY.z1) / 2) < 70;
   coworkG.visible = player.level === 4 && mode !== 'dispo';
-  const mv = mode !== 'dispo' && player.level === 0;
+  for (const l of FLOORS) floorG[l].visible = mode !== 'dispo' && (l === 0 ? lobbyG.visible : player.level === l);
+  cabG.visible = mode !== 'dispo' && mode !== 'heli' && (player.level !== 0 || lobbyG.visible);
+  const indoors = mode === 'play' && player.level !== 0 && !!roomOf(P);
+  if ((nucleo.material[0] === HIDE) !== indoors) { nucleo.material[0] = indoors ? HIDE : nucleoSides[0]; nucleo.material[1] = indoors ? HIDE : nucleoSides[1]; }
+  if (!ride) cabG.position.y = floorY(player.level);
+  updateCab(dt);
+  for (const d of unitDoors) { d.open = clamp(d.open + (d.want ? 1 : -1) * dt * 2.2, 0, 1); d.pivot.rotation.y = -1.35 * smooth(0, 1, d.open); }
+  const mv = mode !== 'dispo' && mode !== 'heli' && player.level === 0;
   for (const m of markers) m.group.visible = mv;
   for (const d of doors) {
     const near = !cart.occupied && mode === 'play' && player.level === d.level && Math.hypot(P.x - d.x, P.z - d.z) < (d.kind === 'elev' ? 2.2 : 3.4);
@@ -2030,7 +2569,7 @@ function updateInterior(dt) {
   routerLeds.color.setHex(Math.sin(elapsed * 9) > 0 ? 0x3dff8a : 0x0f5a2c);
   if (!lobbyG.visible) return;
   // concierge: respira, voltea a verte y saluda la primera vez que entras
-  const c = concierge, inLobby = player.level === 0 && roomOf(P) === IN_LOBBY;
+  const c = concierge, inLobby = player.level === 0 && inRect(LOBBY_R, P);
   const dx = P.x - c.root.position.x, dz = P.z - c.root.position.z, dist = Math.hypot(dx, dz);
   let want = -Math.PI / 2;
   if (inLobby) want += clamp(angLerp(0, Math.atan2(dx, dz) + Math.PI / 2, 1), -0.75, 0.75);
@@ -2383,7 +2922,7 @@ function updateGolf(dt) {
 }
 
 function tick() {
-  frame(Math.min(clock.getDelta(), 0.05));
+  if (!paused) frame(Math.min(clock.getDelta(), 0.05));
   requestAnimationFrame(tick);
 }
 function frame(dt) {
@@ -2407,6 +2946,9 @@ function frame(dt) {
     updateFollowCam(dt);
     updateAction();
     if (player.level === 0) checkZones(player.pos.x, player.pos.z);
+  } else if (mode === 'heli') {
+    if (!modalOpen) updateHeli(dt);
+    if (heli.cam) updateCamMode();
   } else if (mode === 'golf') {
     if (!modalOpen) updateGolf(dt);
   } else if (mode === 'dispo' && dispoCam) {
@@ -2421,7 +2963,7 @@ function frame(dt) {
     }
   }
 
-  placeCart(dt);
+  placeCart(dt); placeHeli(dt); updateRide(dt);
   updateInterior(dt); updateSplash(dt);
 
   // marcadores y pines
@@ -2430,12 +2972,12 @@ function frame(dt) {
   for (const p of pins) { p.visible = showPins; p.material.opacity = 0.75 + Math.sin(elapsed * 3) * 0.25; }
 
   // sol y sombras siguen al jugador
-  const focus = mode === 'play' ? player.pos : mode === 'golf' ? golf.ball : new V3(0, 0, 0);
+  const focus = mode === 'play' ? player.pos : mode === 'heli' ? heliFocus() : mode === 'golf' ? golf.ball : new V3(0, 0, 0);
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 120);
   sky.position.copy(camera.position);
 
-  if (mode === 'play' && (mmTick++ % 2 === 0)) drawMinimap();
-  renderer.render(scene, camera);
+  if ((mode === 'play' || mode === 'heli') && (mmTick++ % 2 === 0)) drawMinimap();
+  renderView();
 }
 
 /* =========================================================================
@@ -2458,8 +3000,9 @@ $('#startBtn').addEventListener('click', () => {
 });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  if (heli.cam) layoutCam();
 });
 // Ganchos para pruebas automáticas (no afectan al usuario)
 document.fonts?.ready.then(redrawText);
-window.__terra = { scene, camera, renderer, player, cart, camState, keys, complete, enterDispo, UNITS, golf, startGolf, exitGolf, golfCharge, rideElevator, openFlyers, openConcierge, sitAt, doAction: () => doAction(), get action() { return action; }, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); return mode; } };
+window.__terra = { scene, camera, renderer, player, cart, camState, keys, complete, enterDispo, UNITS, golf, startGolf, exitGolf, golfCharge, rideTo, enterCab, openDepa, closeDepa, unitDoors, heli, boardHeli, heliLand, enterCam, exitCam, setZoom, shootFullHD, get mode() { return mode; }, openFlyers, openConcierge, sitAt, doAction: () => doAction(), get action() { return action; }, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); return mode; } };
 requestAnimationFrame(tick);

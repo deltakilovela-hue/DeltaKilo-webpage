@@ -63,6 +63,7 @@
     <div class="hud-buttons">
       <button class="hbtn" id="btnDispo" title="Ver disponibilidad (Tab)"><span>▦</span>Disponibilidad</button>
       <button class="hbtn" id="btnGallery" title="Galería de renders (G)"><span>◧</span>Renders</button>
+      <button class="hbtn hbtn-heli" id="btnHeli" title="Vuelo en helicóptero sobre el complejo"><span>✈</span>Helicóptero</button>
       <a class="hbtn" href="interiores.html?m=depa" title="El departamento en 3D, por dentro"><span>⌗</span>Depa 3D</a>
       <a class="hbtn" href="interiores.html?m=villa" title="La villa en 3D, por dentro"><span>⌂</span>Villa 3D</a>
       <a class="hbtn hbtn-wa" id="btnWa" target="_blank" rel="noopener"><span>✆</span>WhatsApp</a>
@@ -103,8 +104,49 @@
   <p class="golf-hint"><kbd>A</kbd><kbd>D</kbd> apuntar · mantén <kbd>Espacio</kbd> para la fuerza y suelta para pegarle · <kbd>Esc</kbd> salir</p>
 </div>
 
-<!-- Transición del elevador -->
+<!-- Transición -->
 <div id="fade"><span></span></div>
+
+<!-- Elevador: tablero de pisos -->
+<div id="elevPanel" class="elev-panel hidden">
+  <div class="elev-now"><b id="elevNow">PB</b><span id="elevSub">Recepción</span></div>
+  <div id="elevBtns" class="elev-btns"></div>
+  <p class="elev-hint">Elige un piso<span class="kb"> · teclas 1 a 5</span></p>
+</div>
+
+<!-- Depa por dentro (desde su puerta) -->
+<div id="depaView" class="depa-view hidden">
+  <div class="dv-bar">
+    <div class="dv-t"><small id="dvKicker"></small><b id="dvTitle"></b></div>
+    <a id="dvWa" class="btn btn-gold btn-sm dv-wa" target="_blank" rel="noopener">WhatsApp</a>
+    <button id="dvClose" class="btn btn-ghost btn-sm">Salir al pasillo ✕</button>
+  </div>
+  <iframe id="dvFrame" title="Recorrido del departamento por dentro"></iframe>
+</div>
+
+<!-- Helicóptero -->
+<div id="heliHud" class="heli-hud hidden">
+  <div class="heli-info"><p class="kicker">Helicóptero Terra</p><b id="hAlt">0 m de altura</b><span id="hInfo"></span></div>
+  <div class="heli-btns">
+    <button id="hCamBtn" class="hb hb-gold"><span>◉</span> Modo cámara <kbd>C</kbd></button>
+    <button id="hLand" class="hb">Aterrizar aquí <kbd>E</kbd></button>
+    <button id="hPad" class="hb">Volver al helipuerto <kbd>H</kbd></button>
+  </div>
+  <div class="heli-alt"><button id="hUp" class="tbtn" aria-label="Subir">▲</button><button id="hDown" class="tbtn" aria-label="Bajar">▼</button></div>
+  <p class="heli-keys"><kbd>W</kbd><kbd>S</kbd> avanzar · <kbd>A</kbd><kbd>D</kbd> girar · <kbd>Espacio</kbd> subir · <kbd>Shift</kbd> bajar · arrastra para mirar</p>
+</div>
+<div id="camHud" class="cam-hud hidden">
+  <div id="camFrame" class="cam-frame"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="cam-cross"></i>
+    <span class="cam-rec">● Full HD · 1920 × 1080</span><span id="camInfo" class="cam-info"></span></div>
+  <div class="cam-bar">
+    <button id="camExit" class="hb">✕ Salir</button>
+    <div class="cam-zoom"><button id="camOut" class="hb" aria-label="Alejar">−</button><input id="camZoom" type="range" min="1" max="8" step="0.05" value="1" aria-label="Zoom"><button id="camIn" class="hb" aria-label="Acercar">+</button></div>
+    <button id="camShot" class="cam-shot" aria-label="Tomar foto Full HD"></button>
+    <div class="heli-alt"><button id="cUp" class="tbtn" aria-label="Subir">▲</button><button id="cDown" class="tbtn" aria-label="Bajar">▼</button></div>
+  </div>
+  <p class="cam-keys">Arrastra para encuadrar · rueda o pellizco para el zoom · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover · <kbd>Enter</kbd> foto · <kbd>C</kbd> salir</p>
+</div>
+<div id="flash"></div>
 
 <!-- Modo disponibilidad -->
 <div id="dispo" class="hidden">

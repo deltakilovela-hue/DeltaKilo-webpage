@@ -98,3 +98,6 @@ body.mode-recorrer .legal { color: rgba(244,237,225,.6); text-shadow: 0 1px 2px 
   .i-lightbox .nav { width: 38px; height: 52px; }
   .legal { font-size: 9.5px; bottom: calc(8px + var(--safe-b)); }
 }
+
+/* Abierto dentro del recorrido (desde la puerta del depa) */
+.embed .p-back, .embed .i-tabs { display: none !important; }

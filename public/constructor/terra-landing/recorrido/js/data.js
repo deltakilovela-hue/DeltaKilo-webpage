@@ -120,6 +120,9 @@ export const MISSIONS = [
   { id: 'juegos', text: 'Conoce el área de juegos' },
   { id: 'carrito', text: 'Súbete al carrito de golf' },
   { id: 'depa', text: 'Encuentra un depa disponible' },
+  { id: 'puerta', text: 'Entra a un depa desde su puerta' },
+  { id: 'heli', text: 'Vuela en helicóptero' },
+  { id: 'foto', text: 'Toma una foto aérea Full HD' },
 ];
 
 // Zonas: al entrar aparece el nombre en pantalla.
