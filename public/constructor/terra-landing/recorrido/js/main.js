@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   UNITS, HOTSPOTS, MISSIONS, ZONES, FACADE_PX, STATUS_LABEL, STATUS_COLOR,
-  fmtMXN, unitTitle, unitSub, unitWa, WA_GENERAL, WA_VISITA, AS_OF,
+  fmtMXN, unitTitle, unitSub, unitWa, WA_GENERAL, WA_VISITA, AS_OF, waLink, WHATSAPP,
 } from './data.js';
 
 /* =========================================================================
@@ -154,9 +154,10 @@ const DROP = 2.4;                                            // el campo de golf
 /* Entorno según la vista satelital (Google Maps, dic 2026). El desarrollo mira al suroeste:
    −z = noreste (C. del Flamenco y Av. del Delfín), +z = suroeste (campo de golf),
    −x = noroeste (Green Drive), +x = sureste (edificio largo y Mazatlán International Center). */
-const GREEN = { x: 4, z: 196, r: 13 };   // hoyo 1: sale junto a Green Drive y termina frente al desarrollo
-const TEE = { x: -128, z: -4 };
-const FAIRWAY = [[-128, -4], [-112, 40], [-86, 86], [-50, 136], [-14, 176], [4, 196]];
+const GREEN = { x: 4, z: 196, r: 13 };   // hoyo 1: sale del paso al campo junto al ala oriente y termina frente al desarrollo
+const TEE = { x: 33, z: 58 };
+const FAIRWAY = [[33, 58], [31, 92], [24, 128], [13, 164], [4, 196]];
+const HOLE_W = { tee: { x: -128, z: -4 }, green: { x: -54, z: 146, r: 12 }, fairway: [[-128, -4], [-112, 40], [-86, 86], [-62, 128], [-54, 146]] };   // hoyo vecino, sale junto a Green Drive
 const CARTPATH = [[27, 44], [22, 62], [2, 82], [-30, 100], [-40, 130], [-14, 160], [16, 186], [24, 206]];
 const CARTPATH2 = [[27, 44], [60, 58], [120, 48], [168, 24], [232, 6]];
 const HOLE2 = { tee: { x: 172, z: -8 }, green: { x: 300, z: 104, r: 14 }, fairway: [[172, -8], [205, 20], [245, 52], [282, 86], [300, 104]] };
@@ -204,6 +205,9 @@ const arcA = (i) => ((i - 1) / PN) * Math.PI;
 // tramos del frente curvo que llevan borde infinito (el resto lleva coronamiento de piedra)
 const isFront = (i, j) => j === i + 1 && i >= 1 && j <= PN + 1 && arcA(i) >= 0.4 - 1e-6 && arcA(j) <= Math.PI - 0.4 + 1e-6;
 const poolArc = (t, m) => [POOL.x + (POOL.rx + m) * Math.cos(t), POOL.z + (POOL.rz + m) * Math.sin(t)];
+const WATER_Y = -0.13, POOL_FLOOR = -1.25;
+// tramo frontal (borde infinito): no se puede cruzar
+function poolFrontArc(x, z) { if (z <= POOL.z) return false; const t = Math.atan2((z - POOL.z) / POOL.rz, (x - POOL.x) / POOL.rx); return t > 0.35 && t < Math.PI - 0.35; }
 function meshH(x, z) { return inPool(x, z, z > POOL.z ? 1.6 : 2.2) ? -1.8 : heightAt(x, z); }
 
 // Mapa pintado (también es la base del minimapa)
@@ -254,11 +258,11 @@ function paintWorld(g, X, Z, S, size) {
       g.fillStyle = dry ? 'rgba(160,142,96,.16)' : 'rgba(58,86,36,.2)'; ell(g, x + (rr() - 0.5) * 50, z + (rr() - 0.5) * 50, a, a * (0.5 + rr() * 0.5), rr() * 3); }
   }
   // campo de golf: rough, fairways con franjas de corte, tees, greens, bunkers y camino de carritos
-  const fws = [FAIRWAY, HOLE2.fairway, ...FAR_FAIRWAYS];
+  const fws = [FAIRWAY, HOLE2.fairway, HOLE_W.fairway, ...FAR_FAIRWAYS];
   g.strokeStyle = '#5f893b'; for (const fw of fws) stroke(g, fw, 74);
   for (const fw of fws) stripes(g, size, (k) => stroke(k, fw, 34), '#6ea842', '#79b24c', 5 * S, 0.6);
-  for (const t of [TEE, HOLE2.tee]) stripes(g, size, (k) => { k.beginPath(); k.arc(X(t.x), Z(t.z), 6 * S, 0, 7); k.fill(); }, '#80b955', '#89c05c', 1.2 * S, 0);
-  for (const gr of [GREEN, HOLE2.green]) stripes(g, size, (k) => ell(k, gr.x, gr.z, gr.r, gr.r * 0.85, 0.3), '#86c157', '#90c960', 1.4 * S, 0.9);
+  for (const t of [TEE, HOLE2.tee, HOLE_W.tee]) stripes(g, size, (k) => { k.beginPath(); k.arc(X(t.x), Z(t.z), 6 * S, 0, 7); k.fill(); }, '#80b955', '#89c05c', 1.2 * S, 0);
+  for (const gr of [GREEN, HOLE2.green, HOLE_W.green]) stripes(g, size, (k) => ell(k, gr.x, gr.z, gr.r, gr.r * 0.85, 0.3), '#86c157', '#90c960', 1.4 * S, 0.9);
   g.fillStyle = '#e6d6a8'; g.strokeStyle = 'rgba(120,100,60,.5)'; g.lineWidth = Math.max(1, 0.5 * S);
   for (const [x, z, a, b2, r] of BUNKERS) { ell(g, x, z, a, b2, r); g.stroke(); }
   g.strokeStyle = '#cdc5b0'; stroke(g, CARTPATH, 2.6); stroke(g, CARTPATH2, 2.6);
@@ -416,6 +420,13 @@ const S = 46 / FW;
 const wx = (px) => (px - (FACADE_PX.x0 + FACADE_PX.x1) / 2) * S;
 const wy = (py) => (FACADE_PX.y1 - py) * S;
 const BUILDING_H = FH * S;
+// Recepción en la planta baja del núcleo y co-work en el piso 4 de la Torre B (lado poniente)
+const pxAt = (x) => x / S + (FACADE_PX.x0 + FACADE_PX.x1) / 2, pyAt = (y) => FACADE_PX.y1 - y / S;
+const LOBBY = { x0: -4.6, x1: 4.6, z0: BZ - 16, z1: BZ, h: 3.6 };
+const LEVEL_H = (wy(367) - wy(860)) / 4, L4_Y = LEVEL_H * 3;
+const COWORK = { x0: -15.5, x1: -6.9, z0: BZ - 13.5, z1: BZ };
+const ELEV = { z: BZ - 11, x0: -6.9, x1: LOBBY.x0 };   // cabina de doble puerta entre la recepción y el co-work
+const HIDE = new THREE.MeshBasicMaterial({ visible: false });
 
 function stuccoTex(bands) {
   return canvasTex(256, 256, (g, w, h) => {
@@ -445,16 +456,20 @@ const roofMat = std(0xcfc6b8, 0.95);
 // Bloque principal: coordenadas locales con la fachada en z = 0; el grupo se recorre al fondo del terreno
 const building = new THREE.Group(); building.position.z = BZ; scene.add(building);
 const buildingMeshes = [];
-function block(px0, py0, px1, py1, zBack, zFront) {
+function block(px0, py0, px1, py1, zBack, zFront, over = {}) {
   const w = (px1 - px0) * S, h = (py1 - py0) * S, d = zFront - zBack, lv = Math.max(1, h / 3.7);
   const mats = [tiled(sideTexBase, d / 4, lv), tiled(sideTexBase, d / 4, lv), roofMat, roofMat, facadeMat(px0, py0, px1, py1), tiled(backTexBase, w / 4.2, lv)];
+  for (const k in over) mats[k] = over[k];
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
   m.position.set((wx(px0) + wx(px1)) / 2, (wy(py0) + wy(py1)) / 2, (zBack + zFront) / 2);
   m.castShadow = m.receiveShadow = true; building.add(m); buildingMeshes.push(m); return m;
 }
-block(123, 367, 1477, 860, -16, 0);      // niveles 1-4
+// niveles 1-4, con la planta baja del centro abierta para la recepción
+block(123, 367, pxAt(LOBBY.x0), 860, -16, 0, { 0: HIDE });
+block(pxAt(LOBBY.x1), 367, 1477, 860, -16, 0, { 1: HIDE });
+block(pxAt(LOBBY.x0), 367, pxAt(LOBBY.x1), pyAt(LOBBY.h), -16, 0);
 block(160, 200, 1440, 367, -15.4, 0);    // penthouses
-block(738, 78, 862, 860, -16.6, 0.35);   // núcleo
+block(738, 78, 862, pyAt(LOBBY.h), -16.6, 0.35);   // núcleo (su planta baja es la recepción)
 {
   // pérgola: frente con el render recortado + techo de duelas
   const w = (1382 - 218) * S, h = (200 - 122) * S;
@@ -609,6 +624,7 @@ function nearNeighbors(x, z, m = 0) {
     Math.abs(z - FLAMENCO_Z) < 7 + m || distToPath(x, z, WEST_ST) < 26 + m;
 }
 const onGolf = (x, z, m = 0) => distToPath(x, z, FAIRWAY) < 21 + m || distToPath(x, z, HOLE2.fairway) < 21 + m || Math.hypot(x - GREEN.x, z - GREEN.z) < 24 + m ||
+  distToPath(x, z, HOLE_W.fairway) < 21 + m || Math.hypot(x - HOLE_W.green.x, z - HOLE_W.green.z) < 20 + m || Math.hypot(x - HOLE_W.tee.x, z - HOLE_W.tee.z) < 10 + m ||
   distToPath(x, z, CARTPATH) < 4 + m || distToPath(x, z, CARTPATH2) < 4 + m || Math.hypot(x - TEE.x, z - TEE.z) < 10 + m || Math.hypot(x - HOLE2.tee.x, z - HOLE2.tee.z) < 10 + m;
 // Palmeras y árboles del campo de golf
 const golfPalms = [], golfTrees = [];
@@ -949,6 +965,14 @@ for (const dx of [-2, 2]) { const tm = new THREE.Mesh(new THREE.SphereGeometry(0
   f.geometry.translate(0.45, 0, 0); f.position.set(x + 0.04, FAR_GROUND + 2.3, z); f.rotation.y = 0.4; scene.add(f);
 }
 
+// Bandera del hoyo vecino (Green Drive)
+{
+  const { x, z } = HOLE_W.green, y = heightAt(x, z);
+  cyl(0.03, 0.03, 2.6, M.white, x, y + 1.3, z, scene, 6);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.56), std(0xd9443c, 0.8, { side: THREE.DoubleSide }));
+  f.geometry.translate(0.45, 0, 0); f.position.set(x + 0.02, y + 2.3, z); f.rotation.y = -0.5; scene.add(f);
+}
+
 /* =========================================================================
    Alas bajas, jardín central y azotea con jacuzzi (vistas aéreas 1-7 y 3-4)
    ========================================================================= */
@@ -1038,25 +1062,292 @@ const groundSlats = [], roofSlats = [];
 }
 
 // Colisiones generales
-addBox(-23.2, BZ - 16.7, 23.2, BZ + 0.45);  // bloque principal
+addBox(-23.2, BZ - 16.7, LOBBY.x0 + 0.1, BZ + 0.45); addBox(LOBBY.x1 - 0.1, BZ - 16.7, 23.2, BZ + 0.45);   // bloque principal (sin la recepción)
 addBox(-61, -73, -59, 46); addBox(59, -73, 61, 46);
 addBox(-61, -73, -5, -71); addBox(5, -73, 61, -71);
 addBox(5.6, -52.5, 13.4, -40.6);           // rampa al sótano
+/* =========================================================================
+   Recepción con concierge 24/7 (planta baja del núcleo) y co-work del piso 4, Torre B
+   ========================================================================= */
+const lobbyG = new THREE.Group(), coworkG = new THREE.Group(); scene.add(lobbyG, coworkG);
+const coll4 = { boxes: [], circles: [] };   // colisiones del piso 4
+let collSet = colliders;
+const addBox4 = (x0, z0, x1, z1) => coll4.boxes.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+const doors = [];
+const routerLeds = new THREE.MeshBasicMaterial({ color: 0x3dff8a, toneMapped: false });
+const CDESK = { x: 2.6, z: BZ - 7.5 };                                     // mostrador de recepción
+const STAND = { x: -5.3, z: -17.6 };                                        // stand de Terra en el jardín, junto a la recepción
+const DESKS = [-13.3, -11.2, -9.1].map((x) => ({ x, z: COWORK.z1 - 2.2 }));   // escritorios del co-work
+const textTexs = [];
+function textTex(w, h, draw) { const t = canvasTex(w, h, draw); t.userData.draw = draw; textTexs.push(t); return t; }
+function redrawText() { for (const t of textTexs) { const c = t.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); t.userData.draw(g, c.width, c.height); t.needsUpdate = true; } }
+const ipl = (w, h, mat, x, y, z, rx, ry, parent) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.rotation.set(rx, ry, 0); m.position.set(x, y, z); parent.add(m); return m; };
+const rep = (t, rx, ry) => { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+const basic = (map, extra = {}) => new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, ...extra });
+const tileTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ebe4d6'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1600, ['rgba(150,130,100,.10)', 'rgba(255,255,255,.2)']);
+  g.strokeStyle = 'rgba(150,130,100,.35)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); }, { repeat: true });
+const oakTex = canvasTex(256, 256, (g, w, h) => {
+  for (let y = 0; y < h; y += 32) { const k = R(-10, 10); g.fillStyle = `rgb(${196 + k},${160 + k},${118 + k})`; g.fillRect(0, y, w, 32);
+    g.fillStyle = 'rgba(90,60,30,.2)'; g.fillRect(0, y, w, 2); g.fillRect(((y / 32) % 2) * 128 + R(0, 60), y, 2, 32);
+    g.fillStyle = 'rgba(120,80,40,.08)'; for (let i = 0; i < 14; i++) g.fillRect(rand() * w, y + 4 + rand() * 24, R(20, 80), 1); }
+}, { repeat: true });
+const glassMat = std(0xb8d0d4, 0.05, { metalness: 0.2, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+const frameMat = std(0x4a3a28, 0.45, { metalness: 0.5 });
+const wallMat = std(0xf2ede4, 0.92), steel = std(0xbdb8ae, 0.3, { metalness: 0.75 }), blackMat = std(0x222222, 0.6);
+const potGeo = plantGeo(13);
+function potPlant(x, z, s, parent, coll) {
+  cyl(0.28 * s, 0.22 * s, 0.55 * s, std(0xd8cfc0, 0.8), x, 0.275 * s, z, parent, 16);
+  const p = new THREE.Mesh(potGeo, leafMat); p.scale.setScalar(1.1 * s); p.position.set(x, 0.5 * s, z); parent.add(p);
+  if (coll) coll.circles.push([x, z, 0.35 * s]);
+}
+// paños de cristal con manguetes
+function glazing(a, b, z, y0, h, parent) {
+  const w = b - a, gl = box(w, h, 0.03, glassMat, (a + b) / 2, y0 + h / 2, z, parent, false); gl.renderOrder = 2;
+  const n = Math.max(1, Math.round(w / 1.5));
+  for (let i = 0; i <= n; i++) box(0.07, h, 0.1, frameMat, a + (w * i) / n, y0 + h / 2, z, parent, false);
+  box(w, 0.1, 0.14, frameMat, (a + b) / 2, y0 + 0.05, z, parent, false);
+  box(w, 0.1, 0.14, frameMat, (a + b) / 2, y0 + h - 0.05, z, parent, false);
+}
+// fachada acristalada con puerta corrediza automática al centro (s: lado hacia el interior)
+function storefront(x0, x1, z, h, s, parent) {
+  const hw = 1.25;
+  glazing(x0, -hw, z, 0, h, parent); glazing(hw, x1, z, 0, h, parent);
+  box(hw * 2, 0.09, 0.12, frameMat, 0, 2.66, z, parent, false);
+  const tr = box(hw * 2, h - 2.7, 0.03, glassMat, 0, (2.7 + h) / 2, z, parent, false); tr.renderOrder = 2;
+  const panel = () => {
+    const p = new THREE.Group(); parent.add(p); p.position.z = z + s * 0.07;
+    const gl = box(hw - 0.04, 2.6, 0.025, glassMat, 0, 1.3, 0, p, false); gl.renderOrder = 2;
+    for (const sx of [-1, 1]) box(0.05, 2.6, 0.06, frameMat, sx * (hw / 2 - 0.03), 1.3, 0, p, false);
+    box(hw - 0.04, 0.06, 0.06, frameMat, 0, 0.03, 0, p, false); box(hw - 0.04, 0.06, 0.06, frameMat, 0, 2.57, 0, p, false);
+    return p;
+  };
+  doors.push({ kind: 'slide', a: panel(), b: panel(), x: 0, z, hw, level: 0, open: 0 });
+}
+// puerta de elevador en un muro x = xw; s = +1 abre hacia +x, -1 hacia -x
+const cabWall = std(0xa88d6a, 0.45, { side: THREE.BackSide }), cabFloor = std(0x3a332c, 0.6, { side: THREE.BackSide }), cabTop = std(0xf3ead8, 0.6, { side: THREE.BackSide });
+function elevatorFront(xw, y0, s, level, parent) {
+  const z = ELEV.z, x = xw + s * 0.03;
+  for (const dz of [-0.86, 0.86]) box(0.1, 2.5, 0.12, M.bronze, x, y0 + 1.25, z + dz, parent, false);
+  box(0.1, 0.14, 1.84, M.bronze, x, y0 + 2.55, z, parent, false);
+  const ind = textTex(128, 64, (g, w, h) => { g.fillStyle = '#121412'; g.fillRect(0, 0, w, h); g.fillStyle = '#e3c992'; g.font = '600 40px Jost, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(level === 4 ? '4' : 'PB', w / 2, h / 2 + 2); });
+  ipl(0.36, 0.18, basic(ind, { transparent: false }), xw + s * 0.02, y0 + 2.86, z, 0, s * Math.PI / 2, parent);
+  box(0.04, 0.32, 0.12, steel, xw + s * 0.02, y0 + 1.15, z - 1.15, parent, false);
+  const btn = new THREE.Mesh(new THREE.CircleGeometry(0.028, 12), M.lamp); btn.position.set(xw + s * 0.045, y0 + 1.2, z - 1.15); btn.rotation.y = s * Math.PI / 2; parent.add(btn);
+  const a = box(0.03, 2.4, 0.8, steel, xw + s * 0.02, y0 + 1.2, z - 0.4, parent, false);
+  const b = box(0.03, 2.4, 0.8, steel, xw + s * 0.02, y0 + 1.2, z + 0.4, parent, false);
+  doors.push({ kind: 'elev', a, b, x: xw + s * 1.0, z, level, open: 0 });
+  // cabina (se ve por dentro al abrir)
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(ELEV.x1 - ELEV.x0 - 0.12, 2.6, 1.7), [cabWall, cabWall, cabTop, cabFloor, cabWall, cabWall]);
+  cab.position.set((ELEV.x0 + ELEV.x1) / 2, y0 + 1.3, z); parent.add(cab);
+}
+// muro con vano de puerta en ELEV.z (vano de 1.6 x 2.5)
+function wallWithDoor(xw, y0, len, z0, h, ry, parent) {
+  const zA = ELEV.z - 0.8, zB = ELEV.z + 0.8, z1 = z0 + len;
+  ipl(zA - z0, h, wallMat, xw, y0 + h / 2, (z0 + zA) / 2, 0, ry, parent);
+  ipl(z1 - zB, h, wallMat, xw, y0 + h / 2, (zB + z1) / 2, 0, ry, parent);
+  ipl(1.6, h - 2.5, wallMat, xw, y0 + 2.5 + (h - 2.5) / 2, ELEV.z, 0, ry, parent);
+}
+const lightGeo = new THREE.CircleGeometry(0.17, 16);
+function ceilingLights(x0, x1, z0, z1, y, parent) {
+  for (let x = x0 + 1.6; x < x1 - 0.8; x += 2.6) for (let z = z0 + 1.8; z < z1 - 0.8; z += 3.2) {
+    const l = new THREE.Mesh(lightGeo, M.lamp); l.rotation.x = Math.PI / 2; l.position.set(x, y - 0.01, z); parent.add(l);
+  }
+}
+{
+  // ---------- Recepción ----------
+  const L = LOBBY, P = lobbyG, cz = (L.z0 + L.z1) / 2, W = L.x1 - L.x0 - 0.2, D = L.z1 - L.z0 - 0.1, H = L.h - 0.1;
+  ipl(W, D, std(0xffffff, 0.3, { map: rep(tileTex, W / 1.2, D / 1.2) }), 0, 0.03, cz, -Math.PI / 2, 0, P);
+  ipl(W, D, std(0xffffff, 0.8, { map: rep(woodSlats, W / 1.6, D / 4) }), 0, H, cz, Math.PI / 2, 0, P);
+  ceilingLights(L.x0, L.x1, L.z0, L.z1, H, P);
+  wallWithDoor(L.x0 + 0.1, 0, D, L.z0 + 0.05, H, Math.PI / 2, P);                 // muro poniente con el elevador
+  ipl(D, H, wallMat, L.x1 - 0.1, H / 2, cz, 0, -Math.PI / 2, P);                  // muro oriente
+  storefront(L.x0 + 0.1, L.x1 - 0.1, L.z1 - 0.05, H, -1, P);                       // hacia el jardín central
+  storefront(L.x0 + 0.1, L.x1 - 0.1, L.z0 + 0.05, H, 1, P);                        // hacia la plaza de acceso
+  for (const [z, ry] of [[L.z1 + 0.02, 0], [L.z0 - 0.02, Math.PI]]) {
+    const t = textTex(1024, 128, (g, w, h) => { g.fillStyle = '#c9a86a'; g.font = '500 76px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if ('letterSpacing' in g) g.letterSpacing = '26px'; g.fillText('RECEPCIÓN', w / 2 + 13, h / 2 + 4); });
+    ipl(2.2, 0.275, basic(t), 0, 3.12, z, 0, ry, P);
+  }
+  // muro de duela con el logo detrás del mostrador
+  ipl(5.2, H, std(0xffffff, 0.75, { map: rep(woodSlats, 5.2 / 1.2, 1) }), L.x1 - 0.12, H / 2, CDESK.z, 0, -Math.PI / 2, P);
+  ipl(2.8, 2.8 * 0.344, basic(logoTex), L.x1 - 0.14, 2.35, CDESK.z, 0, -Math.PI / 2, P);
+  // mostrador
+  const dk = new THREE.Group(); dk.position.set(CDESK.x, 0, CDESK.z); P.add(dk);
+  box(0.9, 1.04, 3.4, std(0xe6ddcc, 0.55), 0, 0.52, 0, dk);
+  box(1.1, 0.06, 3.6, M.wood, -0.04, 1.07, 0, dk);
+  box(0.02, 0.05, 3.3, M.bronze, -0.46, 0.22, 0, dk);
+  ipl(0.4, 0.57, basic(emblemTex), -0.465, 0.6, 0, 0, -Math.PI / 2, dk);
+  box(0.02, 0.27, 0.44, M.dark, 0.18, 1.3, -0.9, dk); box(0.05, 0.14, 0.05, M.dark, 0.2, 1.15, -0.9, dk);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(0xc9a86a, 0.3, { metalness: 0.8 })); bell.position.set(-0.25, 1.1, 0.7); dk.add(bell);
+  cyl(0.08, 0.06, 0.26, M.white, -0.15, 1.23, 1.3, dk, 12);
+  const fl = new THREE.Mesh(potGeo, leafMat); fl.scale.setScalar(0.45); fl.position.set(-0.15, 1.3, 1.3); dk.add(fl);
+  addBox(CDESK.x - 0.5, CDESK.z - 1.85, L.x1, CDESK.z + 1.85);
+  // sala de espera
+  ipl(3.0, 4.0, std(0xcbbd9f, 1), -2.6, 0.04, L.z1 - 4.2, -Math.PI / 2, 0, P);
+  sofa(L.x0 + 0.78, L.z1 - 4.2, Math.PI / 2, 0, P);
+  cyl(0.5, 0.42, 0.4, std(0x6e4a2b, 0.6), -2.5, 0.2, L.z1 - 4.2, P, 20); addCircle(-2.5, L.z1 - 4.2, 0.6);
+  for (const dz of [-1.15, 1.15]) {
+    const ch = new THREE.Group(); ch.position.set(-1.05, 0, L.z1 - 4.2 + dz); ch.rotation.y = -Math.PI / 2; P.add(ch);
+    box(0.8, 0.4, 0.8, M.cushion, 0, 0.25, 0, ch); box(0.8, 0.5, 0.16, M.cushion, 0, 0.62, -0.34, ch);
+    for (const sx of [-0.42, 0.42]) box(0.12, 0.34, 0.8, M.wood, sx, 0.42, 0, ch);
+    addCircle(-1.05, L.z1 - 4.2 + dz, 0.5);
+  }
+  for (const [x, z] of [[L.x0 + 0.6, L.z1 - 0.8], [L.x1 - 0.6, L.z1 - 0.8], [L.x0 + 0.6, L.z0 + 0.8], [L.x1 - 0.6, L.z0 + 0.8], [L.x0 + 0.55, ELEV.z + 1.7]]) potPlant(x, z, 1, P, colliders);
+  elevatorFront(L.x0 + 0.1, 0, 1, 0, P);
+
+  // ---------- Co-work, piso 4 Torre B ----------
+  const C = COWORK, Q = new THREE.Group(), ccz = (C.z0 + C.z1) / 2, cw = C.x1 - C.x0 - 0.2, cd = C.z1 - C.z0 - 0.1, ch = 3.2, ccx = (C.x0 + C.x1) / 2;
+  Q.position.y = L4_Y; coworkG.add(Q);
+  ipl(cw, cd, std(0xffffff, 0.6, { map: rep(oakTex, cw / 2.2, cd / 2.2) }), ccx, 0.02, ccz, -Math.PI / 2, 0, Q);
+  ipl(cw, cd, std(0xf6f3ee, 0.95), ccx, ch, ccz, Math.PI / 2, 0, Q);
+  ceilingLights(C.x0, C.x1, C.z0, C.z1, ch, Q);
+  ipl(cd, ch, std(0xffffff, 0.75, { map: rep(woodSlats, cd / 1.2, 1) }), C.x0 + 0.1, ch / 2, ccz, 0, Math.PI / 2, Q);   // muro de duela
+  wallWithDoor(C.x1 - 0.1, 0, cd, C.z0 + 0.05, ch, -Math.PI / 2, Q);
+  ipl(cw, ch, wallMat, ccx, ch / 2, C.z0 + 0.1, 0, 0, Q);
+  glazing(C.x0 + 0.1, C.x1 - 0.1, C.z1 - 0.05, 0, ch, Q);                                 // ventanal con vista al golf
+  box(cw, 0.06, 0.3, std(0xe9e1d2, 0.7), ccx, 0.5, C.z1 - 0.2, Q, false);
+  const cowork = textTex(1024, 160, (g, w, h) => { g.fillStyle = '#e3c992'; g.font = '500 110px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if ('letterSpacing' in g) g.letterSpacing = '30px'; g.fillText('CO-WORK', w / 2 + 15, h / 2 + 6); });
+  ipl(3.2, 0.5, basic(cowork), C.x0 + 0.13, 2.35, ccz + 1.5, 0, Math.PI / 2, Q);
+  const wifi = textTex(640, 256, (g, w, h) => {
+    g.strokeStyle = '#c9a86a'; g.lineWidth = 13; g.lineCap = 'round';
+    for (const r of [28, 58, 88]) { g.beginPath(); g.arc(112, 178, r, -Math.PI * 0.76, -Math.PI * 0.24); g.stroke(); }
+    g.fillStyle = '#c9a86a'; g.beginPath(); g.arc(112, 182, 11, 0, 7); g.fill();
+    g.textBaseline = 'middle'; g.fillStyle = '#1e3a2a'; g.font = '600 76px Jost, sans-serif'; g.fillText('Wi-Fi 24/7', 222, 116);
+    g.fillStyle = '#7a6544'; g.font = '400 32px Jost, sans-serif'; g.fillText('Co-work · Piso 4 · Torre B', 226, 186);
+  });
+  ipl(2.6, 1.04, basic(wifi), ccx + 0.6, 2.0, C.z0 + 0.12, 0, 0, Q);
+  const screenTex = textTex(256, 160, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1e3a2a'); gr.addColorStop(1, '#3d6b4f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e3c992'; g.font = '500 34px Jost, sans-serif'; g.textAlign = 'center'; g.fillText('TERRA', w / 2, h / 2 + 2);
+    g.fillStyle = 'rgba(244,237,225,.85)'; g.font = '400 16px Jost, sans-serif'; g.fillText('Wi-Fi 24/7 · conectado', w / 2, h / 2 + 34);
+  });
+  const scr = basic(screenTex, { transparent: false }), deskTop = std(0xc9a77c, 0.6);
+  for (const k of DESKS) {
+    const g = new THREE.Group(); g.position.set(k.x, 0, k.z); Q.add(g);
+    box(1.5, 0.05, 0.75, deskTop, 0, 0.74, 0, g);
+    for (const sx of [-0.68, 0.68]) for (const sz of [-0.3, 0.3]) box(0.05, 0.72, 0.05, blackMat, sx, 0.36, sz, g);
+    box(0.62, 0.38, 0.03, blackMat, 0, 1.13, 0.2, g); ipl(0.57, 0.33, scr, 0, 1.13, 0.183, 0, Math.PI, g);
+    box(0.05, 0.3, 0.05, blackMat, 0, 0.9, 0.23, g);
+    box(0.44, 0.015, 0.14, std(0xdedbd5, 0.4), 0, 0.775, -0.16, g);
+    cyl(0.07, 0.08, 0.02, blackMat, 0.56, 0.775, 0.2, g, 10); box(0.02, 0.42, 0.02, blackMat, 0.56, 0.98, 0.2, g);
+    const sh = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.13, 12, 1, true), std(0x222222, 0.5, { side: THREE.DoubleSide })); sh.position.set(0.56, 1.2, 0.13); sh.rotation.x = 0.7; g.add(sh);
+    const chair = new THREE.Group(); chair.position.set(0, 0, -0.95); g.add(chair);
+    box(0.5, 0.07, 0.48, blackMat, 0, 0.47, 0, chair); box(0.48, 0.55, 0.06, blackMat, 0, 0.8, -0.25, chair);
+    cyl(0.03, 0.03, 0.42, steel, 0, 0.24, 0, chair, 8); cyl(0.26, 0.26, 0.03, blackMat, 0, 0.03, 0, chair, 10);
+    addBox4(k.x - 0.78, k.z - 0.4, k.x + 0.78, k.z + 0.4);
+  }
+  // sala, librero con el módem y plantas
+  sofa(ccx - 1.2, C.z0 + 0.8, 0, 0, Q); coll4.circles.push([ccx - 1.2, C.z0 + 0.8, 1.2]);
+  cyl(0.42, 0.36, 0.38, std(0x6e4a2b, 0.6), ccx - 1.2, 0.19, C.z0 + 2.1, Q, 18); coll4.circles.push([ccx - 1.2, C.z0 + 2.1, 0.5]);
+  const shelfX = C.x1 - 0.35, shelfZ = C.z1 - 5.2;
+  box(0.4, 1.7, 1.5, deskTop, shelfX, 0.85, shelfZ, Q);
+  for (const y of [0.45, 0.9, 1.35]) box(0.42, 0.03, 1.5, M.woodDark, shelfX, y, shelfZ, Q, false);
+  const bookC = [0x1e3a2a, 0xc9a86a, 0x8c4a3a, 0xe9e1d2, 0x3d5a6b];
+  for (let i = 0; i < 9; i++) box(0.22, R(0.22, 0.32), 0.06, std(bookC[i % 5], 0.8), shelfX - 0.02, (i < 5 ? 0.47 : 0.92) + 0.14, shelfZ - 0.6 + (i % 5) * 0.09 + (i < 5 ? 0 : 0.4), Q, false);
+  box(0.16, 0.04, 0.26, M.white, shelfX, 1.39, shelfZ + 0.3, Q, false);
+  for (const dz of [-0.1, 0.1]) box(0.015, 0.18, 0.015, M.white, shelfX + 0.06, 1.49, shelfZ + 0.3 + dz, Q, false);
+  for (let i = 0; i < 3; i++) box(0.005, 0.012, 0.025, routerLeds, shelfX - 0.081, 1.39, shelfZ + 0.22 + i * 0.06, Q, false);
+  addBox4(shelfX - 0.25, shelfZ - 0.8, C.x1, shelfZ + 0.8);
+  for (const [x, z] of [[C.x0 + 0.55, C.z1 - 0.7], [C.x1 - 0.55, C.z1 - 0.7], [C.x0 + 0.55, C.z0 + 0.6], [C.x1 - 0.55, C.z0 + 0.6]]) potPlant(x, z, 1, Q, coll4);
+  elevatorFront(C.x1 - 0.1, L4_Y, -1, 4, coworkG);
+  addBox4(C.x0 - 1, C.z0 - 1, C.x0 + 0.15, C.z1 + 1); addBox4(C.x1 - 0.15, C.z0 - 1, C.x1 + 1, C.z1 + 1);
+  addBox4(C.x0 - 1, C.z0 - 1, C.x1 + 1, C.z0 + 0.15); addBox4(C.x0 - 1, C.z1 - 0.15, C.x1 + 1, C.z1 + 1);
+
+  // colisiones de la recepción: muros a los lados de las puertas
+  addBox(L.x0, L.z1 - 0.2, -1.25, L.z1 + 0.45); addBox(1.25, L.z1 - 0.2, L.x1, L.z1 + 0.45);
+  addBox(L.x0, L.z0 - 0.7, -1.25, L.z0 + 0.2); addBox(1.25, L.z0 - 0.7, L.x1, L.z0 + 0.2);
+  flat(rectShape(-2, -37.6, 2, L.z0), paverMat, 0.025);                                   // paso a la plaza de acceso
+  for (const g of [lobbyG, coworkG]) g.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } });
+}
+
+// Concierge 24/7 detrás del mostrador
+const concierge = makeCharacter({ skin: 0x8d5a3b, shirt: 0x1f2b3d, pants: 0x1a1e26, shoe: 0x111111, hair: 0x15100c, noShades: true });
+{
+  const b = concierge.body;
+  box(0.13, 0.1, 0.03, std(0xf4f0e6, 0.8), 0, 1.42, 0.13, b, false);
+  box(0.045, 0.26, 0.02, std(0xc9a86a, 0.5, { metalness: 0.3 }), 0, 1.25, 0.148, b, false);
+  box(0.075, 0.028, 0.01, std(0xe3c992, 0.4, { metalness: 0.6 }), 0.1, 1.33, 0.142, b, false);
+  concierge.root.position.set(CDESK.x + 1.05, 0, CDESK.z); concierge.root.rotation.y = -Math.PI / 2; lobbyG.add(concierge.root);
+  concierge.armL.rotation.x = concierge.armR.rotation.x = -0.3;
+}
+const bubbleTex = textTex(512, 150, (g, w, h) => {
+  g.fillStyle = 'rgba(16,23,18,.92)'; g.strokeStyle = '#c9a86a'; g.lineWidth = 4;
+  g.beginPath(); if (g.roundRect) g.roundRect(6, 6, w - 12, h - 40, 28); else g.rect(6, 6, w - 12, h - 40); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(w / 2 - 16, h - 36); g.lineTo(w / 2, h - 10); g.lineTo(w / 2 + 16, h - 36); g.fill();
+  g.fillStyle = '#f4ede1'; g.font = '500 40px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¡Bienvenido a Terra!', w / 2, (h - 34) / 2 + 4);
+});
+const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex, transparent: true, depthTest: false, toneMapped: false }));
+bubble.scale.set(1.5, 0.44, 1); bubble.position.set(CDESK.x + 1.05, 2.3, CDESK.z); bubble.renderOrder = 6; bubble.visible = false; lobbyG.add(bubble);
+
+// Une las piezas fijas de la recepción y del co-work por material: de ~260 draw calls a ~80
+function bakeStatic(root, skip) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), buckets = new Map(), dead = [], mtx = new THREE.Matrix4();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material)) return;
+    for (let p = o; p && p !== root; p = p.parent) if (skip.has(p)) return;
+    mtx.multiplyMatrices(inv, o.matrixWorld);
+    if (mtx.determinant() < 0) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.clearGroups(); g.applyMatrix4(mtx);
+    const key = o.material.uuid + '|' + o.renderOrder;
+    if (!buckets.has(key)) buckets.set(key, { m: o.material, r: o.renderOrder, gs: [] });
+    buckets.get(key).gs.push(g); dead.push(o);
+  });
+  for (const o of dead) { o.parent.remove(o); }
+  for (const { m, r, gs } of buckets.values()) {
+    const mesh = new THREE.Mesh(gs.length > 1 ? mergeGeometries(gs) : gs[0], m);
+    mesh.renderOrder = r; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; root.add(mesh);
+  }
+}
+{
+  const skip = new Set([concierge.root, bubble]);
+  for (const d of doors) { skip.add(d.a); skip.add(d.b); }
+  bakeStatic(lobbyG, skip); bakeStatic(coworkG, skip);
+}
+
+// Stand de Terra con flyers, en el jardín central junto a la puerta de la recepción
+const standFlyerMats = [];
+{
+  const g = new THREE.Group(); g.position.set(STAND.x, 0, STAND.z); g.rotation.y = Math.PI / 2; scene.add(g);
+  const greenM = std(0x1e3a2a, 0.7);
+  box(2.0, 0.96, 0.7, std(0xf2ede4, 0.7), 0, 0.48, 0, g);
+  box(2.1, 0.05, 0.8, M.wood, 0, 0.985, 0, g);
+  box(1.8, 0.62, 0.02, greenM, 0, 0.52, 0.36, g);
+  ipl(1.5, 1.5 * 0.344, basic(logoTex), 0, 0.53, 0.375, 0, 0, g);
+  box(0.9, 2.3, 0.12, greenM, 0, 1.15, -0.42, g);
+  ipl(0.46, 0.66, basic(emblemTex), 0, 1.78, -0.355, 0, 0, g);
+  const tk = textTex(512, 128, (c, w, h) => { c.fillStyle = '#e3c992'; c.font = '500 52px Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Llévate un flyer', w / 2, h / 2 + 3); });
+  ipl(0.84, 0.21, basic(tk), 0, 1.3, -0.355, 0, 0, g);
+  for (let i = 0; i < 3; i++) {
+    const x = -0.62 + i * 0.62;
+    const rack = box(0.46, 0.54, 0.03, M.woodDark, x, 1.22, 0.03, g); rack.rotation.x = -0.75;
+    const m = std(0xd8d0c0, 0.7); standFlyerMats.push(m);
+    ipl(0.38, 0.475, m, x, 1.236, 0.046, -0.75, 0, g);
+  }
+  addBox(STAND.x - 0.55, STAND.z - 1.1, STAND.x + 0.45, STAND.z + 1.1);
+}
+
 const WORLD = { x0: -182, x1: 182, z0: -138, z1: 228 };
 
 /* =========================================================================
    Personaje
    ========================================================================= */
-function makeCharacter() {
+function makeCharacter(o = {}) {
   const root = new THREE.Group();
-  const skin = std(0xc58f63, 0.7), shirt = std(0xf4f0e6, 0.9), pants = std(0xc7b38b, 0.9), shoe = std(0x5a3e2a, 0.7), hair = std(0x2b1d14, 0.9), shades = std(0x151515, 0.2, { metalness: 0.6 });
+  const skin = std(o.skin ?? 0xc58f63, 0.7), shirt = std(o.shirt ?? 0xf4f0e6, 0.9), pants = std(o.pants ?? 0xc7b38b, 0.9), shoe = std(o.shoe ?? 0x5a3e2a, 0.7), hair = std(o.hair ?? 0x2b1d14, 0.9), shades = std(0x151515, 0.2, { metalness: 0.6 });
   const body = new THREE.Group(); root.add(body);
   const cap = (r, l, mat) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 4, 10), mat); m.castShadow = true; return m; };
   const torso = cap(0.19, 0.36, shirt); torso.position.y = 1.2; torso.scale.set(1, 1, 0.75); body.add(torso);
   const hips = cap(0.17, 0.06, pants); hips.position.y = 0.93; hips.scale.set(1.05, 1, 0.8); body.add(hips);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), skin); head.position.y = 1.62; head.castShadow = true; body.add(head);
   const hr = new THREE.Mesh(new THREE.SphereGeometry(0.122, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hr.position.set(0, 1.635, -0.01); body.add(hr);
-  const gl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.03), shades); gl.position.set(0, 1.635, 0.105); body.add(gl);
+  const gl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.03), shades); gl.position.set(0, 1.635, 0.105); if (!o.noShades) body.add(gl);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 8), skin); neck.position.y = 1.5; body.add(neck);
   const limb = (x, y, r, l, mat, mat2) => { const pivot = new THREE.Group(); pivot.position.set(x, y, 0); const m = cap(r, l, mat); m.position.y = -(l / 2 + r * 0.6); pivot.add(m);
     if (mat2) { const s = cap(r * 1.25, l * 0.25, mat2); s.position.y = -0.06; pivot.add(s); } body.add(pivot); return pivot; };
@@ -1068,7 +1359,7 @@ function makeCharacter() {
 }
 const hero = makeCharacter();
 scene.add(hero.root);
-const player = { pos: new V3(0, 0, 19.5), vy: 0, yaw: Math.PI, onGround: true, speed: 0, phase: 0, run: false };
+const player = { pos: new V3(0, 0, 19.5), vy: 0, yaw: Math.PI, onGround: true, speed: 0, phase: 0, run: false, level: 0, wet: false, splashAcc: 0, ripT: 0, slapT: 0, sit: null, told: false };
 
 /* =========================================================================
    Carrito de golf
@@ -1144,14 +1435,15 @@ let modalOpen = false;
 
 addEventListener('keydown', (e) => {
   if (e.code === 'Tab') { e.preventDefault(); if (mode === 'play') enterDispo(); else if (mode === 'dispo') exitDispo(); return; }
-  if (e.code === 'Escape') { if (modalOpen) closeModal(); else if (mode === 'dispo') exitDispo(); return; }
+  if (e.code === 'Escape') { if (modalOpen) closeModal(); else if (mode === 'dispo') exitDispo(); else if (mode === 'golf') exitGolf(); return; }
   if (modalOpen) return;
   keys.add(e.code);
+  if (mode === 'golf') { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) golfCharge(true); } return; }
   if (e.code === 'KeyE' && mode === 'play') doAction();
   if (e.code === 'KeyG' && mode === 'play') openGallery();
   if (e.code === 'Space' && mode === 'play') { e.preventDefault(); jump(); }
 });
-addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Space' && mode === 'golf') golfCharge(false); });
 addEventListener('blur', () => keys.clear());
 
 let drag = null;
@@ -1165,6 +1457,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag && e.pointerId === drag.id) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
     if (mode === 'play') { camState.yaw -= dx * 0.005; camState.pitch = clamp(camState.pitch + dy * 0.004, -0.05, 1.2); camState.userTouched = performance.now(); }
+    else if (mode === 'golf' && golf.state === 'aim' && !golf.charging) golf.aim -= dx * (golf.club.putt ? 0.002 : 0.0035);
   }
   if (mode === 'dispo' && e.pointerType === 'mouse') hoverUnit(e);
 });
@@ -1229,9 +1522,10 @@ function readInput() {
    ========================================================================= */
 function blocked(x, z, r) {
   if (x < WORLD.x0 || x > WORLD.x1 || z < WORLD.z0 || z > WORLD.z1) return true;
-  if (inPool(x, z, r + 0.15) || (z > POOL.z && inPool(x, z, r + 1.75))) return true;
-  for (const [x0, z0, x1, z1] of colliders.boxes) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return true;
-  for (const [cx, cz, cr] of colliders.circles) { const d = cr + r; if (Math.abs(x - cx) < d && Math.abs(z - cz) < d && (x - cx) ** 2 + (z - cz) ** 2 < d * d) return true; }
+  if (r > 1) { if (inPool(x, z, r + 0.15)) return true; if (x > LOBBY.x0 - 1 && x < LOBBY.x1 + 1 && z > LOBBY.z0 - 1 && z < LOBBY.z1 + 1) return true; }
+  else if (collSet === colliders && poolFrontArc(x, z) && inPool(x, z, r + 1.75) && !inPool(x, z, -r)) return true;
+  for (const [x0, z0, x1, z1] of collSet.boxes) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return true;
+  for (const [cx, cz, cr] of collSet.circles) { const d = cr + r; if (Math.abs(x - cx) < d && Math.abs(z - cz) < d && (x - cx) ** 2 + (z - cz) ** 2 < d * d) return true; }
   return false;
 }
 function tryMove(pos, dx, dz, r) {
@@ -1240,7 +1534,7 @@ function tryMove(pos, dx, dz, r) {
   if (!blocked(pos.x + dx, pos.z, r)) pos.x += dx; else if (!blocked(pos.x, pos.z + dz, r)) pos.z += dz; else hit = 2;
   return hit;
 }
-function jump() { if (!cart.occupied && player.onGround) { player.vy = 5.6; player.onGround = false; } }
+function jump() { if (!cart.occupied && !player.sit && player.onGround) { player.vy = player.wet ? 3.6 : 5.6; player.onGround = false; } }
 
 /* =========================================================================
    Misiones, zonas y avisos
@@ -1280,12 +1574,25 @@ const promptEl = $('#prompt');
 promptEl.addEventListener('click', () => doAction());
 function updateAction() {
   let a = null;
-  if (cart.occupied) a = { kind: 'exitCart', label: 'Bajarte del carrito' };
+  if (busy) a = null;
+  else if (cart.occupied) a = { kind: 'exitCart', label: 'Bajarte del carrito' };
+  else if (player.sit) a = { kind: 'standUp', label: 'Levantarte' };
   else {
-    const dc = player.pos.distanceTo(cart.pos);
-    let best = 3.2;
-    if (dc < best) { a = { kind: 'cart', label: 'Subirte al carrito de golf' }; best = dc; }
-    for (const m of markers) { const d = Math.hypot(player.pos.x - m.x, player.pos.z - m.z); if (d < 2.6 && d < best) { a = { kind: 'render', label: `Ver render · ${m.name}`, m }; best = d; } }
+    const P = player.pos, dd = (x, z) => Math.hypot(P.x - x, P.z - z);
+    let best = 99;
+    const cand = (d, max, obj) => { if (d < max && d < best) { a = obj; best = d; } };
+    if (player.level === 4) {
+      cand(dd(ELEV.x0 - 0.9, ELEV.z), 1.8, { kind: 'elev', to: 0, label: 'Bajar a recepción' });
+      for (const k of DESKS) cand(dd(k.x, k.z - 1.0), 1.3, { kind: 'sit', desk: k, label: 'Sentarte a trabajar' });
+    } else {
+      cand(dd(cart.pos.x, cart.pos.z), 3.2, { kind: 'cart', label: 'Subirte al carrito de golf' });
+      for (const m of markers) cand(dd(m.x, m.z), 2.6, { kind: 'render', label: `Ver render · ${m.name}`, m });
+      if (player.wet) cand(0.5, 9, { kind: 'splash', label: 'Chapotear' });
+      cand(dd(STAND.x + 1.1, STAND.z), 2.0, { kind: 'flyer', label: 'Tomar un flyer de Terra' });
+      cand(dd(CDESK.x - 1.2, CDESK.z), 1.9, { kind: 'concierge', label: 'Hablar con el concierge' });
+      cand(dd(ELEV.x1 + 0.9, ELEV.z), 1.8, { kind: 'elev', to: 4, label: 'Subir al co-work · Piso 4' });
+      cand(dd(TEE.x, TEE.z), 4, { kind: 'golf', label: `Jugar el hoyo 1 · Par ${PAR}` });
+    }
   }
   const key = a ? a.kind + a.label : '';
   if (key !== (action ? action.kind + action.label : '')) {
@@ -1296,11 +1603,20 @@ function updateAction() {
 }
 function doAction() {
   if (!action) return;
-  if (action.kind === 'render') openRender(action.m);
-  else if (action.kind === 'cart') enterCart();
-  else if (action.kind === 'exitCart') exitCart();
+  const k = action.kind;
+  if (k === 'render') openRender(action.m);
+  else if (k === 'cart') enterCart();
+  else if (k === 'exitCart') exitCart();
+  else if (k === 'flyer') openFlyers();
+  else if (k === 'concierge') openConcierge();
+  else if (k === 'elev') rideElevator(action.to);
+  else if (k === 'golf') startGolf();
+  else if (k === 'splash') bigSplash();
+  else if (k === 'sit') sitAt(action.desk);
+  else if (k === 'standUp') standUp();
 }
 function enterCart() {
+  if (player.wet || player.level !== 0) return;
   cart.occupied = true; complete('carrito');
   cartModel.root.add(hero.root); hero.root.position.set(0.3, 0.14, -0.36); hero.root.rotation.set(0, 0, 0);
   hero.legL.rotation.x = hero.legR.rotation.x = -1.35; hero.armL.rotation.x = hero.armR.rotation.x = -0.9;
@@ -1323,7 +1639,7 @@ function exitCart() {
    ========================================================================= */
 const modal = $('#modal'), modalCard = $('#modalCard');
 function openModal(html) { modalCard.innerHTML = `<button class="modal-close" data-close aria-label="Cerrar">✕</button>${html}`; modal.classList.remove('hidden'); modalOpen = true; keys.clear(); }
-function closeModal() { modal.classList.add('hidden'); modalCard.innerHTML = ''; modalOpen = false; }
+function closeModal() { modal.classList.add('hidden'); modalCard.innerHTML = ''; modalOpen = false; if (mode === 'golf' && golf.state === 'holed') exitGolf(); }
 modal.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeModal(); });
 const seen = new Set();
 function openRender(m) {
@@ -1455,6 +1771,8 @@ function drawMinimap() {
   const dot = (x, z, r, fill, stroke) => { mctx.beginPath(); mctx.arc(mmx(x), mmz(z), r * MMS / k, 0, 7); mctx.fillStyle = fill; mctx.fill(); if (stroke) { mctx.lineWidth = 2 * MMS / k; mctx.strokeStyle = stroke; mctx.stroke(); } };
   for (const m of markers) dot(m.x, m.z, 5, done.has(m.id) || seen.has(m.id) ? '#6c6252' : '#c9a86a', '#111');
   dot(GREEN.x, GREEN.z, 4.5, '#e5484d', '#fff');
+  dot(TEE.x, TEE.z, 3.5, '#ffffff', '#1e3a2a');
+  dot(STAND.x, STAND.z, 3.2, '#e3c992', '#111');
   if (!cart.occupied) dot(cart.pos.x, cart.pos.z, 4, '#ffffff', '#1e3a2a');
   mctx.restore();
   // jugador
@@ -1481,12 +1799,14 @@ function updateFollowCam(dt) {
   camState.dist = lerp(camState.dist, camState.targetDist, 1 - Math.exp(-dt * 4));
   const { yaw, pitch } = camState;
   const off = new V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-  let dist = camState.dist;
+  const room = roomOf(player.pos);
+  let dist = room ? Math.min(camState.dist, 3.8) : camState.dist;
   camRay.set(tgt, off); camRay.far = dist;
   const hit = camRay.intersectObjects(buildingMeshes, false)[0];
-  if (hit) dist = Math.max(1.2, hit.distance - 0.4);
+  if (hit && !room) dist = Math.max(1.2, hit.distance - 0.4);
   const want = tgt.clone().addScaledVector(off, dist);
-  want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.4);
+  if (room) { want.x = clamp(want.x, room[0], room[3]); want.y = clamp(want.y, room[1], room[4]); want.z = clamp(want.z, room[2], room[5]); }
+  else want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.4);
   camera.position.lerp(want, 1 - Math.exp(-dt * 12));
   camLook.lerp(tgt, 1 - Math.exp(-dt * 14));
   camera.lookAt(camLook);
@@ -1525,20 +1845,37 @@ let mmTick = 0, elapsed = 0;
 function updatePlayer(dt) {
   const run = readInput();
   if (cart.occupied) return updateCart(dt);
+  if (player.sit) return updateSit();
   const a = camState.yaw;
   const fx = -Math.sin(a), fz = -Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a);
   let mx = fx * input.y + rx * input.x, mz = fz * input.y + rz * input.x;
   const mag = Math.min(1, Math.hypot(mx, mz));
-  const target = mag > 0.05 ? (run ? 7.5 : 3.8) * mag : 0;
+  const target = mag > 0.05 ? (player.wet ? (run ? 3.0 : 2.0) : run ? 7.5 : 3.8) * mag : 0;
   player.speed = lerp(player.speed, target, 1 - Math.exp(-dt * 10));
   if (mag > 0.05) { const l = Math.hypot(mx, mz); mx /= l; mz /= l; player.yaw = angLerp(player.yaw, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12)); }
   if (player.speed > 0.05) {
     const dir = new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
     tryMove(player.pos, dir.x * player.speed * dt, dir.z * player.speed * dt, 0.35);
   }
-  const ground = heightAt(player.pos.x, player.pos.z);
+  const ground = groundAt(player.pos.x, player.pos.z);
   player.vy -= 16 * dt; player.pos.y += player.vy * dt;
-  if (player.pos.y <= ground) { player.pos.y = ground; player.vy = 0; player.onGround = true; }
+  if (player.pos.y <= ground) {
+    player.pos.y = ground - player.pos.y > 0.3 ? lerp(player.pos.y, ground, 1 - Math.exp(-dt * 8)) : ground;   // salir de la alberca
+    player.vy = 0; player.onGround = true;
+  }
+  // alberca: chapuzón al entrar, gotas y ondas al moverte
+  const wet = player.level === 0 && inPool(player.pos.x, player.pos.z, -0.15) && player.pos.y < WATER_Y + 0.2;
+  if (wet && !player.wet) {
+    emitSplash(player.pos.x, player.pos.z, 70, 1.3); ripple(player.pos.x, player.pos.z, 1.6); complete('chapuzon');
+    if (!player.told) { player.told = true; toast('¡Al agua!', isTouch ? 'Toca E para chapotear' : 'Presiona E para chapotear'); }
+  }
+  player.wet = wet;
+  if (wet) {
+    player.splashAcc += dt * (player.speed * 7 + 0.6);
+    while (player.splashAcc > 1) { player.splashAcc -= 1; emitSplash(player.pos.x + R(-0.3, 0.3), player.pos.z + R(-0.3, 0.3), 1, 0.45 + player.speed * 0.22); }
+    player.ripT -= dt;
+    if (player.ripT <= 0) { ripple(player.pos.x, player.pos.z, 0.8 + player.speed * 0.25); player.ripT = player.speed > 0.3 ? 0.35 : 1.4; }
+  }
   // animación
   const amt = clamp(player.speed / 3.8, 0, 1.6);
   player.phase += dt * (4 + player.speed * 1.6);
@@ -1546,8 +1883,12 @@ function updatePlayer(dt) {
   hero.legL.rotation.x = s; hero.legR.rotation.x = -s; hero.armL.rotation.x = -s * 0.8; hero.armR.rotation.x = s * 0.8;
   hero.body.position.y = Math.abs(Math.cos(player.phase)) * 0.05 * Math.min(1, amt) + (amt < 0.05 ? Math.sin(elapsed * 2) * 0.008 : 0);
   hero.body.rotation.x = Math.min(1, amt) * 0.08;
+  if (player.wet) {   // brazos abiertos chapoteando
+    const sw = Math.sin(player.phase * 1.3);
+    hero.armL.rotation.set(-0.7 + sw * 0.6, 0, -0.6); hero.armR.rotation.set(-0.7 - sw * 0.6, 0, 0.6);
+    if (player.slapT > 0) { player.slapT -= dt; const k = Math.sin((player.slapT / 0.45) * Math.PI); hero.armL.rotation.x = hero.armR.rotation.x = -0.3 - k * 1.7; }
+  } else { hero.armL.rotation.z = -0.08; hero.armR.rotation.z = 0.08; }
   hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
-  if (Math.hypot(player.pos.x - GREEN.x, player.pos.z - GREEN.z) < 9) complete('green');
 }
 function updateCart(dt) {
   const thr = input.y, steer = input.x;
@@ -1559,7 +1900,6 @@ function updateCart(dt) {
   const dx = Math.sin(cart.heading) * cart.speed * dt, dz = Math.cos(cart.heading) * cart.speed * dt;
   const hit = tryMove(cart.pos, dx, dz, 1.15);
   if (hit === 2) cart.speed *= -0.25; else if (hit === 1) cart.speed *= 0.97;
-  if (Math.hypot(cart.pos.x - GREEN.x, cart.pos.z - GREEN.z) < 9) complete('green');
   player.pos.copy(cart.pos);
 }
 function placeCart(dt) {
@@ -1570,6 +1910,476 @@ function placeCart(dt) {
   cartModel.root.position.copy(cart.pos);
   cartModel.root.rotation.set(-Math.atan2(hF - hB, 2.2), cart.heading, Math.atan2(hL - hR, 1.2), 'YXZ');
   for (const w of cartModel.wheels) w.rotation.x += cart.speed * dt / 0.27;
+}
+
+/* =========================================================================
+   Alberca: chapoteo (gotas y ondas)
+   ========================================================================= */
+const SPL_N = 260, splPos = new Float32Array(SPL_N * 3).fill(-999), splV = new Float32Array(SPL_N * 3), splLife = new Float32Array(SPL_N);
+const splGeo = new THREE.BufferGeometry(); splGeo.setAttribute('position', new THREE.BufferAttribute(splPos, 3));
+const splPts = new THREE.Points(splGeo, new THREE.PointsMaterial({ color: 0xf4fbff, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false }));
+splPts.frustumCulled = false; scene.add(splPts);
+let splNext = 0, splDirty = false;
+function emitSplash(x, z, n, power = 1) {
+  for (let k = 0; k < n; k++) {
+    const i = splNext; splNext = (splNext + 1) % SPL_N;
+    const a = rand() * 6.28, r = rand() * 0.45, h = (0.5 + rand() * 1.5) * power;
+    splPos[i * 3] = x + Math.cos(a) * r; splPos[i * 3 + 1] = WATER_Y + 0.05; splPos[i * 3 + 2] = z + Math.sin(a) * r;
+    splV[i * 3] = Math.cos(a) * h * 0.8; splV[i * 3 + 1] = (1.4 + rand() * 2.6) * power; splV[i * 3 + 2] = Math.sin(a) * h * 0.8;
+    splLife[i] = 1.5;
+  }
+}
+const ripples = Array.from({ length: 10 }, () => {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return { m, t: 9, s: 1 };
+});
+let ripNext = 0;
+function ripple(x, z, s = 1) { const r = ripples[ripNext]; ripNext = (ripNext + 1) % ripples.length; r.t = 0; r.s = s; r.m.position.set(x, WATER_Y + 0.015, z); r.m.visible = true; }
+function updateSplash(dt) {
+  let any = false;
+  for (let i = 0; i < SPL_N; i++) {
+    if (splLife[i] <= 0) continue;
+    any = true; splLife[i] -= dt; splV[i * 3 + 1] -= 9.8 * dt;
+    splPos[i * 3] += splV[i * 3] * dt; splPos[i * 3 + 1] += splV[i * 3 + 1] * dt; splPos[i * 3 + 2] += splV[i * 3 + 2] * dt;
+    if (splPos[i * 3 + 1] < WATER_Y || splLife[i] <= 0) { splLife[i] = 0; splPos[i * 3 + 1] = -999; }
+  }
+  if (any || splDirty) { splGeo.attributes.position.needsUpdate = true; splDirty = any; }
+  for (const r of ripples) {
+    if (!r.m.visible) continue;
+    r.t += dt; const k = r.t / 1.6;
+    if (k >= 1) { r.m.visible = false; continue; }
+    r.m.scale.setScalar((0.25 + k * 1.6) * r.s); r.m.material.opacity = 0.5 * (1 - k);
+  }
+}
+function bigSplash() {
+  emitSplash(player.pos.x, player.pos.z, 55, 1.35); ripple(player.pos.x, player.pos.z, 1.8); player.slapT = 0.45;
+}
+
+/* =========================================================================
+   Recepción, elevador, co-work y concierge
+   ========================================================================= */
+const IN_LOBBY = [LOBBY.x0 + 0.3, 0.3, LOBBY.z0 + 0.3, LOBBY.x1 - 0.3, LOBBY.h - 0.3, LOBBY.z1 - 0.3];
+const IN_COWORK = [COWORK.x0 + 0.3, L4_Y + 0.3, COWORK.z0 + 0.3, COWORK.x1 - 0.3, L4_Y + 2.95, COWORK.z1 - 0.3];
+function roomOf(p) {
+  if (cart.occupied) return null;
+  if (player.level === 4) return IN_COWORK;
+  return p.x > LOBBY.x0 && p.x < LOBBY.x1 && p.z > LOBBY.z0 && p.z < LOBBY.z1 ? IN_LOBBY : null;
+}
+function groundAt(x, z) {
+  if (player.level === 4) return L4_Y;
+  if (inPool(x, z, -0.15)) return POOL_FLOOR;
+  return heightAt(x, z);
+}
+let busy = false;
+const fadeEl = $('#fade');
+function rideElevator(to) {
+  if (busy) return;
+  busy = true; keys.clear(); player.speed = 0;
+  fadeEl.querySelector('span').innerHTML = to === 4 ? 'Subiendo al piso 4<small>Co-work · Torre B</small>' : 'Bajando a planta baja<small>Recepción</small>';
+  fadeEl.classList.add('on');
+  setTimeout(() => {
+    player.level = to; collSet = to === 4 ? coll4 : colliders;
+    if (to === 4) { player.pos.set(ELEV.x0 - 1.0, L4_Y, ELEV.z); player.yaw = -Math.PI / 2; camState.yaw = Math.PI / 2 - 0.9; }
+    else { player.pos.set(ELEV.x1 + 1.0, 0, ELEV.z); player.yaw = Math.PI / 2; camState.yaw = -Math.PI / 2 + 0.9; }
+    player.vy = 0; camState.pitch = 0.22;
+    hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
+    updateFollowCam(1);
+    setTimeout(() => {
+      fadeEl.classList.remove('on'); busy = false;
+      if (to === 4) { showBanner('Co-work', 'Piso 4 · Torre B'); complete('cowork'); } else showBanner('Recepción', 'Concierge 24/7');
+    }, 650);
+  }, 650);
+}
+function sitAt(k) {
+  player.sit = k; player.speed = 0; complete('cowork');
+  toast('Wi-Fi 24/7', 'Ya estás conectado');
+}
+function standUp() {
+  const k = player.sit; player.sit = null;
+  player.pos.set(k.x, L4_Y, k.z - 1.55); player.yaw = Math.PI;
+  resetPose();
+}
+function updateSit() {
+  if (Math.hypot(input.x, input.y) > 0.4) return standUp();
+  const k = player.sit;
+  hero.root.position.set(k.x, L4_Y - 0.43, k.z - 0.9); hero.root.rotation.y = 0;
+  hero.legL.rotation.set(-1.5, 0, 0); hero.legR.rotation.set(-1.5, 0, 0);
+  hero.body.position.y = 0; hero.body.rotation.x = 0;
+  const t = elapsed * 14;
+  hero.armL.rotation.set(-1.15 + Math.sin(t) * 0.05, 0, 0.05); hero.armR.rotation.set(-1.15 + Math.sin(t + 1.7) * 0.05, 0, -0.05);
+}
+function resetPose() {
+  for (const l of [hero.legL, hero.legR, hero.armL, hero.armR]) l.rotation.set(0, 0, 0);
+  hero.armL.rotation.z = -0.08; hero.armR.rotation.z = 0.08;
+  hero.body.rotation.set(0, 0, 0); hero.body.position.y = 0;
+}
+let npcWaved = false, npcWaveT = 0;
+function updateInterior(dt) {
+  const P = player.pos;
+  lobbyG.visible = mode !== 'dispo' && player.level === 0 && Math.hypot(P.x, P.z - (LOBBY.z0 + LOBBY.z1) / 2) < 70;
+  coworkG.visible = player.level === 4 && mode !== 'dispo';
+  const mv = mode !== 'dispo' && player.level === 0;
+  for (const m of markers) m.group.visible = mv;
+  for (const d of doors) {
+    const near = !cart.occupied && mode === 'play' && player.level === d.level && Math.hypot(P.x - d.x, P.z - d.z) < (d.kind === 'elev' ? 2.2 : 3.4);
+    d.open = clamp(d.open + (near ? 1 : -1) * dt * 2.4, 0, 1);
+    const o = smooth(0, 1, d.open);
+    if (d.kind === 'slide') { d.a.position.x = d.x - d.hw / 2 - o * (d.hw - 0.12); d.b.position.x = d.x + d.hw / 2 + o * (d.hw - 0.12); }
+    else { d.a.position.z = d.z - 0.4 - o * 0.76; d.b.position.z = d.z + 0.4 + o * 0.76; }
+  }
+  routerLeds.color.setHex(Math.sin(elapsed * 9) > 0 ? 0x3dff8a : 0x0f5a2c);
+  if (!lobbyG.visible) return;
+  // concierge: respira, voltea a verte y saluda la primera vez que entras
+  const c = concierge, inLobby = player.level === 0 && roomOf(P) === IN_LOBBY;
+  const dx = P.x - c.root.position.x, dz = P.z - c.root.position.z, dist = Math.hypot(dx, dz);
+  let want = -Math.PI / 2;
+  if (inLobby) want += clamp(angLerp(0, Math.atan2(dx, dz) + Math.PI / 2, 1), -0.75, 0.75);
+  c.root.rotation.y = angLerp(c.root.rotation.y, want, 1 - Math.exp(-dt * 4));
+  c.body.scale.y = 1 + Math.sin(elapsed * 1.7) * 0.006;
+  if (inLobby && !npcWaved && dist < 9) { npcWaved = true; npcWaveT = 1.8; }
+  if (npcWaveT > 0) {
+    npcWaveT -= dt;
+    c.armR.rotation.set(-0.2, 0, 2.7 + Math.sin(elapsed * 11) * 0.25);
+    if (npcWaveT <= 0) c.armR.rotation.set(-0.3, 0, 0.08);
+  }
+  bubble.visible = inLobby && dist < 7.5 && !modalOpen;
+}
+const NPC_LINES = {
+  hola: '¡Hola! Bienvenido a Terra Golf Living. Soy el concierge del edificio y estoy en la recepción las 24 horas, los 7 días de la semana.',
+  renta: 'Si pones tu depa o tu villa en renta, yo me encargo de recibir a tus huéspedes y darles la bienvenida, aunque tú no estés en Mazatlán.',
+  extra: 'Y si necesitas algo extra, aquí estoy a cualquier hora. Pasa a la recepción o avísame, y lo resolvemos.',
+  cowork: 'Si necesitas trabajar, en el piso 4 de la Torre B hay un mini co-work con 3 escritorios y Wi-Fi 24/7. Toma el elevador que está frente a la recepción.',
+  golf: 'El hoyo 1 sale del mismo terreno de Terra: cruza el jardín, toma el andador del ala oriente y al final está el paso al campo, con la salida del hoyo.',
+};
+const WA_CONCIERGE = waLink('Hola, vi en el recorrido 3D de Terra Golf Living que hay concierge 24/7 que recibe a los huéspedes si rento mi depa o villa. ¿Me pueden dar más detalles?');
+let sayTimer = 0;
+function say(k) {
+  const el = modalCard.querySelector('#npcSay'); if (!el) return;
+  const txt = NPC_LINES[k]; let i = 0; clearInterval(sayTimer); el.textContent = '';
+  sayTimer = setInterval(() => { i += 2; el.textContent = txt.slice(0, i); if (i >= txt.length || !el.isConnected) clearInterval(sayTimer); }, 18);
+}
+function openConcierge() {
+  complete('concierge');
+  const opts = [['renta', 'Si rento mi depa o mi villa, ¿qué haces?'], ['extra', '¿Y si necesito algo extra?'], ['cowork', '¿Dónde puedo trabajar?'], ['golf', '¿Cómo llego al hoyo 1?']];
+  openModal(`<div class="npc"><div class="npc-head"><div class="npc-avatar"><img src="assets/emblema.png" alt=""></div><div><p class="kicker">Recepción · 24/7</p><h3>Concierge de Terra</h3></div></div>
+    <p class="npc-bubble" id="npcSay"></p>
+    <div class="npc-opts">${opts.map(([k, t]) => `<button class="npc-opt" data-q="${k}">${t}</button>`).join('')}</div>
+    <div class="npc-actions"><a class="btn btn-wa btn-sm" href="${WA_CONCIERGE}" target="_blank" rel="noopener">✆ Preguntar a un asesor</a><button class="btn btn-ghost btn-sm" data-close>Gracias</button></div>
+    <p class="render-note">Servicio descrito de forma ilustrativa. Pide los detalles a tu asesor.</p></div>`);
+  say('hola');
+  modalCard.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { say(b.dataset.q); b.classList.add('asked'); }));
+}
+
+/* =========================================================================
+   Stand de Terra: flyers dibujados en canvas (se ven y se descargan igual)
+   ========================================================================= */
+const dispUnits = UNITS.filter((u) => u.status === 'disponible');
+const priceFrom = dispUnits.length ? `$${(Math.min(...dispUnits.map((u) => u.price)) / 1e6).toFixed(1).replace(/\.0$/, '')} millones MXN` : '';
+const WA_NUM = WHATSAPP.replace(/^52(\d{3})(\d{3})(\d{4})$/, '+52 $1 $2 $3');
+const FLYERS = [
+  { id: 'departamentos', tab: 'Departamentos', img: 'assets/fachada.jpg', kicker: 'Departamentos', title: ['Vive junto al', 'campo de golf'],
+    items: ['2 recámaras y 2 baños con terraza', 'Desarrollo boutique de 28 residencias', 'Alberca, jardines y área infantil'],
+    band: priceFrom ? `Desde ${priceFrom} · ${dispUnits.length} disponibles` : 'Pide precios y disponibilidad' },
+  { id: 'villas', tab: 'Villas', img: 'assets/int-villa-sala.jpg', kicker: 'Villas', title: ['Villas de', 'dos niveles'],
+    items: ['Sala a doble altura', '3 recámaras y 3 baños', 'Alrededor del jardín central'], band: 'Pide precio y disponibilidad' },
+  { id: 'amenidades', tab: 'Amenidades', img: 'assets/alberca.jpg', kicker: 'Amenidades y servicios', title: ['Todo a unos', 'pasos de casa'],
+    items: ['Alberca de borde infinito con vista al golf', 'Recepción con concierge 24/7', 'Mini co-work con Wi-Fi 24/7', 'Terraza con jacuzzi y área infantil'], band: 'Agenda tu visita' },
+];
+const loadImg = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+let flyersReady = null;
+function makeFlyers() {
+  return flyersReady ||= (async () => {
+    try { await Promise.all(['500 80px "Cormorant Garamond"', '300 33px Jost', '600 30px Jost'].map((f) => document.fonts.load(f))); } catch (e) { /* sin fuentes web */ }
+    const logo = await loadImg('assets/logo-horizontal.png');
+    for (const f of FLYERS) f.canvas = drawFlyer(f, await loadImg(f.img), logo);
+    FLYERS.forEach((f, i) => {
+      const c = document.createElement('canvas'); c.width = 270; c.height = 338; c.getContext('2d').drawImage(f.canvas, 0, 0, 270, 338);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      const m = standFlyerMats[i]; if (m) { m.map = t; m.color.set(0xffffff); m.needsUpdate = true; }
+    });
+    return FLYERS;
+  })();
+}
+function drawFlyer(f, img, logo) {
+  const W = 1080, H = 1350, PH = 740, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), ls = (v) => { if ('letterSpacing' in g) g.letterSpacing = v; };
+  g.fillStyle = '#101712'; g.fillRect(0, 0, W, H);
+  if (img) { const s = Math.max(W / img.width, PH / img.height), w = img.width * s, h = img.height * s; g.drawImage(img, (W - w) / 2, (PH - h) / 2, w, h); }
+  let gr = g.createLinearGradient(0, 0, 0, 260); gr.addColorStop(0, 'rgba(8,12,9,.78)'); gr.addColorStop(1, 'rgba(8,12,9,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, 260);
+  gr = g.createLinearGradient(0, PH - 320, 0, PH); gr.addColorStop(0, 'rgba(16,23,18,0)'); gr.addColorStop(1, 'rgba(16,23,18,1)'); g.fillStyle = gr; g.fillRect(0, PH - 320, W, 321);
+  if (logo) { const lw = 330; g.drawImage(logo, 64, 58, lw, (lw * logo.height) / logo.width); }
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = '#c9a86a'; g.font = '500 26px Jost, sans-serif'; ls('8px'); g.fillText(f.kicker.toUpperCase(), 72, PH + 16); ls('0px');
+  g.fillStyle = '#f4ede1'; g.font = '500 80px "Cormorant Garamond", Georgia, serif';
+  f.title.forEach((t, i) => g.fillText(t, 68, PH + 100 + i * 78));
+  g.font = '300 33px Jost, sans-serif';
+  f.items.forEach((t, i) => { const y = PH + 250 + i * 50; g.fillStyle = '#c9a86a'; g.beginPath(); g.arc(84, y - 11, 6, 0, 7); g.fill(); g.fillStyle = 'rgba(244,237,225,.92)'; g.fillText(t, 108, y); });
+  const by = H - 154; g.fillStyle = '#c9a86a'; g.fillRect(64, by, W - 128, 70);
+  g.textAlign = 'center'; g.fillStyle = '#111411'; g.font = '600 30px Jost, sans-serif'; g.fillText(f.band, W / 2, by + 46);
+  g.fillStyle = 'rgba(244,237,225,.85)'; g.font = '400 24px Jost, sans-serif'; g.fillText(`Priv. del Pelícano, Mazatlán, Sin.  ·  WhatsApp ${WA_NUM}`, W / 2, H - 48);
+  g.fillStyle = 'rgba(244,237,225,.45)'; g.font = '300 17px Jost, sans-serif'; g.fillText(`Imágenes ilustrativas. Precios sujetos a cambio sin previo aviso. Disponibilidad a ${AS_OF}.`, W / 2, H - 18);
+  return c;
+}
+async function openFlyers(start = 0) {
+  complete('flyer');
+  openModal(`<div class="flyers"><div class="flyer-view"><img id="flyerImg" alt="Flyer de Terra Golf Living"></div>
+    <div><p class="kicker">Stand de Terra</p><h3>Llévate un flyer</h3><p>Descárgalo para compartirlo, o pídenos la información completa por WhatsApp.</p>
+    <div class="flyer-tabs">${FLYERS.map((f, k) => `<button data-f="${k}">${f.tab}</button>`).join('')}</div>
+    <div class="flyer-actions"><a class="btn btn-gold btn-sm" id="flyerDl">Descargar flyer</a><a class="btn btn-wa btn-sm" id="flyerWa" target="_blank" rel="noopener">✆ Pedir información</a><button class="btn btn-ghost btn-sm" data-close>Seguir explorando</button></div></div></div>`);
+  const card = modalCard;
+  await makeFlyers();
+  const show = (k) => {
+    const f = FLYERS[k], img = card.querySelector('#flyerImg'); if (!img) return;
+    f.url ||= f.canvas.toDataURL('image/jpeg', 0.9);
+    img.src = f.url;
+    const dl = card.querySelector('#flyerDl'); dl.href = f.url; dl.download = `terra-golf-living-${f.id}.jpg`;
+    card.querySelector('#flyerWa').href = waLink(`Hola, tomé el flyer de ${f.tab.toLowerCase()} en el recorrido 3D de Terra Golf Living. ¿Me pueden mandar más información?`);
+    card.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', +b.dataset.f === k));
+  };
+  card.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => show(+b.dataset.f)));
+  show(start);
+}
+
+/* =========================================================================
+   Hoyo 1 jugable: la salida está en el paso al campo junto al ala oriente
+   ========================================================================= */
+const PAR = 3;
+const golf = { state: 'idle', ball: new V3(), vel: new V3(), last: new V3(), aim: 0, power: 0, charging: false, pdir: 1, strokes: 0, lie: 'tee',
+  club: null, swingT: -1, hit: false, rollT: 0, endT: 0, look: new V3(), turnL: false, turnR: false, shown: false };
+const MU = { green: 0.075, tee: 0.5, fairway: 0.5, rough: 1.1, bunker: 3.2 };
+const BOUNCE = { green: [0.18, 0.45], tee: [0.25, 0.5], fairway: [0.25, 0.5], rough: [0.12, 0.32], bunker: [0.02, 0.1] };
+const LIE_NAME = { tee: 'Salida', fairway: 'Fairway', rough: 'Rough', bunker: 'Búnker', green: 'Green' };
+const TEE_Y = heightAt(TEE.x, TEE.z);
+const HOLE_M = Math.round(Math.hypot(GREEN.x - TEE.x, GREEN.z - TEE.z));
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), std(0xffffff, 0.3)); ballMesh.castShadow = true; scene.add(ballMesh);
+ballMesh.position.set(TEE.x, TEE_Y + 0.1, TEE.z);
+{
+  // tee, letrero del hoyo y bolsa de palos
+  cyl(0.012, 0.008, 0.06, M.white, TEE.x, TEE_Y + 0.02, TEE.z, scene, 6);
+  const g = new THREE.Group(); g.position.set(TEE.x - 3.4, TEE_Y, TEE.z - 1.2); g.rotation.y = Math.atan2(27 - g.position.x, 44 - g.position.z); scene.add(g);
+  box(0.12, 1.25, 0.12, M.woodDark, 0, 0.62, 0, g);
+  box(1.0, 0.66, 0.06, M.woodDark, 0, 1.3, 0, g);
+  const t = textTex(512, 320, (c, w, h) => {
+    c.fillStyle = '#1e3a2a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a86a'; c.lineWidth = 6; c.strokeRect(12, 12, w - 24, h - 24);
+    c.textAlign = 'center'; c.fillStyle = '#e3c992'; c.font = '600 92px Jost, sans-serif'; c.fillText('HOYO 1', w / 2, 128);
+    c.fillStyle = '#f4ede1'; c.font = '400 50px Jost, sans-serif'; c.fillText(`Par ${PAR} · ${HOLE_M} m`, w / 2, 204);
+    c.fillStyle = '#c9a86a'; c.font = '500 30px Jost, sans-serif'; c.fillText('Salida Terra', w / 2, 266);
+  });
+  ipl(0.92, 0.58, basic(t, { transparent: false }), 0, 1.3, 0.035, 0, 0, g);
+  addCircle(g.position.x, g.position.z, 0.3);
+  const bag = cyl(0.16, 0.14, 0.95, std(0x1e3a2a, 0.6), TEE.x + 2.8, TEE_Y + 0.47, TEE.z - 1.6, scene, 12); bag.rotation.x = 0.25;
+  for (let i = 0; i < 4; i++) cyl(0.012, 0.012, 0.4, steel, TEE.x + 2.76 + (i % 2) * 0.08, TEE_Y + 1.05, TEE.z - 1.78 + (i >> 1) * 0.08, scene, 6);
+  addCircle(TEE.x + 2.8, TEE.z - 1.6, 0.25);
+}
+const clubMesh = (() => {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 1.42, 6).translate(0, -0.71, 0), std(0xc8c8c8, 0.3, { metalness: 0.8 }));
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.26, 6).translate(0, -0.13, 0), M.dark);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.065), std(0x2b2b2b, 0.3, { metalness: 0.7 })); head.position.set(0.035, -1.44, 0);
+  g.add(shaft, grip, head); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.position.set(0, 1.3, 0.04);
+  return g;
+})();
+const AIM_N = 40;
+const aimDots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }), AIM_N);
+aimDots.frustumCulled = false; aimDots.visible = false; scene.add(aimDots);
+const landRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.1, 36), new THREE.MeshBasicMaterial({ color: 0xe3c992, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+landRing.rotation.x = -Math.PI / 2; landRing.visible = false; scene.add(landRing);
+
+function lieAt(x, z) {
+  if (Math.hypot(x - GREEN.x, z - GREEN.z) < GREEN.r * 0.9) return 'green';
+  for (const [bx, bz, a, b, r] of BUNKERS) { const dx = x - bx, dz = z - bz, u = dx * Math.cos(r) + dz * Math.sin(r), v = -dx * Math.sin(r) + dz * Math.cos(r); if ((u / a) ** 2 + (v / b) ** 2 < 1) return 'bunker'; }
+  if (Math.hypot(x - TEE.x, z - TEE.z) < 6) return 'tee';
+  return distToPath(x, z, FAIRWAY) < 17 ? 'fairway' : 'rough';
+}
+const distPin = (p) => Math.hypot(p.x - GREEN.x, p.z - GREEN.z);
+const isOB = (p) => Math.abs(p.x) > 192 || p.z < -140 || p.z > 238 || insideProperty(p.x, p.z, 0.5) || distToPath(p.x, p.z, WEST_ST) < 22;
+function pickClub() {
+  const d = distPin(golf.ball);
+  if (golf.lie === 'green') return { name: 'Putter', putt: true, max: clamp(d * 1.6 + 1.5, 3, 24) };
+  if (d < 42) return { name: 'Wedge', ang: 0.85, max: clamp(d * 1.4, 12, 55) };
+  if (d < 105) return { name: 'Hierro 7', ang: 0.52, max: 125 };
+  if (d < 165) return { name: 'Hierro 5', ang: 0.44, max: 170 };
+  return { name: 'Madera', ang: 0.32, max: 200 };
+}
+function shotVel(power, out) {
+  const c = golf.club, p = Math.max(0.03, power), dx = Math.sin(golf.aim), dz = Math.cos(golf.aim);
+  if (c.putt) { const v = Math.sqrt(2 * MU.green * 9.8 * c.max * p); return out.set(dx * v, 0, dz * v); }
+  const k = golf.lie === 'rough' ? 0.85 : golf.lie === 'bunker' ? 0.55 : 1;
+  const v = Math.sqrt((c.max * p * k * 9.8) / Math.sin(2 * c.ang));
+  return out.set(dx * v * Math.cos(c.ang), v * Math.sin(c.ang), dz * v * Math.cos(c.ang));
+}
+const _v = new V3(), _p = new V3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3();
+function updateAimPreview() {
+  const c = golf.club, pw = golf.charging ? golf.power : 1;
+  shotVel(pw, _v); _p.copy(golf.ball); let n = 0;
+  const put = (x, y, z, s) => { if (n < AIM_N) { _m4.compose(_s.set(x, y, z), _q, new V3(s, s, s)); aimDots.setMatrixAt(n++, _m4); } };
+  if (c.putt) {
+    const d = c.max * Math.max(0.03, pw), dx = Math.sin(golf.aim), dz = Math.cos(golf.aim);
+    for (let i = 1; i <= 18; i++) { const t = (i / 18) * d, x = _p.x + dx * t, z = _p.z + dz * t; put(x, groundY(x, z) + 0.03, z, 0.45); }
+    const x = _p.x + dx * d, z = _p.z + dz * d; landRing.position.set(x, groundY(x, z) + 0.04, z); landRing.scale.setScalar(0.22);
+  } else {
+    for (let i = 0; i < 500; i++) {
+      _v.y -= 9.8 * 0.025; _p.addScaledVector(_v, 0.025);
+      if (_p.y < groundY(_p.x, _p.z)) break;
+      if (i % 4 === 3) put(_p.x, _p.y, _p.z, 1 + _p.distanceTo(golf.ball) * 0.012);
+    }
+    landRing.position.set(_p.x, groundY(_p.x, _p.z) + 0.05, _p.z); landRing.scale.setScalar(1.2 + _p.distanceTo(golf.ball) * 0.02);
+  }
+  _m4.makeScale(0, 0, 0); for (; n < AIM_N; n++) aimDots.setMatrixAt(n, _m4);
+  aimDots.instanceMatrix.needsUpdate = true;
+}
+function placeGolfer() {
+  const yaw = golf.aim - Math.PI / 2, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const x = golf.ball.x - fx * 0.68, z = golf.ball.z - fz * 0.68;
+  hero.root.position.set(x, groundY(x, z), z); hero.root.rotation.y = yaw;
+}
+function golfPose(a) {
+  clubMesh.rotation.set(-0.45, 0, a);
+  hero.armL.rotation.set(-0.5, 0, 0.22 + a * 0.85); hero.armR.rotation.set(-0.5, 0, -0.22 + a * 0.85);
+  hero.legL.rotation.set(0, 0, -0.12); hero.legR.rotation.set(0, 0, 0.12);
+  hero.body.position.y = -0.03; hero.body.rotation.set(0, a * 0.12, 0);
+}
+function swingAngle(t) {
+  const put = golf.club.putt, back = put ? -0.25 - golf.power * 0.45 : -1.1 - golf.power * 1.2, fin = put ? 0.45 : 2.3;
+  if (t < 0.45) return back * smooth(0, 0.45, t);
+  if (t < 0.55) return lerp(back, 0, (t - 0.45) / 0.1);
+  return fin * smooth(0.55, 0.85, t);
+}
+function aimAtPin() { golf.aim = Math.atan2(GREEN.x - golf.ball.x, GREEN.z - golf.ball.z); }
+function readyShot() {
+  golf.lie = lieAt(golf.ball.x, golf.ball.z); golf.club = pickClub(); aimAtPin();
+  golf.state = 'aim'; golf.power = 0; golf.charging = false; golf.swingT = -1; golf.hit = false;
+  placeGolfer(); golfPose(0); aimDots.visible = landRing.visible = true;
+}
+function startGolf() {
+  if (cart.occupied) return;
+  mode = 'golf'; golf.strokes = 0; golf.shown = false;
+  golf.ball.set(TEE.x, TEE_Y + 0.06, TEE.z);
+  hero.body.add(clubMesh); readyShot();
+  $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden'); $('#golfHud').classList.remove('hidden');
+  golf.look.copy(golf.ball);
+  toast(`Hoyo 1 · Par ${PAR}`, `${HOLE_M} m al green`);
+}
+function exitGolf() {
+  if (mode !== 'golf') return;
+  const holed = golf.state === 'holed';
+  mode = 'play'; hero.body.remove(clubMesh); resetPose();
+  aimDots.visible = landRing.visible = false;
+  const p = holed ? new V3(GREEN.x - 1.4, 0, GREEN.z - 1.4) : hero.root.position.clone();
+  for (let k = 0; k < 12 && blocked(p.x, p.z, 0.35); k++) p.x += 0.6;
+  player.pos.set(p.x, groundY(p.x, p.z), p.z); player.yaw = hero.root.rotation.y; player.vy = 0; player.speed = 0;
+  golf.state = 'idle'; golf.charging = false;
+  ballMesh.position.set(TEE.x, TEE_Y + 0.1, TEE.z);
+  $('#golfHud').classList.add('hidden'); $('#hud').classList.remove('hidden'); if (isTouch) $('#touch').classList.remove('hidden');
+  camState.yaw = Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z); camState.pitch = 0.25; camState.targetDist = 7;
+}
+function golfCharge(on) {
+  if (mode !== 'golf' || golf.state !== 'aim' || modalOpen) return;
+  if (on && !golf.charging) { golf.charging = true; golf.power = 0; golf.pdir = 1; }
+  else if (!on && golf.charging) { golf.charging = false; golf.state = 'swing'; golf.swingT = 0; golf.hit = false; }
+}
+function launch() {
+  golf.last.copy(golf.ball); golf.strokes++; golf.rollT = 0;
+  shotVel(golf.power, golf.vel);
+  golf.state = golf.club.putt ? 'roll' : 'flight';
+  aimDots.visible = landRing.visible = false;
+}
+function ballStopped() {
+  if (isOB(golf.ball)) return outOfBounds();
+  readyShot();
+  if (golf.lie === 'bunker') toast('Búnker', 'Sácala con el wedge');
+  else if (golf.lie === 'green') toast('En el green', `A ${distPin(golf.ball).toFixed(1)} m del hoyo`);
+}
+function outOfBounds() {
+  golf.strokes++; golf.ball.copy(golf.last);
+  toast('Fuera de límites', '+1 golpe de castigo');
+  readyShot();
+}
+function holed() {
+  golf.state = 'holed'; golf.endT = 0; golf.vel.set(0, 0, 0);
+  golf.ball.set(GREEN.x, groundY(GREEN.x, GREEN.z) - 0.05, GREEN.z);
+  complete('hoyo1');
+}
+function stepBall(dt) {
+  const b = golf.ball, v = golf.vel;
+  if (golf.state === 'flight') {
+    v.y -= 9.8 * dt; b.addScaledVector(v, dt);
+    const gy = groundY(b.x, b.z) + 0.06;
+    if (b.y <= gy && v.y < 0) {
+      if (isOB(b)) { golf.state = 'stopped'; return outOfBounds(); }
+      const [e, f] = BOUNCE[lieAt(b.x, b.z)];
+      b.y = gy; v.y = -v.y * e; v.x *= f; v.z *= f;
+      if (v.y < 1.2) { v.y = 0; golf.state = 'roll'; }
+    }
+  } else if (golf.state === 'roll') {
+    const lie = lieAt(b.x, b.z), e = 0.5;
+    const gx = (groundY(b.x + e, b.z) - groundY(b.x - e, b.z)) / (2 * e), gz = (groundY(b.x, b.z + e) - groundY(b.x, b.z - e)) / (2 * e);
+    v.x -= 9.8 * 0.6 * gx * dt; v.z -= 9.8 * 0.6 * gz * dt;
+    const sp = Math.hypot(v.x, v.z), dec = MU[lie] * 9.8 * dt;
+    if (sp <= dec) v.x = v.z = 0; else { v.x *= (sp - dec) / sp; v.z *= (sp - dec) / sp; }
+    b.x += v.x * dt; b.z += v.z * dt; b.y = groundY(b.x, b.z) + 0.06;
+    if (Math.hypot(b.x - GREEN.x, b.z - GREEN.z) < 0.17 && Math.hypot(v.x, v.z) < 2.8) return holed();
+    if (isOB(b)) { golf.state = 'stopped'; return outOfBounds(); }
+    golf.rollT += dt;
+    const slope = Math.hypot(gx, gz) * 0.6;
+    if ((Math.hypot(v.x, v.z) < 0.04 && slope < MU[lie]) || golf.rollT > 15) { golf.state = 'stopped'; ballStopped(); }
+  }
+}
+const gEl = { stroke: $('#gStroke'), info: $('#gInfo'), power: $('#gPowerFill'), bar: $('#gPower') };
+function golfResult() {
+  const n = golf.strokes, d = n - PAR;
+  const name = n === 1 ? '¡Hoyo en uno!' : d <= -2 ? '¡Águila!' : d === -1 ? '¡Birdie!' : d === 0 ? '¡Par!' : d === 1 ? 'Bogey' : d === 2 ? 'Doble bogey' : `${n} golpes`;
+  openModal(`<div class="finale"><img src="assets/emblema.png" alt=""><p class="kicker" style="margin-top:14px">Hoyo 1 · Par ${PAR}</p><h3>${name}</h3>
+    <p>Terminaste el hoyo en ${n} ${n === 1 ? 'golpe' : 'golpes'}. En Terra Golf Living el campo empieza al salir de tu jardín.</p>
+    <div class="row"><button class="btn btn-gold" id="gAgain">Jugar otra vez</button><button class="btn btn-ghost" data-close>Seguir explorando</button><a class="btn btn-wa" href="${WA_GENERAL}" target="_blank" rel="noopener">✆ Preguntar por Terra</a></div></div>`);
+  modalCard.querySelector('#gAgain').addEventListener('click', () => { golf.state = 'again'; closeModal(); startGolf(); });
+}
+function updateGolf(dt) {
+  const b = golf.ball, put = golf.club.putt;
+  const turn = (keys.has('KeyA') || keys.has('ArrowLeft') || golf.turnL ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') || golf.turnR ? 1 : 0);
+  if (golf.state === 'aim') {
+    golf.aim += turn * dt * (put ? 0.35 : 0.6);
+    if (golf.charging) { golf.power += golf.pdir * dt * 0.8; if (golf.power >= 1) { golf.power = 1; golf.pdir = -1; } else if (golf.power <= 0) { golf.power = 0; golf.pdir = 1; } }
+    placeGolfer(); golfPose(0); updateAimPreview();
+  }
+  if (golf.swingT >= 0 && golf.swingT < 1) {
+    golf.swingT = Math.min(1, golf.swingT + dt / 1.05);
+    golfPose(swingAngle(golf.swingT));
+    if (!golf.hit && golf.swingT >= 0.55) { golf.hit = true; launch(); }
+  }
+  if (golf.state === 'flight' || golf.state === 'roll') for (let i = 0; i < 4; i++) { if (golf.state !== 'flight' && golf.state !== 'roll') break; stepBall(dt / 4); }
+  if (golf.state === 'holed') { golf.endT += dt; if (golf.endT > 1.1 && !golf.shown) { golf.shown = true; golfResult(); } }
+  ballMesh.position.copy(b);
+  // cámara
+  const dir = _v.set(Math.sin(golf.aim), 0, Math.cos(golf.aim));
+  let want, look;
+  if (golf.state === 'flight' || golf.state === 'roll') {
+    const hv = new V3(golf.vel.x, 0, golf.vel.z); if (hv.lengthSq() < 0.01) hv.copy(dir); hv.normalize();
+    want = b.clone().addScaledVector(hv, golf.state === 'roll' && put ? -3.5 : -8).add(new V3(0, golf.state === 'flight' ? 3.4 : 2.2, 0)); look = b.clone();
+  } else if (golf.state === 'holed') { want = camera.position.clone(); look = b.clone(); }
+  else {
+    want = b.clone().addScaledVector(dir, put ? -3.3 : -5.4).add(new V3(0, put ? 1.6 : 2.1, 0));
+    look = b.clone().addScaledVector(dir, put ? 3 : 16).add(new V3(0, put ? 0 : 1.2, 0));
+  }
+  want.y = Math.max(want.y, groundY(want.x, want.z) + 0.6);
+  const k = golf.state === 'flight' ? 3.2 : 5;
+  camera.position.lerp(want, 1 - Math.exp(-dt * k)); golf.look.lerp(look, 1 - Math.exp(-dt * 6)); camera.lookAt(golf.look);
+  // HUD
+  gEl.stroke.textContent = golf.state === 'holed' ? '¡Adentro!' : `Golpe ${golf.strokes + (golf.state === 'aim' || golf.state === 'swing' ? 1 : 0)}`;
+  gEl.info.textContent = golf.state === 'flight' || golf.state === 'roll' ? `${golf.last.distanceTo(b).toFixed(0)} m` : `${distPin(b) < 10 ? distPin(b).toFixed(1) : Math.round(distPin(b))} m al hoyo · ${golf.club.name} · ${LIE_NAME[golf.lie]}`;
+  gEl.power.style.width = `${(golf.state === 'aim' ? golf.power : golf.state === 'swing' || golf.swingT >= 0 ? golf.power : 0) * 100}%`;
+  gEl.bar.classList.toggle('live', golf.charging);
+}
+{
+  const hold = (el, on, off) => {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); on(); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, off);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+  hold($('#gHit'), () => golfCharge(true), () => golfCharge(false));
+  hold($('#gLeft'), () => (golf.turnL = true), () => (golf.turnL = false));
+  hold($('#gRight'), () => (golf.turnR = true), () => (golf.turnR = false));
+  $('#gExit').addEventListener('click', exitGolf);
 }
 
 function tick() {
@@ -1593,10 +2403,12 @@ function frame(dt) {
     camLook.copy(look); camera.lookAt(camLook);
     if (cineT >= CINE_DUR) endCinematic();
   } else if (mode === 'play') {
-    if (!modalOpen) updatePlayer(dt); else { input.x = input.y = 0; }
+    if (!modalOpen && !busy) updatePlayer(dt); else { input.x = input.y = 0; }
     updateFollowCam(dt);
     updateAction();
-    checkZones(player.pos.x, player.pos.z);
+    if (player.level === 0) checkZones(player.pos.x, player.pos.z);
+  } else if (mode === 'golf') {
+    if (!modalOpen) updateGolf(dt);
   } else if (mode === 'dispo' && dispoCam) {
     dispoCam.t = Math.min(1, dispoCam.t + dt / 1.4);
     const k = smooth(0, 1, dispoCam.t);
@@ -1610,6 +2422,7 @@ function frame(dt) {
   }
 
   placeCart(dt);
+  updateInterior(dt); updateSplash(dt);
 
   // marcadores y pines
   for (const m of markers) { const p = 1 + Math.sin(elapsed * 3 + m.x) * 0.06; m.ring.scale.set(p, p, 1); m.icon.position.y = 3 + Math.sin(elapsed * 2 + m.z) * 0.15; }
@@ -1617,7 +2430,7 @@ function frame(dt) {
   for (const p of pins) { p.visible = showPins; p.material.opacity = 0.75 + Math.sin(elapsed * 3) * 0.25; }
 
   // sol y sombras siguen al jugador
-  const focus = mode === 'play' ? player.pos : new V3(0, 0, 0);
+  const focus = mode === 'play' ? player.pos : mode === 'golf' ? golf.ball : new V3(0, 0, 0);
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 120);
   sky.position.copy(camera.position);
 
@@ -1632,6 +2445,7 @@ renderMissions();
 hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
 manager.onProgress = (_, loaded, total) => { $('#loaderBar').style.width = `${(loaded / total) * 100}%`; };
 manager.onLoad = () => {
+  redrawText(); makeFlyers();
   $('#loaderBar').style.width = '100%';
   $('#loaderText').textContent = 'Listo';
   const b = $('#startBtn'); b.disabled = false;
@@ -1646,5 +2460,6 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
 });
 // Ganchos para pruebas automáticas (no afectan al usuario)
-window.__terra = { scene, camera, renderer, player, cart, camState, keys, complete, enterDispo, UNITS, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); return mode; } };
+document.fonts?.ready.then(redrawText);
+window.__terra = { scene, camera, renderer, player, cart, camState, keys, complete, enterDispo, UNITS, golf, startGolf, exitGolf, golfCharge, rideElevator, openFlyers, openConcierge, sitAt, doAction: () => doAction(), get action() { return action; }, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); return mode; } };
 requestAnimationFrame(tick);

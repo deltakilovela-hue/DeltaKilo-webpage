@@ -33,7 +33,7 @@
     <img src="assets/logo-vertical.png" alt="Terra Golf Living, Mazatlán" class="intro-logo">
     <p class="intro-kicker">Recorrido 3D</p>
     <h1 class="intro-title">Camina tu próximo hogar</h1>
-    <p class="intro-text">Explora la alberca, los jardines y el campo de golf. Encuentra los departamentos disponibles y pregunta por WhatsApp sin salir del recorrido.</p>
+    <p class="intro-text">Chapotea en la alberca, saluda al concierge, sube al co-work y juega el hoyo 1 de golf. Encuentra los departamentos disponibles y pregunta por WhatsApp sin salir del recorrido.</p>
     <div class="loader"><div class="loader-bar" id="loaderBar"></div></div>
     <p class="loader-text" id="loaderText">Cargando…</p>
     <button id="startBtn" class="btn btn-gold" disabled>Explorar Terra</button>
@@ -89,6 +89,22 @@
     </div>
   </div>
 </div>
+
+<!-- Hoyo 1 de golf -->
+<div id="golfHud" class="hidden">
+  <div class="golf-card"><p class="kicker">Hoyo 1 · Par 3</p><b id="gStroke">Golpe 1</b><span id="gInfo"></span></div>
+  <button id="gExit" class="btn btn-ghost btn-sm golf-exit">Salir del juego ✕</button>
+  <div class="golf-power" id="gPower"><div id="gPowerFill"></div></div>
+  <div class="golf-btns">
+    <button id="gLeft" class="tbtn" aria-label="Apuntar a la izquierda">◀</button>
+    <button id="gHit" class="tbtn tbtn-main">Mantén<br>y suelta</button>
+    <button id="gRight" class="tbtn" aria-label="Apuntar a la derecha">▶</button>
+  </div>
+  <p class="golf-hint"><kbd>A</kbd><kbd>D</kbd> apuntar · mantén <kbd>Espacio</kbd> para la fuerza y suelta para pegarle · <kbd>Esc</kbd> salir</p>
+</div>
+
+<!-- Transición del elevador -->
+<div id="fade"><span></span></div>
 
 <!-- Modo disponibilidad -->
 <div id="dispo" class="hidden">
