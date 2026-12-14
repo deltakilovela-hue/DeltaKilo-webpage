@@ -9,6 +9,7 @@ import { MODELS } from './interiores-data.js?v=27';
 const $ = (s) => document.querySelector(s);
 const DEG = Math.PI / 180;
 const params = new URLSearchParams(location.search);
+if (params.get('embed')) document.body.classList.add('embed');   // abierto desde la puerta del depa en el recorrido
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (TOUCH) document.body.classList.add('touch');
 const LOWEND = TOUCH || Math.min(innerWidth, innerHeight) < 600;
