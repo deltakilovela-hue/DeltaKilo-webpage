@@ -185,6 +185,19 @@ button.ftag:hover,button.ftag:focus-visible{transform:translate(-50%,-32%) scale
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 11px;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55))}
 @media (max-width:760px){.gal{grid-template-columns:1fr 1fr;grid-auto-rows:150px}.gal figure:first-child{grid-row:span 2}}
 
+/* Villas */
+.v-price{margin:22px 0 0;display:flex;flex-direction:column;gap:2px}
+.v-price small{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.v-price b{font-family:Jost;font-weight:500;font-size:clamp(26px,3vw,34px);color:var(--green);letter-spacing:.02em}
+.v-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.v-gal{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:clamp(28px,4vw,44px)}
+.v-gal figure{margin:0;position:relative;border-radius:14px;overflow:hidden;background:#dfe3da;height:clamp(170px,19vw,250px)}
+.v-gal img{width:100%;height:100%;object-fit:cover}
+.v-gal .v-plan{background:#cfcfd4}
+.v-gal .v-plan img{object-fit:contain}
+.v-gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 11px;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+@media (max-width:760px){.v-gal{grid-template-columns:1fr 1fr}.v-gal .v-plan{grid-column:span 2}}
+
 /* Vista aérea */
 .tour{position:relative;padding:0;min-height:clamp(560px,60vw,820px);display:flex;align-items:center;background:var(--green-d);color:#fff;overflow:hidden}
 .tour-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 58%}
@@ -479,6 +492,36 @@ footer p{margin:0;max-width:70ch}
     </div>
   </section>
 
+  <section id="villas">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <div class="eyebrow" data-i18n="v_eye">Villas</div>
+          <h2 data-i18n="v_h">Villas de 140 m² con doble altura</h2>
+          <p class="mute" data-i18n="v_t">Villas de dos niveles en las alas que rodean el jardín central, con sala y comedor a doble altura y la recámara principal en planta baja.</p>
+          <ul class="ticks">
+            <li data-i18n="v1">140 m² de construcción</li>
+            <li data-i18n="v2">3 recámaras y 2.5 baños</li>
+            <li data-i18n="v3">Doble altura en sala y comedor</li>
+            <li data-i18n="v4">Recámara principal en planta baja con vestidor, y medio baño de visitas</li>
+          </ul>
+          <p class="v-price"><small data-i18n="v_pre">Precio de preventa</small><b>$6,700,000 MXN</b></p>
+          <div class="v-ctas">
+            <a class="btn js-wa" style="background:var(--green);color:#fff" href="#" data-wa="villa"><span data-i18n="v_wa">Quiero información de las villas</span></a>
+            <a class="btn btn-line js-tour" style="color:var(--green)" href="recorrido/interiores.html?m=villa" data-tour="villas" data-i18n="t_cta3">Ver villa en 3D</a>
+          </div>
+        </div>
+        <img src="img/villa-sala.jpg" alt="Sala y comedor a doble altura de la villa, con escalera y cocina" data-i18n-alt="alt_villa" width="1600" height="960" loading="lazy">
+      </div>
+      <div class="v-gal">
+        <figure class="v-plan"><img src="img/villa-planta.jpg" alt="Planta baja y planta alta amuebladas de la villa" data-i18n-alt="alt_vplan" width="1600" height="593" loading="lazy"><figcaption data-i18n="v_g1">Planta baja (izq.) y planta alta (der.)</figcaption></figure>
+        <figure><img src="img/jardin-privado.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="v_g2">Terraza privada · Villa 1</figcaption></figure>
+        <figure><img src="img/terraza.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="v_g3">Terraza privada · Villa 2</figcaption></figure>
+      </div>
+      <p class="fine" data-i18n="v_fine">Las terrazas con jardín son privadas de cada villa, no son áreas comunes. Precio en pesos mexicanos, sujeto a cambio sin previo aviso.</p>
+    </div>
+  </section>
+
   <section id="amenidades" class="cream">
     <div class="wrap">
       <div class="head">
@@ -490,8 +533,8 @@ footer p{margin:0;max-width:70ch}
       <div class="gal">
         <figure><img src="img/golf.jpg" alt="" width="1400" height="1050" loading="lazy"><figcaption data-i18n="g1">Alberca con vista al campo de golf</figcaption></figure>
         <figure><img src="img/alberca.jpg" alt="" width="1400" height="1050" loading="lazy"><figcaption data-i18n="g2">Asoleadero junto a la alberca</figcaption></figure>
-        <figure><img src="img/terraza.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="g3">Terrazas con jardín</figcaption></figure>
-        <figure><img src="img/jardin-privado.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="g4">Arquitectura contemporánea</figcaption></figure>
+        <figure><img src="img/acceso-principal.jpg" alt="" width="1600" height="900" loading="lazy"><figcaption data-i18n="g3">Acceso principal</figcaption></figure>
+        <figure><img src="img/recepcion.jpg" alt="" width="1800" height="600" loading="lazy" style="object-position:78% 50%"><figcaption data-i18n="g4">Recepción</figcaption></figure>
         <figure><img src="img/infantil.jpg" alt="" width="1000" height="750" loading="lazy"><figcaption data-i18n="g5">Área infantil</figcaption></figure>
       </div>
     </div>
@@ -593,7 +636,13 @@ footer p{margin:0;max-width:70ch}
       u_fine:'Prices in Mexican pesos, subject to change without notice. Availability as of November 2026.',
       plan_cap:'Unit layout, levels 1 to 4 · Towers A and B', alt_plan:'Unit floor plan, levels 1 to 4',
       pl_eye:'Layout', pl_h:'Open spaces facing the terrace', pl_t:'Living room, dining room and kitchen flow onto the terrace, with both bedrooms set apart from the social area. Ask for your unit’s floor plan with measurements.', pl_cta:'Request the floor plan',
-      a_eye:'Amenities', a_h:'Everything you need, right at home', g1:'Pool overlooking the golf course', g2:'Sun deck by the pool', g3:'Terraces with garden', g4:'Contemporary architecture', g5:'Kids’ area',
+      a_eye:'Amenities', a_h:'Everything you need, right at home', g1:'Pool overlooking the golf course', g2:'Sun deck by the pool', g3:'Main entrance', g4:'Reception', g5:'Kids’ area',
+      v_eye:'Villas', v_h:'140 m² villas with double-height ceilings', v_t:'Two-story villas in the wings around the central garden, with a double-height living and dining room and the main bedroom on the ground floor.',
+      v1:'140 m² of built area', v2:'3 bedrooms and 2.5 bathrooms', v3:'Double-height living and dining room', v4:'Ground-floor main bedroom with walk-in closet, plus a guest half bath',
+      v_pre:'Pre-sale price', v_wa:'Get villa information', alt_villa:'Double-height living and dining room in the villa, with stairs and kitchen', alt_vplan:'Furnished ground and upper floor plans of the villa',
+      v_g1:'Ground floor (left) and upper floor (right)', v_g2:'Private terrace · Villa 1', v_g3:'Private terrace · Villa 2',
+      v_fine:'Garden terraces are private to each villa, not common areas. Price in Mexican pesos, subject to change without notice.',
+      wa_villa:'Hi, I’m interested in the villas at Terra Golf Living (140 m², pre-sale price $6,700,000 MXN). Could you send me more information?',
       ae_eye:'Aerial view', ae_h:'A private oasis next to the golf course', ae_t:'Pool, central garden and terraces surrounded by greenery, in a development of only 28 residences.',
       alt_aerial:'Aerial view of Terra Golf Living with the pool, the central garden and the golf course',
       l_eye:'Location', l_h:'Come and see it', l_t:'Book a visit with an advisor and tour the community. If you live out of town, we can also show it to you on a video call.', l_cta:'Book a visit', l_maps:'Get directions',
@@ -613,6 +662,7 @@ footer p{margin:0;max-width:70ch}
     fac_ph:'Penthouse', fac_av:'Disponible', fac_sold:'Vendido', fac_soon:'Próximamente',
     sending:'Enviando…', unit_where:'Torre A · Nivel {l}', unit_spec:'2 recámaras · 2 baños · terraza', unit_avail:'Disponible', unit_btn:'Me interesa el {u}',
     wa_general:'Hola, me interesa recibir información de Terra Golf Living en Mazatlán.',
+    wa_villa:'Hola, me interesan las villas de Terra Golf Living (140 m², preventa de $6,700,000 MXN). ¿Me pueden dar más información?',
     wa_unit:'Hola, me interesa el departamento {u} de Terra Golf Living ({p} MXN). ¿Me pueden dar más información?'
   });
 
@@ -681,7 +731,7 @@ footer p{margin:0;max-width:70ch}
   // WhatsApp
   function waUrl(unit){
     var u = UNITS.filter(function(x){ return x.id === unit; })[0];
-    var msg = u ? t('wa_unit',{u:u.id,p:money(u.price)}) : t('wa_general');
+    var msg = unit === 'villa' ? t('wa_villa') : u ? t('wa_unit',{u:u.id,p:money(u.price)}) : t('wa_general');
     return 'https://wa.me/' + (C.WHATSAPP||'') + '?text=' + encodeURIComponent(msg);
   }
   document.addEventListener('click', function(e){
