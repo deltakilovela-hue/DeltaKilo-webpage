@@ -99,7 +99,7 @@ export const HOTSPOTS = [
   { id: 'golf', name: 'Vista al campo de golf', img: 'assets/vista-golf.jpg', pos: [-19, 35.6],
     text: 'Desde el asoleadero, el agua de la alberca se funde con el campo de golf que queda abajo, al pie del talud.' },
   { id: 'terraza', name: 'Terraza con jacuzzi', img: 'assets/aerea-terraza.jpg', pos: [7.6, 40.6],
-    text: 'En la azotea del ala oriente: terraza con pérgola de madera, jacuzzi y camastros con vista al campo de golf.' },
+    text: 'En la azotea del ala oriente: terraza con pérgola de madera, jacuzzi y camastros con vista al campo de golf. Es privada, exclusiva de una villa; no es un área común.' },
   { id: 'juegos', name: 'Área de juegos', img: 'assets/juegos.jpg', pos: [-1.6, -4.4],
     text: 'En el jardín central, entre las dos alas: columpios, casita con resbaladilla y banca circular bajo la sombra de un árbol.' },
   { id: 'terraza-v2', name: 'Terraza privada · Villa 2', img: 'assets/jardin.jpg', pos: [-16.9, 23.2],
@@ -109,13 +109,13 @@ export const HOTSPOTS = [
     text: 'Terraza privada de la Villa 1, al final del ala oriente con vista al campo de golf. Es de uso exclusivo de la villa; no es un área común.',
     link: 'interiores.html?m=villa', linkText: 'Recorrer la villa por dentro' },
   { id: 'acceso', name: 'Acceso principal', img: 'assets/acceso.jpg', pos: [0, -66],
-    text: 'Acceso controlado detrás del bloque principal. Viendo la fachada, a la izquierda baja la rampa al sótano; al centro está el muro con el logo de Terra y dos cajones de estacionamiento, y a la derecha sube la rampa techada a la recepción. En el recorrido puedes caminar por las dos rampas.' },
+    text: 'Acceso controlado desde la calle. Viendo hacia Terra, a la izquierda está la entrada recta al estacionamiento; al centro, su fachada con el logo de Terra y dos cajones de visitas, y a la derecha sube la rampa techada a la llegada. El estacionamiento tiene planta baja, que lleva a la recepción, y planta alta, que conecta con el nivel 2. No hay sótano.' },
 ];
 
 export const MISSIONS = [
   { id: 'chapuzon', text: 'Chapotea en la alberca' },
   { id: 'concierge', text: 'Saluda al concierge' },
-  { id: 'cowork', text: 'Sube al co-work del piso 4' },
+  { id: 'cowork', text: 'Trabaja en el co-work del rooftop' },
   { id: 'flyer', text: 'Toma un flyer del stand' },
   { id: 'hoyo1', text: 'Juega el hoyo 1 de golf' },
   { id: 'golf', text: 'Admira la vista al golf' },
@@ -125,7 +125,7 @@ export const MISSIONS = [
   { id: 'puerta', text: 'Entra a un depa desde su puerta' },
   { id: 'heli', text: 'Vuela en helicóptero' },
   { id: 'foto', text: 'Toma una foto aérea Full HD' },
-  { id: 'jacuzzi', text: 'Relájate en el jacuzzi de la terraza' },
+  { id: 'rooftop', text: 'Sube al rooftop de la Torre A' },
   { id: 'atardecer', text: 'Mira un atardecer mazatleco' },
 ];
 
@@ -135,6 +135,24 @@ export const ZONES = [
   { name: 'Alberca', sub: 'Borde infinito al campo de golf', rect: [-30, 22, 9, 41] },
   { name: 'Área de juegos', sub: 'Jardín central', rect: [-5.6, -14.4, 5.6, -3.6] },
   { name: 'Jardín central', sub: 'Terra Golf Living', rect: [-9, -19, 9, 22] },
+  { name: 'Estacionamiento', sub: 'PB y planta alta', rect: [-10.2, -50, 22.8, -36] },
   { name: 'Acceso principal', sub: 'Terra Golf Living', rect: [-22, -72, 22, -40] },
   { name: 'Campo de golf', sub: 'Hoyo 1 · Par 3', rect: [-200, 46, 200, 220] },
 ];
+
+// Lugares de interés para el modo helicóptero. Distancia y tiempo en auto desde Terra: estimados con OSRM sobre la red
+// de OpenStreetMap, sin tráfico (a la hora pico puede ser más). Ubicación: OpenStreetMap; las marcadas approx se ubicaron
+// por su dirección. x/z: posición en el recorrido (escala real hasta 1.3 km de Terra; más lejos, comprimida a la cuarta parte).
+export const POIS = [
+  { id: 'mic', name: 'Centro de Convenciones', kind: 'Convenciones · MIC', addr: 'Av. del Delfín 6303', km: 1.0, min: 3, x: 248.8, z: -458.3 },
+  { id: 'galerias', name: 'Galerías Mazatlán', kind: 'Centro comercial', addr: 'Av. de la Marina 64', km: 2.0, min: 4, x: 1356.7, z: -75.5 },
+  { id: 'sams', name: "Sam's Club y Walmart", kind: 'Supermercado', addr: 'Blvd. Marina Mazatlán 6023', km: 2.5, min: 5, x: 1375.5, z: -389.9 },
+  { id: 'medica', name: 'Hospital Médica Marina', kind: 'Hospital', addr: 'Blvd. Marina Mazatlán 2207', km: 3.6, min: 6, x: 1398.5, z: 652.3, approx: true },
+  { id: 'cerritos', name: 'Playa Cerritos', kind: 'Playa', addr: '7GRC+R9 Mazatlán', km: 3.6, min: 7, x: -1212.9, z: 806.1 },
+  { id: 'hmarina', name: 'Hospital La Marina', kind: 'Hospital', addr: 'Av. Dr. Carlos Canseco 6048', km: 3.8, min: 6, x: 1499.6, z: 123.5, approx: true },
+  { id: 'panama', name: 'Restaurante Panamá', kind: 'Restaurante', addr: 'Blvd. Marina Mazatlán 2218, local A', km: 4.4, min: 8, x: 1353.1, z: 684.9, approx: true },
+  { id: 'estadio', name: 'Estadio Teodoro Mariscal', kind: 'Estadio', addr: 'Justo Sierra S/N', km: 7.5, min: 13, x: 2467.1, z: 833.4 },
+  { id: 'acuario', name: 'Acuario Mazatlán', kind: 'Acuario', addr: 'Av. de los Deportes 111', km: 9.4, min: 14, x: 2694.4, z: 881.5 },
+  { id: 'malecon', name: 'Malecón de Mazatlán', kind: 'Malecón', addr: 'Tellería, 82149', km: 10.2, min: 16, x: 2842.9, z: 1005.0 },
+];
+export const poiMaps = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.id === 'cerritos' ? p.addr : `${p.name}, ${p.addr}, Mazatlán`}, Sinaloa`)}`;

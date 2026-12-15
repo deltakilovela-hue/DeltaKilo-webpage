@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   UNITS, HOTSPOTS, MISSIONS, ZONES, FACADE_PX, STATUS_LABEL, STATUS_COLOR,
-  fmtMXN, unitTitle, unitSub, unitWa, WA_GENERAL, WA_VISITA, AS_OF, waLink, WHATSAPP,
+  fmtMXN, unitTitle, unitSub, unitWa, WA_GENERAL, WA_VISITA, AS_OF, waLink, WHATSAPP, POIS, poiMaps,
 } from './data.js';
 
 /* =========================================================================
@@ -252,50 +252,51 @@ const PROP = { x0: -33, x1: 32.5, z0: -72, z1: 46 };              // terreno de 
 const LOT = { x0: 32.5, x1: 66, z0: -76, z1: 46 };                // lote baldío vecino, sin amenidades
 const NSTREET = { x0: -41, x1: -33.2 };                           // calle del fraccionamiento poniente
 const PG = { x: 0, z: -9, r: 5.2 };                               // área de juegos, en el jardín central
-// Acceso como en el render: viendo la fachada desde la plaza, a la izquierda (oriente) baja la rampa al sótano, al centro
-// está el muro con el logo y dos cajones, y a la derecha (poniente) sube la rampa techada a la recepción.
+// Acceso visto desde la calle hacia Terra: a la izquierda (Torre A, +x) entra recto el estacionamiento; al centro, su fachada
+// con el logo de Terra y dos cajones de visitas; a la derecha (poniente) sube la rampa techada a la recepción.
+// No hay sótano: el estacionamiento está en planta baja (de ahí se pasa a la recepción) y en planta alta (conecta con el nivel 2).
 // La plaza queda más baja que la recepción; desde la calle se baja a ella en pendiente suave.
 const PLZ = -0.9;
 const PLAZA = { x0: -22, x1: 22, z0: -64, z1: -41, apron: -58 };   // de z0 a apron: pendiente desde la calle
 const PAD = { x1: -10.2, z0: -44 };                                 // llegada a la recepción, bajo el techo y al nivel de la recepción
 const UP = { x0: -21.7, x1: -13.6, z0: -57, z1: -44 };             // rampa que sube a la recepción
-const STEPS = { x0: 7.3, x1: 12.3, z0: -43.6, z1: -41 };            // escalinata peatonal
-// Sótano: estacionamiento bajo el bloque principal
-const BASE_Y = -3.6, BASE_H = 3.25;
-const RAMP = { x0: 15.0, x1: 21.4, z0: -58, z1: -41 };
-const BASE = { x0: -22.8, x1: 22.8, z0: -41, z1: -25.6 };
-const RAMP_SW = -49.5;                                             // a media rampa se pasa del nivel de la plaza al del sótano
-const rampY = (z) => lerp(PLZ, BASE_Y, clamp((z - RAMP.z0) / (RAMP.z1 - RAMP.z0), 0, 1));
+const POD = { x0: -10.2, x1: 22.8, z0: -50, z1: -36 };             // estacionamiento de 2 niveles entre la plaza y las torres
+const DRIVE = { x0: 15.4, x1: 21.0, z0: -56, z1: -50 };            // entrada recta: sube de la plaza al nivel del estacionamiento
+const PRAMP = { x0: -6.6, x1: 12.6, z0: -49.6, z1: -46.4 };        // rampa interior a la planta alta (sube hacia el poniente)
+const PRAMP_MID = (PRAMP.x0 + PRAMP.x1) / 2;                       // a media rampa se cambia de planta
+const PDOOR = { z0: -43.8, z1: -37.0 };                             // paso del estacionamiento a la llegada de la recepción (poniente)
+const L2DOOR = { x: 5.0, hw: 0.8 };                                 // puerta de la planta alta al pasillo del nivel 2
 const upY = (z) => lerp(PLZ, 0, clamp((z - UP.z0) / (UP.z1 - UP.z0), 0, 1));
-const inSunk = (x, z) => x > PLAZA.x0 && x < PLAZA.x1 && z > PLAZA.z0 && z < PLAZA.z1 && !(x < PAD.x1 && z > PAD.z0);
-// recorta el suelo (terreno y plano lejano) en la rampa y, bajo la plaza, dentro del volumen del sótano
+const inPod = (x, z, m = 0) => x > POD.x0 - m && x < POD.x1 + m && z > POD.z0 - m && z < POD.z1 + m;
+const inDrive = (x, z, m = 0) => x > DRIVE.x0 - m && x < DRIVE.x1 + m && z > DRIVE.z0 - m && z < DRIVE.z1 + m;
+const inPRamp = (x, z, m = 0) => x > PRAMP.x0 - m && x < PRAMP.x1 + m && z > PRAMP.z0 - m && z < PRAMP.z1 + m;
+const pRampY = (x) => LEVEL_H * clamp((PRAMP.x1 - x) / (PRAMP.x1 - PRAMP.x0), 0, 1);
+const inSunk = (x, z) => x > PLAZA.x0 && x < PLAZA.x1 && z > PLAZA.z0 && z < PLAZA.z1 && !(x < PAD.x1 && z > PAD.z0) && !inPod(x, z);
+// recorta el suelo (terreno y plano lejano) bajo la plaza y el estacionamiento
 const HOLE_VS = (sh) => sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWh;')
   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWh = (modelMatrix * vec4(transformed, 1.0)).xyz;');
 const HOLE_FS = (sh) => sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWh;')
   .replace('void main() {', `void main() {
-  if (vWh.x > ${RAMP.x0.toFixed(2)} && vWh.x < ${RAMP.x1.toFixed(2)} && vWh.z > ${RAMP.z0.toFixed(2)} && vWh.z < ${RAMP.z1.toFixed(2)}) discard;
   if (vWh.x > ${PLAZA.x0.toFixed(2)} && vWh.x < ${PLAZA.x1.toFixed(2)} && vWh.z > ${PLAZA.z0.toFixed(2)} && vWh.z < ${PLAZA.z1.toFixed(2)} && !(vWh.x < ${PAD.x1.toFixed(2)} && vWh.z > ${PAD.z0.toFixed(2)})) discard;
-  if (vWh.x > -23.4 && vWh.x < 23.4 && vWh.z > -41.6 && vWh.z < -25.0 && vWh.y < -0.25) discard;`);
-const inRampXZ = (x, z, m = 0) => x > RAMP.x0 - m && x < RAMP.x1 + m && z > RAMP.z0 - m && z < RAMP.z1 + m;
-const inSteps = (x, z, m = 0) => x > STEPS.x0 - m && x < STEPS.x1 + m && z > STEPS.z0 - m && z < STEPS.z1 + m;
-// piso de la plaza de acceso, sus rampas y la escalinata (null fuera de ellas)
+  if (vWh.x > ${POD.x0.toFixed(2)} && vWh.x < ${POD.x1.toFixed(2)} && vWh.z > ${POD.z0.toFixed(2)} && vWh.z < ${POD.z1.toFixed(2)}) discard;`);
+// piso de la plaza de acceso, sus rampas y el estacionamiento en planta baja (null fuera de ellos)
 function accessY(x, z) {
-  if (inRampXZ(x, z)) return rampY(z);
+  if (inDrive(x, z)) return lerp(PLZ, 0, (z - DRIVE.z0) / (DRIVE.z1 - DRIVE.z0));
+  if (inPod(x, z)) return inPRamp(x, z) ? pRampY(x) : 0;
   if (!inSunk(x, z)) return null;
   if (x > UP.x0 && x < UP.x1 && z > UP.z0) return upY(z);
-  if (inSteps(x, z)) return lerp(PLZ, 0, (z - STEPS.z0) / (STEPS.z1 - STEPS.z0));
   return lerp(0, PLZ, clamp((z - PLAZA.z0) / (PLAZA.apron - PLAZA.z0), 0, 1));
 }
 const surfY = (x, z) => accessY(x, z) ?? heightAt(x, z);
 /* Entorno según la vista satelital (Google Maps, dic 2026). El desarrollo mira al suroeste:
    −z = noreste (C. del Flamenco y Av. del Delfín), +z = suroeste (campo de golf),
    −x = noroeste (Green Drive), +x = sureste (edificio largo y Mazatlán International Center). */
-const GREEN = { x: 4, z: 196, r: 13 };   // hoyo 1: sale del paso al campo junto al ala oriente y termina frente al desarrollo
-const TEE = { x: 33, z: 58 };
-const FAIRWAY = [[33, 58], [31, 92], [24, 128], [13, 164], [4, 196]];
+const GREEN = { x: 4, z: 196, r: 13 };   // hoyo 1: sale junto a la salida al campo por el pasillo derecho (poniente)
+const TEE = { x: -34, z: 60 };
+const FAIRWAY = [[-34, 60], [-30, 96], [-20, 130], [-8, 164], [4, 196]];
 const HOLE_W = { tee: { x: -128, z: -4 }, green: { x: -54, z: 146, r: 12 }, fairway: [[-128, -4], [-112, 40], [-86, 86], [-62, 128], [-54, 146]] };   // hoyo vecino, sale junto a Green Drive
-const CARTPATH = [[27, 44], [22, 62], [2, 82], [-30, 100], [-40, 130], [-14, 160], [16, 186], [24, 206]];
-const CARTPATH2 = [[27, 44], [60, 58], [120, 48], [168, 24], [232, 6]];
+const CARTPATH = [[-30.5, 44], [-40, 72], [-48, 104], [-44, 134], [-32, 166], [-20, 188], [-4, 214]];   // sale del pasillo derecho
+const CARTPATH2 = [[-30.5, 44], [0, 66], [50, 60], [120, 48], [168, 24], [232, 6]];
 const HOLE2 = { tee: { x: 172, z: -8 }, green: { x: 300, z: 104, r: 14 }, fairway: [[172, -8], [205, 20], [245, 52], [282, 86], [300, 104]] };
 const FAR_FAIRWAYS = [[[-390, 160], [-300, 236], [-200, 336], [-96, 428], [-20, 470]], [[410, -50], [462, 4], [520, 64]]];
 const BUNKERS = [[30, 169, 7, 4, 0.5], [-18, 208, 6, 3.5, -0.3], [-100, 62, 8, 4, 1.1], [-58, 122, 6, 3.5, 0.9],
@@ -450,7 +451,7 @@ const detailTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, meshH(x, z)); uv.setXY(i, (x + 200) / 400, 1 - (z + 155) / 400); }
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ map: terrainTex, roughness: 0.95 });
-  // la rampa al sótano abre un hueco en el terreno
+  // la plaza de acceso y el estacionamiento abren un hueco en el terreno
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = HOLE_VS(sh); sh.fragmentShader = HOLE_FS(sh);
     sh.uniforms.detail = { value: detailTex };
@@ -542,9 +543,9 @@ DECK_PTS.push([-20, 39], [-30, 32], [-30, 22]);
 {
   flat(shapeFromPts(DECK_PTS), paverMat, 0.03);
   // andadores perimetrales y pasillos que cruzan las alas
-  flat(rectShape(-28.5, -40, 29.5, -37.5), paverMat, 0.025);
-  flat(rectShape(-28.5, -40, -25, 22), paverMat, 0.025);
-  flat(rectShape(25, -40, 29.5, 44), paverMat, 0.025);
+  flat(rectShape(-28.5, -40, -22.8, -37.5), paverMat, 0.025);
+  flat(rectShape(-28.5, -40, -25, 22), paverMat, 0.025);            // pasillo lateral derecho (el único en uso)
+  flat(rectShape(-32.9, 22, -29.9, 44.4), paverMat, 0.03);         // del pasillo derecho a la salida al campo de golf
   flat(rectShape(-25, -2, -9, 1), paverMat, 0.02);
   flat(rectShape(9, -2, 25, 1), paverMat, 0.02);
   flat(rectShape(-3, -20, 3, -17), paverMat, 0.025);               // vestíbulo del bloque principal
@@ -556,12 +557,12 @@ DECK_PTS.push([-20, 39], [-30, 32], [-30, 22]);
   flat(rectShape(-33, 22, -30, 42), std(0xd8d3c8, 0.92), 0.028);
   // plaza y calle de acceso (detrás del bloque principal): la plaza está más baja; la llegada a la recepción
   // y el paso junto al edificio quedan al nivel de la recepción
-  for (const [x0, z0, x1, z1] of [[PAD.x1, PLAZA.apron, RAMP.x0, PLAZA.z1], [UP.x1, PLAZA.apron, PAD.x1, PAD.z0],
-    [PLAZA.x0, PLAZA.apron, UP.x1, UP.z0], [RAMP.x1, PLAZA.apron, PLAZA.x1, PLAZA.z1]]) flat(rectShape(x0, z0, x1, z1), greyMat, PLZ + 0.03, 0.25);
+  for (const [x0, z0, x1, z1] of [[POD.x0, PLAZA.apron, DRIVE.x0, POD.z0], [DRIVE.x0, PLAZA.apron, DRIVE.x1, DRIVE.z0], [UP.x1, PLAZA.apron, PAD.x1, PAD.z0],
+    [PLAZA.x0, PLAZA.apron, UP.x1, UP.z0], [DRIVE.x1, PLAZA.apron, PLAZA.x1, POD.z0]]) flat(rectShape(x0, z0, x1, z1), greyMat, PLZ + 0.03, 0.25);
+  slope(DRIVE.x0, DRIVE.z0, PLZ + 0.03, DRIVE.x1, DRIVE.z1, 0.03, greyMat, 0.25);
   slope(PLAZA.x0, PLAZA.z0, 0.03, PLAZA.x1, PLAZA.apron, PLZ + 0.03, greyMat, 0.25);
   slope(UP.x0, UP.z0, PLZ + 0.03, UP.x1, UP.z1, 0.03, greyMat, 0.25);
   flat(rectShape(-22.8, PAD.z0, PAD.x1, -36.3), greyMat, 0.032, 0.25);
-  flat(rectShape(PAD.x1, PLAZA.z1, 22.8, -36.3), greyMat, 0.032, 0.25);
   flat(rectShape(-4.5, -73, 4.5, PLAZA.z0), greyMat, 0.03, 0.25);
   // área de juegos en el jardín central: piso de corteza
   const pg = new THREE.Shape(); pg.absellipse(PG.x, -PG.z, PG.r, PG.r, 0, Math.PI * 2, false, 0);
@@ -585,32 +586,29 @@ const S = 46 / FW;
 const wx = (px) => (px - (FACADE_PX.x0 + FACADE_PX.x1) / 2) * S;
 const wy = (py) => (FACADE_PX.y1 - py) * S;
 const BUILDING_H = FH * S;
-// Recepción en la planta baja del núcleo y co-work en el piso 4 de la Torre B (lado poniente)
+// Recepción en la planta baja del núcleo; co-work, gym y mesas en el rooftop de la Torre A (izquierda viendo desde la calle, +x)
 const pxAt = (x) => x / S + (FACADE_PX.x0 + FACADE_PX.x1) / 2, pyAt = (y) => FACADE_PX.y1 - y / S;
 const LOBBY = { x0: -4.6, x1: 4.6, z0: BZ - 16, z1: BZ, h: 3.6 };
-const LEVEL_H = (wy(367) - wy(860)) / 4, L4_Y = LEVEL_H * 3;
-const COWORK = { x0: -15.5, x1: -6.9, z0: BZ - 12.2, z1: BZ };
+const LEVEL_H = (wy(367) - wy(860)) / 4;
+const ROOF_Y = wy(200);                                                 // azotea de los penthouses, bajo la pérgola
+const ROOF = { x0: 2.3, x1: 21.45, z0: BZ - 14.95, z1: BZ - 0.35 };     // parte caminable del rooftop de la Torre A
+const COWORK = { x0: 11.7, x1: 19.1, z0: BZ - 14.7, z1: BZ - 7.6 };     // pabellón de cristal del co-work
+const GYM = { x0: 3.2, x1: 10.8, z0: BZ - 15.0, z1: BZ - 12.3 };        // gimnasio pequeño al fondo
 const ELEV = { z: BZ - 11, x0: -6.9, x1: LOBBY.x0 };   // eje de la puerta del elevador hacia la recepción
-// Pisos del edificio: PB (recepción), 2, 3, 4 (co-work) y PH. Pasillo de departamentos detrás del núcleo.
+// Pisos del edificio: PB (recepción y estacionamiento), 2 (depas y estacionamiento), 3, 4, PH y rooftop. Pasillo de departamentos detrás del núcleo.
 const FLOORS = [0, 2, 3, 4, 5];
-const FLOOR_NAME = { 0: 'PB', 2: '2', 3: '3', 4: '4', 5: 'PH' };
-const FLOOR_SUB = { 0: 'Recepción', 2: 'Departamentos', 3: 'Departamentos', 4: 'Co-work · Depas', 5: 'Penthouses' };
-const floorY = (l) => (l === -1 ? BASE_Y : l === 0 ? 0 : LEVEL_H * (l - 1));
-const ELEV_L = [-1, ...FLOORS];   // paradas del elevador: sótano, recepción y pisos
-FLOOR_NAME[-1] = 'S'; FLOOR_SUB[-1] = 'Estacionamiento'; FLOOR_SUB[3] = 'Depas · Terraza jacuzzi';
-// pasillo del nivel 3 hacia la terraza con jacuzzi del ala oriente
-const CORR = { x0: 8.2, x1: 9.8 };
-const T3 = LEVEL_H * 2;
-const TERR = { x0: 9.35, x1: 23.6, z0: 25, z1: 37.6, y: 7.25 };
-const STAIR = { z0: 21.7, z1: 25.1 };
-const terraceY = (z) => (z < STAIR.z0 ? T3 : z < STAIR.z1 ? lerp(T3, TERR.y, (z - STAIR.z0) / (STAIR.z1 - STAIR.z0)) : TERR.y);
-const JAC = { x: 20.4, z: 34.6 };
+const FLOOR_NAME = { 0: 'PB', 2: '2', 3: '3', 4: '4', 5: 'PH', 6: 'R' };
+const FLOOR_SUB = { 0: 'Recepción · Estacionamiento', 2: 'Depas · Estacionamiento', 3: 'Departamentos', 4: 'Departamentos', 5: 'Penthouses', 6: 'Rooftop · Co-work y gym' };
+const floorY = (l) => (l === 6 ? ROOF_Y : l === 0 ? 0 : LEVEL_H * (l - 1));
+const ELEV_L = [...FLOORS, 6];                   // paradas del elevador: recepción, pisos y rooftop
+const eastDoor = (l) => l === 0 || l === 6;     // en PB y en el rooftop la cabina abre hacia el oriente
+const JAC = { x: 20.4, z: 34.6 };               // jacuzzi de la terraza privada de una villa (azotea del ala oriente)
 const CAB = { x0: -6.8, x1: -4.7, z0: BZ - 12.1, z1: BZ - 9.9 };     // cabina del elevador
 const HALL = { x0: -21.4, x1: 21.4, z0: BZ - 15.2, z1: BZ - 12.2 };   // pasillo de cada piso
 const HALL_H = 2.85;
 const FOOT = [-23.2, BZ - 16.7, 23.2, BZ + 0.45];                     // huella del bloque principal
 const ELEVN = { x: (CAB.x0 + CAB.x1) / 2, hw: 0.8 };                  // puerta del elevador hacia los pasillos
-const CW_DOOR = { x: -8.4, hw: 0.8 };                                  // entrada al co-work desde el pasillo del piso 4
+const RCORR = { x0: CAB.x1, x1: ROOF.x0 + 0.4, z0: ELEV.z - 0.8, z1: ELEV.z + 0.8 };   // paso del elevador al rooftop A (cruza el núcleo)
 const HIDE = new THREE.MeshBasicMaterial({ visible: false });
 
 function stuccoTex(bands) {
@@ -811,7 +809,7 @@ const palmSpots = [
   [-32.2, -30], [-32.2, -14], [-32.2, 2], [-32.2, 16],                       // banqueta poniente
   [31.5, -30], [31.5, -18], [31.5, -6], [31.5, 6], [31.5, 20], [31.5, 33],
   [-24, -43], [24, -43], [-24.5, -61], [24.5, -61], [-7.5, -68.5], [7.5, -68.5],
-  [-8.2, -44.0, PLZ + 0.35], [4.0, -44.0, PLZ + 0.35], [-11.9, -44.4, 0.35],   // jardineras del acceso (la plaza está más baja)
+  [-11.9, -44.4, 0.35],   // jardineras del acceso (la plaza está más baja)
   [-150, -86], [-120, -86], [-95, -86], [-40, -86], [-14, -86], [14, -86], [40, -86], [110, -86], [140, -86], [170, -86],
 ];
 // Vecinos según las aéreas: casas blancas de teja cruzando la calle al poniente y un edificio institucional al oriente
@@ -884,6 +882,8 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   }
   for (const [x, z] of [[-3.2, -18.6], [3.2, -18.6]]) for (let k = 0; k < 3; k++) bush(x + R(-.6, .6), z + R(-.4, .4), 0.7);
   for (let z = -71; z <= 44; z += 1.6) bush(PROP.x1 - 0.5 + R(-.15, .15), z, 0.95);            // seto junto a la barda oriente
+  for (let z = -35; z <= 43; z += 1.3) bush(25.3 + R(-.15, .15), z, 1.0);                        // seto que cierra el pasillo izquierdo
+  for (let x = 23.4; x < PROP.x1 - 0.4; x += 1.2) bush(x, -49.2 + R(-0.15, 0.15), 1.0);           // y su entrada desde la calle
   for (let x = PROP.x0 + 1; x <= PROP.x1 - 1; x += 1.6) { if (Math.abs(x) > 6) bush(x, -71.5 + R(-.2, .2), 1.3); }
   for (let x = -16.5; x <= 8.5; x += 1.3) bush(x + R(-.2, .2), 44.6 + R(-.2, .3), 1.05);   // al pie del borde infinito
   for (let x = 10; x <= 24; x += 1.4) bush(x, 42.6 + R(-.1, .1), 0.7);                    // jardín privado del ala oriente
@@ -914,17 +914,19 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
 }
 
 /* Montañas lejanas (Sierra Madre) */
+const hillsG = new THREE.Group();
 {
   // silueta suave de cerros al oriente, teñida con la bruma del atardecer
   const mat = new THREE.MeshBasicMaterial({ color: 0xd4b8a8, fog: false, toneMapped: false });
   const mat2 = new THREE.MeshBasicMaterial({ color: 0xc8afa6, fog: false, toneMapped: false });
   for (const m of [mat, mat2]) { m.userData.base = m.color.clone(); HILL_MATS.push(m); }
+  hillsG.position.set(0, 0, 45); scene.add(hillsG);
   for (let i = 0; i < 34; i++) {
     const a = -2.8 + i * 0.075 + R(-.03, .03), d = R(900, 1100), h = R(28, 70);   // cerros detrás del desarrollo
     const g = new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
     const m = new THREE.Mesh(g, i % 2 ? mat : mat2);
     m.scale.set(R(140, 240), h, R(90, 160));
-    m.position.set(Math.cos(a) * d, -4, 45 + Math.sin(a) * d); m.rotation.y = -a; scene.add(m);
+    m.position.set(Math.cos(a) * d, -4, Math.sin(a) * d); m.rotation.y = -a; hillsG.add(m);
   }
   // suelo lejano para que el horizonte no quede vacío
   const farMat = std(0x58783a, 1); farMat.onBeforeCompile = (sh) => { sh.vertexShader = HOLE_VS(sh); sh.fragmentShader = HOLE_FS(sh); };
@@ -1137,7 +1139,7 @@ cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
   const bench = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.2, 6, 28), M.wood); bench.rotation.x = Math.PI / 2; bench.position.set(PG.x, 0.45, PG.z - 3.2); bench.castShadow = true; scene.add(bench);
 }
 // Barandales con balaustres: borde del asoleadero, terrazas privadas y lindero hacia el golf.
-// Frente a la alberca no hay barandal (borde infinito); el paso al campo queda en x 24.5..29.5.
+// Frente a la alberca no hay barandal (borde infinito); el paso al campo queda del lado derecho (poniente), en x −33..−28.
 {
   const rail = std(0xf1e8d8, 0.8), bal = [];
   const balustrade = (ax, az, bx, bz) => {
@@ -1148,11 +1150,11 @@ cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
     for (let t = 0; t <= len; t += 0.6) addCircle(ax + (dx * t) / len, az + (dz * t) / len, 0.3);
   };
   balustrade(-13.6, 33.4, -20, 39); balustrade(-20, 39, -30, 32);
-  balustrade(PROP.x0, 44.2, -17, 44.2); balustrade(29.5, 44.2, PROP.x1, 44.2);
+  balustrade(-28, 44.2, -17, 44.2); balustrade(24.5, 44.2, PROP.x1, 44.2);
   balustrade(9, 38.6, 9, 43.3); balustrade(9, 43.3, 24.5, 43.3); balustrade(24.5, 38, 24.5, 43.3);
   addBox(-17, 43.9, 9, 44.5);   // matorral al pie del borde infinito
   instanced(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 6).translate(0, 0.35, 0), rail, bal);
-  for (const [x, z] of [[24.5, 44.2], [29.5, 44.2], [-20, 39], [-30, 32]]) box(0.6, 1.3, 0.6, rail, x, 0.65 + heightAt(x, z), z);
+  for (const [x, z] of [[-28, 44.2], [24.5, 44.2], [-20, 39], [-30, 32]]) box(0.6, 1.3, 0.6, rail, x, 0.65 + heightAt(x, z), z);
   // barda oriente: del otro lado está el lote baldío vecino, que no es parte de Terra
   const bw = std(0xe9e4da, 0.9);
   box(0.3, 1.8, 116.4, bw, PROP.x1 + 0.15, 0.9, -13.9); box(0.4, 0.08, 116.4, rail, PROP.x1 + 0.15, 1.84, -13.9, scene, false);
@@ -1163,7 +1165,7 @@ cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
   for (const x of [-6, 6]) { box(1.0, 3.0, 1.0, M.stone, x, 1.5, -70.6); addBox(x - 0.6, -71.2, x + 0.6, -70); }
   box(3.4, 2.8, 3.0, M.stucco, 11, 1.4, -67.4); box(3.8, 0.2, 3.4, M.woodDark, 11, 2.9, -67.4); addBox(9.2, -69, 12.8, -65.8);
   const glass = box(3.42, 1.1, 2.2, M.glass, 11, 1.7, -67.4, scene, false); glass.renderOrder = 1;
-  for (const [x, z] of [[-5.5, -78], [5.5, -78], [-5.5, -94], [5.5, -94], [-23.6, -41.5], [23.6, -41.5], [-23.6, -62.5], [23.6, -62.5],
+  for (const [x, z] of [[-5.5, -78], [5.5, -78], [-5.5, -94], [5.5, -94], [-23.6, -41.5], [-23.6, -62.5], [23.6, -62.5],
     [-29.6, -12], [-29.6, 12], [30.4, -12], [30.4, 12], [30.4, 38], [-6.2, -3.2], [3.2, 2], [-3, 18.6], [-29.4, 22.4]]) lampPost(x, z);
 }
 function car(x, z, rot, color, y = 0, parent = scene, coll = addBox) {
@@ -1256,7 +1258,7 @@ const groundSlats = [], roofSlats = [];
   wingBox(9, 24, 18, 38, 0, Y, { nx: 'in', pz: 'front' });
   wingBox(9.8, 23.4, 18, 25, Y, 10.6, { nx: 'in', pz: 'front' });
   pergola(10, 23.6, 38, 40.4, 3.2, { posts: [[10, 40.4], [16.8, 40.4], [23.6, 40.4]] });   // terrazas privadas en planta baja
-  // azotea: deck de madera, barandal de vidrio, pérgola, jacuzzi, jardineras y camastros
+  // azotea (terraza privada de una villa): deck de madera, barandal de vidrio, pérgola, jacuzzi, jardineras y camastros
   flat(rectShape(9.3, 25, 23.7, 37.7), woodDeckMat, Y + 0.05, 0.6, wings);
   box(14.6, 1.0, 0.06, M.glass, 16.5, Y + 0.55, 37.8, wings, false);
   box(0.06, 1.0, 10.3, M.glass, 9.2, Y + 0.55, 32.65, wings, false);
@@ -1274,36 +1276,7 @@ const groundSlats = [], roofSlats = [];
   sofa(17.6, 28.4, 0, Y + 0.05, wings);   // sala bajo la pérgola
   lightPool(JAC.x, JAC.z, 2.6, Y + 0.05, wings); lightPool(17.4, 30.6, 3, Y + 0.05, wings);
 
-  // Pasarela del nivel 3: sale del bloque principal y corre junto al ala oriente hasta la terraza con jacuzzi
-  {
-    const xc = (CORR.x0 + CORR.x1) / 2, w = CORR.x1 - CORR.x0, z0 = BZ, z1 = STAIR.z0, L = z1 - z0, zc = (z0 + z1) / 2;
-    box(w, 0.22, L, woodDeckMat, xc, T3 - 0.11, zc, wings);
-    box(w + 0.1, 0.3, L, M.stucco, xc, T3 - 0.37, zc, wings);
-    for (const x of [CORR.x0 + 0.03, CORR.x1 - 0.03]) {
-      box(0.05, 1.0, L + 3.4, M.glass, x, T3 + 0.5, zc + 1.7, wings, false);
-      box(0.06, 0.05, L, M.bronze, x, T3 + 1.03, zc, wings, false);
-      box(0.12, 0.2, L, M.woodDark, x, T3 + 2.72, zc, wings);
-      for (let z = z0 + 0.3; z <= z1 + 0.01; z += (L - 0.3) / 7) box(0.13, 2.75, 0.13, M.woodDark, x, T3 + 1.37, z, wings);
-    }
-    for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.45) roofSlats.push({ x: xc, y: T3 + 2.86, z, rot: Math.PI / 2, sx: 1, sy: 1, sz: w + 0.35 });
-    // columnas esbeltas desde el jardín (la pasarela vuela junto al ala)
-    for (const z of [-15.5, -8, 0.2, 8.5, 16.5]) { cyl(0.09, 0.09, T3 - 0.5, M.bronze, CORR.x0 + 0.18, (T3 - 0.5) / 2, z, scene, 10); addCircle(CORR.x0 + 0.18, z, 0.2); }
-    // escalera hacia la terraza
-    const n = 7, dz = (STAIR.z1 - STAIR.z0) / n;
-    for (let i = 0; i < n; i++) {
-      const top = T3 - ((i + 1) * (T3 - TERR.y)) / n, bot = TERR.y - 0.25;
-      box(w, top - bot, dz + 0.02, woodDeckMat, xc, (top + bot) / 2, STAIR.z0 + (i + 0.5) * dz, wings);
-    }
-    box(w + 0.1, 0.3, STAIR.z1 - STAIR.z0 + 2.4, M.stucco, xc, TERR.y - 0.4, (STAIR.z0 + STAIR.z1) / 2 + 1.2, wings);
-    flat(rectShape(CORR.x0, STAIR.z1 - 0.05, 9.4, 27.5), woodDeckMat, TERR.y, 0.6, wings);
-    box(1.15, 1.0, 0.05, M.glass, (CORR.x0 + 9.2) / 2, TERR.y + 0.55, 27.5, wings, false);
-    box(0.05, 1.0, 2.4, M.glass, CORR.x0 + 0.03, TERR.y + 0.55, 26.3, wings, false);
-    // marco de la puerta en la fachada del bloque principal
-    for (const x of [CORR.x0 - 0.06, CORR.x1 + 0.06]) box(0.12, 2.6, 0.18, M.bronze, x, T3 + 1.3, BZ + 0.06, wings, false);
-    box(w + 0.24, 0.14, 0.18, M.bronze, xc, T3 + 2.6, BZ + 0.06, wings, false);
-    lightPool(xc, 2, 2.2, T3, wings); lightPool(xc, 12, 2.2, T3, wings); lightPool(xc, -10, 2.2, T3, wings);
-  }
-
+  // la terraza con jacuzzi es privada de una villa: no tiene acceso desde las áreas comunes
   // jardinera curva entre la alberca y el ala oriente
   box(1.6, 0.55, 8, M.stone, 7.1, 0.28, 28); box(1.3, 0.06, 7.7, M.mulch, 7.1, 0.57, 28); addBox(6.3, 24, 7.9, 32);
 
@@ -1314,7 +1287,7 @@ const groundSlats = [], roofSlats = [];
 
   // árboles y palmeras del jardín central
   const pv = [palmGeos(9.5, 1.2, 44), palmGeos(11.5, 1.6, 55)];
-  const cp = [[-6.4, -15], [5.4, -11], [-6.2, 4.5], [5.4, 7.5], [-6.4, 16], [5.2, 19.6]]   // las del oriente, lejos de la pasarela del nivel 3.map(([x, z], i) => ({ x, z, i, s: R(0.9, 1.15), rot: rand() * 6.28 }));
+  const cp = [[-6.4, -15], [5.4, -11], [-6.2, 4.5], [5.4, 7.5], [-6.4, 16], [5.2, 19.6]].map(([x, z], i) => ({ x, z, i, s: R(0.9, 1.15), rot: rand() * 6.28 }));
   pv.forEach((v, k) => { const l = cp.filter((c) => c.i % 2 === k); instanced(v.trunk, vegMat, l, { parent: court }); instanced(v.crown, leafMat, l, { parent: court }); });
   cp.forEach((c) => addCircle(c.x, c.z, 0.45));
   const ct = [[4.6, 3.4, 1.2], [-3.8, 7, 1.4], [3.6, -16, 1.15], [4.2, 16.5, 1.2]].map(([x, z, s]) => ({ x, z, s }));
@@ -1326,19 +1299,20 @@ const groundSlats = [], roofSlats = [];
 // el bloque principal se resuelve en blocked() con las zonas caminables (WALK)
 // límites: guarnición de la banqueta poniente (la calle es del fraccionamiento) y barda con el lote baldío oriente
 addBox(PROP.x0 - 0.9, -73, PROP.x0 - 0.1, 46); addBox(PROP.x1, -73, PROP.x1 + 0.7, 46);
+addBox(POD.x1, -49.8, PROP.x1, -36); addBox(24.8, -36, PROP.x1, 44.6);   // pasillo lateral izquierdo (oriente): no se usa, queda como jardín
 addBox(PROP.x0 - 0.9, -73, -5, -71); addBox(5, -73, PROP.x1 + 0.7, -71);
 /* =========================================================================
-   Recepción con concierge 24/7 (planta baja del núcleo) y co-work del piso 4, Torre B
+   Recepción con concierge 24/7 (planta baja del núcleo) y rooftop de la Torre A (co-work, gym y mesas)
    ========================================================================= */
-const lobbyG = new THREE.Group(), coworkG = new THREE.Group(); scene.add(lobbyG, coworkG);
-const coll4 = { boxes: [], circles: [] };   // colisiones del piso 4
+const lobbyG = new THREE.Group(), coworkG = new THREE.Group(), rooftopG = new THREE.Group(); scene.add(lobbyG, coworkG, rooftopG);
+const collR = { boxes: [], circles: [] };   // colisiones del rooftop
 let collSet = colliders;
-const addBox4 = (x0, z0, x1, z1) => coll4.boxes.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+const addBoxR = (x0, z0, x1, z1) => collR.boxes.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
 const doors = [];
 const routerLeds = new THREE.MeshBasicMaterial({ color: 0x3dff8a, toneMapped: false });
 const CDESK = { x: 2.6, z: BZ - 7.5 };                                     // mostrador de recepción
 const STAND = { x: -5.3, z: -17.6 };                                        // stand de Terra en el jardín, junto a la recepción
-const DESKS = [-13.3, -11.2, -9.1].map((x) => ({ x, z: COWORK.z1 - 2.2 }));   // escritorios del co-work
+const DESKS = [13.4, 15.4, 17.4].map((x) => ({ x, z: COWORK.z1 - 2.2 }));   // escritorios del co-work
 const textTexs = [];
 function textTex(w, h, draw) { const t = canvasTex(w, h, draw); t.userData.draw = draw; textTexs.push(t); return t; }
 function redrawText() { for (const t of textTexs) { const c = t.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); t.userData.draw(g, c.width, c.height); t.needsUpdate = true; } }
@@ -1431,28 +1405,33 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
   }
   for (const [x, z] of [[L.x0 + 0.6, L.z1 - 0.8], [L.x1 - 0.6, L.z1 - 0.8], [L.x0 + 0.55, ELEV.z + 1.7]]) potPlant(x, z, 1, P, colliders);
 
-  // ---------- Co-work, piso 4 Torre B ----------
-  const C = COWORK, Q = new THREE.Group(), ccz = (C.z0 + C.z1) / 2, cw = C.x1 - C.x0 - 0.2, cd = C.z1 - C.z0 - 0.1, ch = 3.2, ccx = (C.x0 + C.x1) / 2;
-  Q.position.y = L4_Y; coworkG.add(Q);
-  ipl(cw, cd, std(0xffffff, 0.6, { map: rep(oakTex, cw / 2.2, cd / 2.2) }), ccx, 0.02, ccz, -Math.PI / 2, 0, Q);
+  // ---------- Co-work en el rooftop de la Torre A: pabellón de cristal bajo la pérgola ----------
+  const C = COWORK, Q = new THREE.Group(), ccz = (C.z0 + C.z1) / 2, cw = C.x1 - C.x0 - 0.2, cd = C.z1 - C.z0 - 0.1, ch = 2.4, ccx = (C.x0 + C.x1) / 2;
+  const CDZ = ccz + 1.2;   // puerta del co-work, en el costado poniente
+  Q.position.y = ROOF_Y; coworkG.add(Q);
+  ipl(cw, cd, std(0xffffff, 0.6, { map: rep(oakTex, cw / 2.2, cd / 2.2) }), ccx, 0.04, ccz, -Math.PI / 2, 0, Q);
   ipl(cw, cd, std(0xf6f3ee, 0.95), ccx, ch, ccz, Math.PI / 2, 0, Q);
   ceilingLights(C.x0, C.x1, C.z0, C.z1, ch, Q);
-  ipl(cd, ch, std(0xffffff, 0.75, { map: rep(woodSlats, cd / 1.2, 1) }), C.x0 + 0.1, ch / 2, ccz, 0, Math.PI / 2, Q);   // muro de duela
-  ipl(cd, ch, wallMat, C.x1 - 0.1, ch / 2, ccz, 0, -Math.PI / 2, Q);
-  wallAlong('z', C.z0 + 0.1, 0, C.x0 + 0.1, C.x1 - 0.1, ch, 0, Q, [[CW_DOOR.x - CW_DOOR.hw, CW_DOOR.x + CW_DOOR.hw, 2.45]]);   // puerta al pasillo
-  glazing(C.x0 + 0.1, C.x1 - 0.1, C.z1 - 0.05, 0, ch, Q);                                 // ventanal con vista al golf
+  box(C.x1 - C.x0 + 0.3, 0.1, C.z1 - C.z0 + 0.3, M.stucco, ccx, ch + 0.05, ccz, Q);                                      // losa del pabellón
+  ipl(cw, ch, std(0xffffff, 0.75, { map: rep(woodSlats, cw / 1.2, 1) }), ccx, ch / 2, C.z0 + 0.1, 0, 0, Q);              // muro de duela al fondo
+  box(cw + 0.2, ch, 0.12, M.stucco, ccx, ch / 2, C.z0 + 0.02, Q);
+  glazing(C.x0 + 0.1, C.x1 - 0.1, C.z1 - 0.05, 0, ch, Q);                                                                 // ventanal hacia el golf
+  const sideGlass = (x, a, b) => { const g = new THREE.Group(); g.position.set(x, 0, (a + b) / 2); g.rotation.y = Math.PI / 2; Q.add(g); glazing(-(b - a) / 2, (b - a) / 2, 0, 0, ch, g); };
+  sideGlass(C.x1 - 0.05, C.z0 + 0.1, C.z1 - 0.1);
+  sideGlass(C.x0 + 0.05, C.z0 + 0.1, CDZ - 0.8); sideGlass(C.x0 + 0.05, CDZ + 0.8, C.z1 - 0.1);
+  for (const s of [-1, 1]) box(0.08, ch, 0.1, frameMat, C.x0 + 0.05, ch / 2, CDZ + s * 0.8, Q, false);
   box(cw, 0.06, 0.3, std(0xe9e1d2, 0.7), ccx, 0.5, C.z1 - 0.2, Q, false);
   const cowork = textTex(1024, 160, (g, w, h) => { g.fillStyle = '#e3c992'; g.font = '500 110px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     if ('letterSpacing' in g) g.letterSpacing = '30px'; g.fillText('CO-WORK', w / 2 + 15, h / 2 + 6); });
-  ipl(3.2, 0.5, basic(cowork), C.x0 + 0.13, 2.35, ccz + 1.5, 0, Math.PI / 2, Q);
+  ipl(2.6, 0.41, basic(cowork), ccx - 1.7, 1.95, C.z0 + 0.13, 0, 0, Q);
   const wifi = textTex(640, 256, (g, w, h) => {
     g.strokeStyle = '#c9a86a'; g.lineWidth = 13; g.lineCap = 'round';
     for (const r of [28, 58, 88]) { g.beginPath(); g.arc(112, 178, r, -Math.PI * 0.76, -Math.PI * 0.24); g.stroke(); }
     g.fillStyle = '#c9a86a'; g.beginPath(); g.arc(112, 182, 11, 0, 7); g.fill();
     g.textBaseline = 'middle'; g.fillStyle = '#1e3a2a'; g.font = '600 76px Jost, sans-serif'; g.fillText('Wi-Fi 24/7', 222, 116);
-    g.fillStyle = '#7a6544'; g.font = '400 32px Jost, sans-serif'; g.fillText('Co-work · Piso 4 · Torre B', 226, 186);
+    g.fillStyle = '#7a6544'; g.font = '400 32px Jost, sans-serif'; g.fillText('Co-work · Rooftop · Torre A', 226, 186);
   });
-  ipl(2.6, 1.04, basic(wifi), ccx + 0.6, 2.0, C.z0 + 0.12, 0, 0, Q);
+  ipl(1.9, 0.76, basic(wifi), ccx + 1.9, 1.75, C.z0 + 0.13, 0, 0, Q);
   const screenTex = textTex(256, 160, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1e3a2a'); gr.addColorStop(1, '#3d6b4f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#e3c992'; g.font = '500 34px Jost, sans-serif'; g.textAlign = 'center'; g.fillText('TERRA', w / 2, h / 2 + 2);
@@ -1471,12 +1450,12 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
     const chair = new THREE.Group(); chair.position.set(0, 0, -0.95); g.add(chair);
     box(0.5, 0.07, 0.48, blackMat, 0, 0.47, 0, chair); box(0.48, 0.55, 0.06, blackMat, 0, 0.8, -0.25, chair);
     cyl(0.03, 0.03, 0.42, steel, 0, 0.24, 0, chair, 8); cyl(0.26, 0.26, 0.03, blackMat, 0, 0.03, 0, chair, 10);
-    addBox4(k.x - 0.78, k.z - 0.4, k.x + 0.78, k.z + 0.4);
+    addBoxR(k.x - 0.78, k.z - 0.4, k.x + 0.78, k.z + 0.4);
   }
-  // sala, librero con el módem y plantas
-  sofa(ccx - 1.2, C.z0 + 0.8, 0, 0, Q, false); coll4.circles.push([ccx - 1.2, C.z0 + 0.8, 1.2]);
-  cyl(0.42, 0.36, 0.38, std(0x6e4a2b, 0.6), ccx - 1.2, 0.19, C.z0 + 2.1, Q, 18); coll4.circles.push([ccx - 1.2, C.z0 + 2.1, 0.5]);
-  const shelfX = C.x1 - 0.35, shelfZ = C.z1 - 5.2;
+  // sala para reuniones rápidas, librero con el módem y plantas
+  sofa(ccx - 1.0, C.z0 + 0.8, 0, 0, Q, false); collR.circles.push([ccx - 1.0, C.z0 + 0.8, 1.2]);
+  cyl(0.42, 0.36, 0.38, std(0x6e4a2b, 0.6), ccx - 1.0, 0.19, C.z0 + 2.1, Q, 18); collR.circles.push([ccx - 1.0, C.z0 + 2.1, 0.5]);
+  const shelfX = C.x1 - 0.35, shelfZ = C.z0 + 1.6;
   box(0.4, 1.7, 1.5, deskTop, shelfX, 0.85, shelfZ, Q);
   for (const y of [0.45, 0.9, 1.35]) box(0.42, 0.03, 1.5, M.woodDark, shelfX, y, shelfZ, Q, false);
   const bookC = [0x1e3a2a, 0xc9a86a, 0x8c4a3a, 0xe9e1d2, 0x3d5a6b];
@@ -1484,13 +1463,16 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
   box(0.16, 0.04, 0.26, M.white, shelfX, 1.39, shelfZ + 0.3, Q, false);
   for (const dz of [-0.1, 0.1]) box(0.015, 0.18, 0.015, M.white, shelfX + 0.06, 1.49, shelfZ + 0.3 + dz, Q, false);
   for (let i = 0; i < 3; i++) box(0.005, 0.012, 0.025, routerLeds, shelfX - 0.081, 1.39, shelfZ + 0.22 + i * 0.06, Q, false);
-  addBox4(shelfX - 0.25, shelfZ - 0.8, C.x1, shelfZ + 0.8);
-  for (const [x, z] of [[C.x0 + 0.55, C.z1 - 0.7], [C.x1 - 0.55, C.z1 - 0.7], [C.x0 + 0.55, C.z0 + 0.6]]) potPlant(x, z, 1, Q, coll4);
+  addBoxR(shelfX - 0.25, shelfZ - 0.8, C.x1, shelfZ + 0.8);
+  for (const [x, z] of [[C.x0 + 0.55, C.z1 - 0.7], [C.x1 - 0.55, C.z1 - 0.7]]) potPlant(x, z, 1, Q, collR);
+  // muros de cristal del pabellón (puerta al poniente)
+  addBoxR(C.x0 - 0.1, C.z0 - 0.1, C.x0 + 0.15, CDZ - 0.8); addBoxR(C.x0 - 0.1, CDZ + 0.8, C.x0 + 0.15, C.z1 + 0.1);
+  addBoxR(C.x1 - 0.15, C.z0 - 0.1, C.x1 + 0.1, C.z1 + 0.1); addBoxR(C.x0, C.z1 - 0.15, C.x1, C.z1 + 0.1); addBoxR(C.x0, C.z0 - 0.1, C.x1, C.z0 + 0.15);
+
 
   // colisiones de la recepción: muros a los lados de las puertas
   addBox(L.x0, L.z1 - 0.2, -1.25, L.z1 + 0.45); addBox(1.25, L.z1 - 0.2, L.x1, L.z1 + 0.45);
   addBox(L.x0, L.z0 - 0.7, -1.25, L.z0 + 0.2); addBox(1.25, L.z0 - 0.7, L.x1, L.z0 + 0.2);
-  flat(rectShape(-2, -37.6, 2, L.z0), paverMat, 0.025);                                   // paso a la plaza de acceso
   for (const g of [lobbyG, coworkG]) g.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } });
 }
 
@@ -1499,8 +1481,8 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
    ========================================================================= */
 const floorG = {};
 for (const l of FLOORS) { const g = new THREE.Group(); g.position.y = floorY(l); g.visible = false; scene.add(g); floorG[l] = g; }
-const collUp = { boxes: [], circles: [] };   // pisos 2, 3 y PH (sin muebles)
-const collFor = (l) => (l === 0 ? colliders : l === -1 ? collB : l === 4 ? coll4 : collUp);
+const collUp = { boxes: [], circles: [] };   // pisos 2 a PH (y la planta alta del estacionamiento)
+const collFor = (l) => (l === 0 ? colliders : l === 6 ? collR : collUp);
 // muro con vanos. Muro paralelo a z (en x = xw) o a x (en z = zw); holes: [a, b, alto, base]
 function wallAlong(axis, w, y0, a0, a1, h, ry, parent, holes = [], mat = wallMat) {
   const hs = holes.map(([a, b, top, base = 0]) => [Math.max(a0, a), Math.min(a1, b), top, base]).sort((p, q) => p[0] - q[0]);
@@ -1555,13 +1537,12 @@ for (const l of FLOORS) {
     ipl(w, dz, hallFloor(w, dz, l), cx, 0.02, zc, -Math.PI / 2, 0, G);
     ipl(w, dz, ceilMat, cx, H, zc, Math.PI / 2, 0, G);
     ceilingLights(a, b, z0 - 0.4, z1 + 0.6, H, G);
-    ipl(w, H, wallMat, cx, H / 2, z0, 0, 0, G);                                         // muro del fondo
-    ipl(w, 0.95, panelMat, cx, 0.48, z0 + 0.012, 0, 0, G);                              // lambrín de duela
-    box(w, 0.04, 0.04, frameBronze, cx, 0.97, z0 + 0.03, G, false);
+    const back = l === 2 ? [[L2DOOR.x - L2DOOR.hw, L2DOOR.x + L2DOOR.hw, 2.4]] : [];   // en el nivel 2: puerta al estacionamiento
+    wallAlong('z', z0, 0, a, b, H, 0, G, back);                                          // muro del fondo
+    wallAlong('z', z0 + 0.012, 0, a, b, 0.95, 0, G, back, panelMat);                     // lambrín de duela
+    for (const [p, q] of l === 2 ? [[a, L2DOOR.x - L2DOOR.hw], [L2DOOR.x + L2DOOR.hw, b]] : [[a, b]]) box(q - p, 0.04, 0.04, frameBronze, (p + q) / 2, 0.97, z0 + 0.03, G, false);
     const holes = [];
     if (l !== 0) holes.push([ELEVN.x - ELEVN.hw, ELEVN.x + ELEVN.hw, 2.4]);
-    if (l === 4) holes.push([CW_DOOR.x - CW_DOOR.hw, CW_DOOR.x + CW_DOOR.hw, 2.45]);
-    if (l === 3) holes.push([CORR.x0, CORR.x1, 2.45]);
     wallAlong('z', z1, 0, a, b, H, Math.PI, G, holes);                                  // muro de los departamentos
     box(w, 0.08, 0.04, frameBronze, cx, 0.06, z1 - 0.02, G, false);
   }
@@ -1576,7 +1557,6 @@ for (const l of FLOORS) {
     if (u.level !== lv) continue;
     if (u.type === 'ph') { unitDoor(u, PH_DOOR_X[u.id], l); continue; }
     const col = u.plan;   // '1A'…'3B'
-    if (l === 4 && col === '2B') continue;   // su lugar lo ocupa el co-work
     unitDoor(u, DOOR_X[col][l === 0 ? 0 : 1], l);
   }
   if (l !== 0) {
@@ -1587,17 +1567,21 @@ for (const l of FLOORS) {
     ipl(0.42, 0.21, sign(FLOOR_NAME[l], null, 0.42, 0.21, '#e3c992', '#121412'), ex, 2.66, ez - 0.01, 0, Math.PI, G);
     box(0.12, 0.3, 0.03, steel, ex + ELEVN.hw + 0.4, 1.15, ez, G, false);
     const lvl = l === 5 ? 'PENTHOUSES' : `NIVEL ${l}`;
-    ipl(2.6, 0.65, sign(lvl, l === 4 ? 'Co-work · Torre B' : 'Terra Golf Living', 2.6, 0.65), ex, 1.75, z0 + 0.02, 0, 0, G);
+    ipl(2.6, 0.65, sign(lvl, l === 2 ? 'Departamentos · Estacionamiento' : 'Terra Golf Living', 2.6, 0.65), ex, 1.75, z0 + 0.02, 0, 0, G);
     ipl(1.5, 0.3, sign('← TORRE B', null, 1.5, 0.3, '#7a6544'), ex - 3.2, 1.75, z0 + 0.02, 0, 0, G);
     ipl(1.5, 0.3, sign('TORRE A →', null, 1.5, 0.3, '#7a6544'), ex + 3.6, 1.75, z0 + 0.02, 0, 0, G);
     potPlant(ex - 1.6, z0 + 0.45, 0.85, G, null); potPlant(ex + 1.9, z0 + 0.45, 0.85, G, null);
     collFor(l).circles.push([ex - 1.6, z0 + 0.45, 0.32], [ex + 1.9, z0 + 0.45, 0.32]);
   }
-  if (l === 4) {
-    const cx = CW_DOOR.x, ez = z1 - 0.04;
-    for (const s of [-1, 1]) box(0.08, 2.5, 0.12, frameBronze, cx + s * (CW_DOOR.hw + 0.04), 1.25, ez, G, false);
-    box(CW_DOOR.hw * 2 + 0.16, 0.1, 0.12, frameBronze, cx, 2.5, ez, G, false);
-    ipl(1.5, 0.3, sign('CO-WORK', null, 1.5, 0.3, '#c9a86a'), cx, 2.7, ez - 0.02, 0, Math.PI, G);
+  if (l === 2) {
+    // puerta del pasillo a la planta alta del estacionamiento: marco, letrero y paso por el muro trasero
+    const cx = L2DOOR.x, hw = L2DOOR.hw, ez = z0 + 0.04, zb = POD.z1 - 0.6, pl = z0 - zb;
+    for (const s of [-1, 1]) box(0.08, 2.5, 0.12, frameBronze, cx + s * (hw + 0.04), 1.25, ez, G, false);
+    box(hw * 2 + 0.16, 0.1, 0.12, frameBronze, cx, 2.5, ez, G, false);
+    ipl(1.6, 0.3, sign('ESTACIONAMIENTO', null, 1.6, 0.3, '#c9a86a'), cx, 2.72, ez + 0.02, 0, 0, G);
+    ipl(hw * 2, pl, hallFloor(hw * 2, pl, 2), cx, 0.02, (z0 + zb) / 2, -Math.PI / 2, 0, G);
+    ipl(hw * 2, pl, ceilMat, cx, 2.4, (z0 + zb) / 2, Math.PI / 2, 0, G);
+    for (const [x, ry] of [[cx - hw, Math.PI / 2], [cx + hw, -Math.PI / 2]]) ipl(pl, 2.4, wallMat, x, 1.2, (z0 + zb) / 2, 0, ry, G);
   }
 }
 
@@ -1637,44 +1621,17 @@ let cabShow = null;
   ipl(0.36, 0.18, sign('PB', null, 0.36, 0.18, '#e3c992', '#121412'), fx + 0.02, 2.75, ELEV.z, 0, Math.PI / 2, lobbyG);
   box(0.04, 0.32, 0.12, steel, fx, 1.15, ELEV.z - 1.15, lobbyG, false);
 }
-// Nivel 3: túnel del pasillo de departamentos a la pasarela (cruza el bloque hasta la fachada)
-{
-  const G = floorG[3], H = HALL_H, a = CORR.x0, b = CORR.x1, z0 = HALL.z1, z1 = BZ, L = z1 - z0, w = b - a, xc = (a + b) / 2, zc = (z0 + z1) / 2;
-  ipl(w, L, hallFloor(w, L, 3), xc, 0.02, zc, -Math.PI / 2, 0, G);
-  ipl(w, L, ceilMat, xc, H, zc, Math.PI / 2, 0, G);
-  const lam = std(0xffffff, 0.75, { map: rep(woodSlats, L / 2.1, 1) });
-  for (const [x, ry, s] of [[a, Math.PI / 2, 1], [b, -Math.PI / 2, -1]]) {
-    ipl(L, H, wallMat, x, H / 2, zc, 0, ry, G);
-    ipl(L, 0.95, lam, x + s * 0.012, 0.48, zc, 0, ry, G);
-    box(0.04, 0.04, L, frameBronze, x + s * 0.03, 0.97, zc, G, false);
-  }
-  ipl(w, H - 2.45, wallMat, xc, 2.45 + (H - 2.45) / 2, z0 + 0.02, 0, 0, G);          // dintel hacia el pasillo
-  ipl(w, H - 2.45, wallMat, xc, 2.45 + (H - 2.45) / 2, z1 - 0.02, 0, Math.PI, G);    // dintel sobre la salida a la pasarela
-  for (let z = z0 + 1.2; z < z1 - 0.6; z += 2.2) { const l = new THREE.Mesh(lightGeo, M.lamp); l.rotation.x = Math.PI / 2; l.position.set(xc, H - 0.01, z); G.add(l); }
-  // marcos de las dos bocas y letreros
-  for (const [z, ry] of [[z0 + 0.04, 0], [z1 - 0.04, Math.PI]]) {
-    for (const x of [a + 0.05, b - 0.05]) box(0.1, 2.45, 0.08, frameBronze, x, 1.225, z, G, false);
-    box(w, 0.1, 0.08, frameBronze, xc, 2.45, z, G, false);
-  }
-  ipl(1.5, 0.3, sign('TERRAZA · JACUZZI', null, 1.5, 0.3, '#e3c992', '#121412'), xc, 2.65, z0 - 0.03, 0, Math.PI, G);
-  ipl(0.9, 0.62, sign('TERRAZA', 'Jacuzzi y vista al golf', 0.9, 0.62), b - 0.02, 1.6, z1 - 2.0, 0, -Math.PI / 2, G);
-  // puerta de cristal en la fachada: desde afuera se ve el vidrio, desde adentro se ve la pasarela
-  const gl = ipl(w, 2.45, std(0x23303a, 0.12, { metalness: 0.5 }), xc, T3 + 1.225, BZ + 0.03, 0, 0, wings); gl.renderOrder = 1;
-}
 function setCabLabel(l) { cabShow.userData.label = FLOOR_NAME[l]; const c = cabShow.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); cabShow.userData.draw(g, c.width, c.height); cabShow.needsUpdate = true; }
 
 /* =========================================================================
-   Acceso principal según el render: fachada trasera del bloque, muro de bienvenida,
-   pabellón de aletas, rampa y sótano de estacionamiento
+   Acceso principal: fachada trasera del bloque, estacionamiento de dos niveles con el logo de Terra
+   hacia la calle (no hay sótano) y rampa techada a la recepción
    ========================================================================= */
 const ZB = BZ - 16;                                                   // cara trasera de las torres, hacia la plaza de acceso
 const trav = std(0xe7ddcc, 0.86), travDk = std(0xd6cab5, 0.9), vineMat = std(0x3f6b2c, 0.9);
 const slatMat = (w, h) => std(0xffffff, 0.72, { map: rep(woodSlats, Math.max(1, w / 1.2), Math.max(1, h / 2.5)) });
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
-const baseG = new THREE.Group(); scene.add(baseG);                    // sótano: solo se dibuja cerca de la rampa o estando abajo
-const collB = { boxes: [], circles: [] };                            // colisiones del sótano
-const addBoxB = (x0, z0, x1, z1) => collB.boxes.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
-const RAMP_C = new V3((RAMP.x0 + RAMP.x1) / 2, BASE_Y / 2, (RAMP.z0 + RAMP.z1) / 2);
+const PSLAB = LEVEL_H + 3.0, PTOP = PSLAB + 0.35;                    // losa y remate del estacionamiento
 {
   // ---- fachada trasera: muros macizos de travertino alternados con celosías de aletas y ventanas
   const W = 46, Hh = wy(367), CW = 2048, CH = 768;
@@ -1716,11 +1673,11 @@ const RAMP_C = new V3((RAMP.x0 + RAMP.x1) / 2, BASE_Y / 2, (RAMP.z0 + RAMP.z1) /
   buildingMeshes[2].material[5] = backMat(LOBBY.x0, LOBBY.x1, LOBBY.h, Hh);
   const fins = [], panels = [], slabs = [];
   for (const b of bays) {
-    const w = b.x1 - b.x0, top = Hh + 0.35;
-    if (b.k === 'p') { panels.push({ x: (b.x0 + b.x1) / 2, y: top / 2, z: ZB - 0.17, rot: 0, sx: w - 0.06, sy: top, sz: 0.34 }); continue; }
+    const w = b.x1 - b.x0, top = Hh + 0.35, y0 = (b.x0 + b.x1) / 2 > POD.x0 ? Math.max(b.y0, PTOP) : b.y0;
+    if (b.k === 'p') { panels.push({ x: (b.x0 + b.x1) / 2, y: (y0 + top) / 2, z: ZB - 0.17, rot: 0, sx: w - 0.06, sy: top - y0, sz: 0.34 }); continue; }
     const n = Math.max(3, Math.round(w / 0.62));
-    for (let i = 0; i < n; i++) fins.push({ x: b.x0 + ((i + 0.5) * w) / n, y: (b.y0 + top) / 2, z: ZB - 0.27, rot: 0, sx: 0.2, sy: top - b.y0, sz: 0.54 });
-    for (let l = 1; l <= 4; l++) if (l * LEVEL_H > b.y0 + 0.1) slabs.push({ x: (b.x0 + b.x1) / 2, y: l * LEVEL_H - 0.02, z: ZB - 0.2, rot: 0, sx: w, sy: 0.16, sz: 0.4 });
+    for (let i = 0; i < n; i++) fins.push({ x: b.x0 + ((i + 0.5) * w) / n, y: (y0 + top) / 2, z: ZB - 0.27, rot: 0, sx: 0.2, sy: top - y0, sz: 0.54 });
+    for (let l = 1; l <= 4; l++) if (l * LEVEL_H > y0 + 0.1) slabs.push({ x: (b.x0 + b.x1) / 2, y: l * LEVEL_H - 0.02, z: ZB - 0.2, rot: 0, sx: w, sy: 0.16, sz: 0.4 });
   }
   instanced(unitBox, trav, fins); instanced(unitBox, trav, panels); instanced(unitBox, travDk, slabs, { shadow: false });
   // jardineras con plantas colgantes en las dos azoteas
@@ -1743,56 +1700,140 @@ const RAMP_C = new V3((RAMP.x0 + RAMP.x1) / 2, BASE_Y / 2, (RAMP.z0 + RAMP.z1) /
   for (const s of [-1, 1]) { box(0.9, wy(78) + 0.6, 0.7, trav, s * 1.75, (wy(78) + 0.6) / 2, cz - 0.35); addBox(s * 1.75 - 0.45, cz - 0.7, s * 1.75 + 0.45, cz); }
   wallWash(0, LOBBY.h + 3.6, cz - 0.4, 2.6, 7, Math.PI);
 
-  // ---- muro de bienvenida (al centro): duela con el logo, jardinera colgante y duela iluminada abajo; también contiene el desnivel
-  const P0 = { x0: -9.6, x1: 5.0, z0: -43.2, z1: -41.0, h: 7.2 }, pw = P0.x1 - P0.x0, pcx = (P0.x0 + P0.x1) / 2, zf = P0.z0;
-  box(pw, P0.h - PLZ, P0.z1 - P0.z0, trav, pcx, (P0.h + PLZ) / 2, (P0.z0 + P0.z1) / 2);
-  box(pw - 1.0, 3.3, 0.12, slatMat(pw - 1, 3.3), pcx, 5.3, zf - 0.06);
-  ipl(4.8, 4.8 * 0.344, basic(logoTex), pcx, 5.4, zf - 0.13, 0, Math.PI, scene);
-  box(pw - 1.0, 0.5, 0.6, trav, pcx, 3.4, zf - 0.3);
+  // ---- estacionamiento de dos niveles entre la plaza y las torres (no hay sótano)
+  // PB al nivel de la recepción: entrada recta de autos a la izquierda (viendo desde la calle), puerta peatonal al poniente
+  // y puerta de cristal a la recepción. Planta alta: estacionamiento que conecta con el pasillo del nivel 2.
+  // Hacia la calle, la fachada de duela y aletas con el logo de Terra; enfrente, dos cajones de visitas.
   const pp = [], vv = [], lav = [];
-  for (let x = P0.x0 + 0.7; x < P0.x1 - 0.5; x += 0.55) pp.push({ x: x + R(-0.1, 0.1), y: 3.6, z: zf - 0.3, s: R(0.5, 0.75) });
-  for (let x = P0.x0 + 0.6; x < P0.x1 - 0.5; x += 0.22) if (rand() < 0.85) { const L = R(0.3, 1.1); vv.push({ x, y: 3.25 - L / 2, z: zf - 0.62, rot: 0, sx: R(0.14, 0.26), sy: L, sz: 0.07 }); }
-  const lo = PLZ + 0.35, lh = 3.15 - lo;
-  box(pw - 1.0, lh, 0.08, slatMat(pw - 1, lh), pcx, lo + lh / 2, zf - 0.04);
-  wallWash(pcx, lo + 0.03, zf - 0.12, pw - 1.0, 2.9, Math.PI);
-  wallWash(pcx, 3.7, zf - 0.16, pw - 1.0, 3.2, Math.PI);
-  box(0.8, 9.6 - PLZ, 4.1, trav, P0.x0 - 0.4, (9.6 + PLZ) / 2, -42.25);   // muro alto de piedra
-  addBox(P0.x0 - 0.8, -43.4, P0.x1, P0.z1); addBox(P0.x0 - 0.8, -44.3, P0.x0, -40.2);
-  box(pw - 1.4, 0.35, 1.5, trav, pcx, PLZ + 0.18, zf - 0.75); addBox(P0.x0 + 0.7, zf - 1.5, P0.x1 - 0.7, zf);
-  for (let x = P0.x0 + 1.1; x < P0.x1 - 0.9; x += 0.8) pp.push({ x: x + R(-0.2, 0.2), y: PLZ + 0.36, z: zf - 0.75 + R(-0.35, 0.35), s: R(0.6, 0.95) });
-  for (let x = P0.x0 + 1.0; x < P0.x1 - 0.8; x += 0.4) lav.push({ x: x + R(-0.15, 0.15), y: PLZ + 0.36, z: zf - 0.3 - rand() * 0.9, s: R(0.26, 0.4) });
-  for (const [dx, s] of [[-5.6, 0.55], [5.2, 0.7], [-0.2, 0.42]]) {
-    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), std(0xbdb6aa, 0.9)); r.position.set(pcx + dx, PLZ + 0.35 + s * 0.3, zf - 0.75); r.scale.y = 0.6; r.castShadow = true; scene.add(r);
+  const PD = POD, pcx = (PD.x0 + PD.x1) / 2, pcz = (PD.z0 + PD.z1) / 2, pw = PD.x1 - PD.x0, pd = PD.z1 - PD.z0, L2 = LEVEL_H, PR = PRAMP;
+  const addBoxU = (x0, z0, x1, z1) => collUp.boxes.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+  const conc = std(0xc4bfb5, 0.92), yel = std(0xe2b33c, 0.6), lineMat = std(0xf1ece2, 0.8), greenPaint = std(0x3d6b4f, 0.85);
+  const pfloor = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a19c93'; g.fillRect(0, 0, w, h); speckle(g, w, h, 2600, ['rgba(0,0,0,.07)', 'rgba(255,255,255,.07)']); }, { repeat: true });
+  const fm = std(0xffffff, 0.85, { map: rep(pfloor, pw / 6, pd / 6) });
+  // pisos: PB completo (la rampa va encima) y losa de la planta alta con el hueco de la rampa
+  ipl(pw, pd, fm, pcx, 0.012, pcz, -Math.PI / 2, 0, scene).receiveShadow = true;
+  const slab = (x0, z0, x1, z1) => {
+    box(x1 - x0, 0.3, z1 - z0, conc, (x0 + x1) / 2, L2 - 0.15, (z0 + z1) / 2);
+    ipl(x1 - x0, z1 - z0, std(0xffffff, 0.85, { map: rep(pfloor, (x1 - x0) / 6, (z1 - z0) / 6) }), (x0 + x1) / 2, L2 + 0.012, (z0 + z1) / 2, -Math.PI / 2, 0, scene).receiveShadow = true;
+  };
+  slab(PD.x0, PR.z1, PD.x1, PD.z1); slab(PD.x0, PD.z0, PR.x0, PR.z1); slab(PR.x1, PD.z0, PD.x1, PR.z1);
+  box(pw, 0.35, pd, conc, pcx, PSLAB + 0.175, pcz);                                                   // losa del techo
+  ipl(pw - 0.8, pd - 0.8, std(0x7d9f52, 0.95), pcx, PTOP + 0.01, pcz, -Math.PI / 2, 0, scene);          // azotea verde
+  // rampa interior: sube hacia el poniente, de la PB a la planta alta
+  const rl = PR.x1 - PR.x0, rmid = (PR.z0 + PR.z1) / 2, rang = Math.atan2(L2, rl);
+  const groove = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#8d8a84'; g.fillRect(0, 0, w, h); speckle(g, w, h, 900, ['rgba(0,0,0,.08)', 'rgba(255,255,255,.08)']);
+    g.fillStyle = 'rgba(40,38,35,.45)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 4, h);
+  }, { repeat: true });
+  {
+    const gq = new THREE.BufferGeometry();
+    gq.setAttribute('position', new THREE.Float32BufferAttribute([PR.x1, 0.03, PR.z0, PR.x1, 0.03, PR.z1, PR.x0, L2 + 0.012, PR.z0, PR.x0, L2 + 0.012, PR.z1], 3));
+    gq.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, rl / 2, 0, rl / 2, 1], 2));
+    gq.setIndex([0, 1, 2, 2, 1, 3]); gq.computeVertexNormals();
+    const rm = new THREE.Mesh(gq, std(0xffffff, 0.85, { map: rep(groove, rl / 2, 1), side: THREE.DoubleSide })); rm.receiveShadow = true; scene.add(rm);
+    const tri = new THREE.Shape(); tri.moveTo(PR.x1, 0); tri.lineTo(PR.x0, 0); tri.lineTo(PR.x0, L2); tri.closePath();
+    const side = new THREE.Mesh(new THREE.ShapeGeometry(tri), std(0xe7ddcc, 0.86, { side: THREE.DoubleSide })); side.position.z = PR.z1; scene.add(side);
+    const par = box(Math.hypot(rl, L2), 0.95, 0.22, trav, (PR.x0 + PR.x1) / 2, L2 / 2 + 0.47, PR.z1 + 0.11); par.rotation.z = -rang;
+    box(0.3, L2, PR.z1 - PR.z0, conc, PR.x0 - 0.15, L2 / 2, rmid);                                   // remate poniente de la rampa
+    box(0.06, 1.05, PR.z1 - PR.z0, M.glass, PR.x1 + 0.03, L2 + 0.52, rmid, scene, false);           // barandales de la planta alta
+    box(rl, 1.05, 0.06, M.glass, (PR.x0 + PR.x1) / 2, L2 + 0.52, PR.z1 + 0.25, scene, false);
+    box(rl, 0.06, 0.1, steel, (PR.x0 + PR.x1) / 2, L2 + 1.05, PR.z1 + 0.25, scene, false);
+    ipl(1.6, 0.4, sign('SUBE · NIVEL 2', null, 1.6, 0.4, '#ffffff', '#2f5a3c'), PR.x1 - 1.2, 2.6, PR.z1 + 0.25, 0, 0, scene);
+    ipl(1.6, 0.4, sign('BAJA · PB', null, 1.6, 0.4, '#ffffff', '#2f5a3c'), PR.x0 + 1.2, L2 + 2.6, PR.z0 + 0.45, 0, 0, scene);
+    addBox(PR.x0 - 0.3, PR.z1 - 0.05, PR.x1 - 3.0, PR.z1 + 0.3); addBox(PR.x0 - 0.3, PR.z0, PR.x0, PR.z1);
   }
-  // dos cajones frente al muro del logo
-  const sz1 = zf - 1.5, sz0 = sz1 - 5.3, lineMat = std(0xf1ece2, 0.8);
-  for (const dx of [-2.7, 0, 2.7]) box(0.1, 0.012, sz1 - sz0, lineMat, pcx + dx, PLZ + 0.04, (sz0 + sz1) / 2, scene, false);
-  box(5.5, 0.012, 0.1, lineMat, pcx, PLZ + 0.04, sz0, scene, false);
-  for (const dx of [-1.35, 1.35]) box(1.6, 0.12, 0.22, travDk, pcx + dx, PLZ + 0.09, sz1 - 0.55, scene, false);
-  car(pcx - 1.35, (sz0 + sz1) / 2 - 0.1, 0, 0xe9e7e2, PLZ); car(pcx + 1.35, (sz0 + sz1) / 2 - 0.1, 0, 0x3b3f42, PLZ);
-
-  // ---- escalinata peatonal bajo el pabellón de aletas: sube de la plaza al paso junto al edificio
-  const St = STEPS, stw = St.x1 - St.x0, scx = (St.x0 + St.x1) / 2, ns = 5, sd = (St.z1 - St.z0) / ns;
-  for (let i = 0; i < ns; i++) { const top = PLZ + ((i + 1) * -PLZ) / ns, z0 = St.z0 + i * sd; box(stw, top - PLZ + 0.05, St.z1 - z0, trav, scx, (top + PLZ - 0.05) / 2, (z0 + St.z1) / 2); }
-  for (const x of [St.x0 - 0.15, St.x1 + 0.15]) { box(0.3, 0.45 - PLZ, St.z1 - St.z0, trav, x, (0.45 + PLZ) / 2, (St.z0 + St.z1) / 2); addBox(x - 0.15, St.z0, x + 0.15, St.z1); }
-  // pabellón: pilar poniente (deja pasar hacia la recepción), muro junto a la rampa del sótano, losa, plafón y celosía de aletas
-  const pv = { x0: 6.4, x1: 14.6, z0: -41.4, z1: -36.6 }, pvc = (pv.x0 + pv.x1) / 2, pvd = pv.z1 - pv.z0, pvz = (pv.z0 + pv.z1) / 2;
-  box(0.45, 5.2 - PLZ, 1.8, trav, pv.x0 + 0.22, (5.2 + PLZ) / 2, pv.z0 + 0.9);
-  box(1.6, 5.2 - PLZ, pvd, trav, pv.x1 - 0.8, (5.2 + PLZ) / 2, pvz);
-  box(pv.x1 - pv.x0, 0.45, pvd + 0.3, trav, pvc, 4.98, pvz - 0.15);
-  box(pv.x1 - pv.x0 - 2.2, 0.06, pvd - 0.2, slatMat(6, 4.6), pvc - 0.6, 4.73, pvz);
-  const pf = []; for (let x = pv.x0 + 0.75; x < pv.x1 - 1.7; x += 0.62) pf.push({ x, y: 3.95, z: pv.z0 + 0.05, rot: 0, sx: 0.2, sy: 2.1, sz: 0.6 });
-  instanced(unitBox, trav, pf);
-  ipl(3.2, 0.36, sign('ACCESO PEATONAL', null, 3.2, 0.36, '#c9a86a', '#1b1d1b'), scx, 3.3, pv.z0 - 0.3, 0, Math.PI, scene);
-  lightPool(scx, -42.3, 2.4, PLZ); lightPool(scx, -38.8, 2.4, 0);
-  addBox(pv.x0, pv.z0, pv.x0 + 0.45, pv.z0 + 1.8); addBox(pv.x1 - 1.6, pv.z0, pv.x1, pv.z1);
-  // bordes del desnivel: jardineras bajas donde la plaza se encuentra con el paso junto al edificio
+  // muros: frente (con la entrada de autos), costados y fondo con la recepción y la puerta al pasillo del nivel 2
+  const fz = PD.z0 + 0.2;
+  for (const [a, b] of [[PD.x0, DRIVE.x0], [DRIVE.x1, PD.x1]]) { box(b - a, L2 - PLZ, 0.4, trav, (a + b) / 2, (L2 + PLZ) / 2, fz); addBox(a, PD.z0, b, PD.z0 + 0.4); }
+  box(DRIVE.x1 - DRIVE.x0, L2 - 2.9, 0.4, trav, (DRIVE.x0 + DRIVE.x1) / 2, (L2 + 2.9) / 2, fz);
+  box(0.4, PTOP - PLZ, pd, trav, PD.x1, (PTOP + PLZ) / 2, pcz); addBox(PD.x1 - 0.2, PD.z0, PD.x1 + 0.2, PD.z1);
+  const wd = PDOOR, dh = 2.8;
+  box(0.4, PTOP - PLZ, wd.z0 - PD.z0, trav, PD.x0, (PTOP + PLZ) / 2, (PD.z0 + wd.z0) / 2);
+  box(0.4, PTOP - PLZ, PD.z1 - wd.z1, trav, PD.x0, (PTOP + PLZ) / 2, (wd.z1 + PD.z1) / 2);
+  box(0.4, PTOP - dh, wd.z1 - wd.z0, trav, PD.x0, (PTOP + dh) / 2, (wd.z0 + wd.z1) / 2);
+  addBox(PD.x0 - 0.2, PD.z0, PD.x0 + 0.2, wd.z0); addBox(PD.x0 - 0.2, wd.z1, PD.x0 + 0.2, PD.z1);
+  for (const z of [wd.z0, wd.z1]) box(0.5, dh, 0.12, frameBronze, PD.x0, dh / 2, z, scene, false);
+  box(0.5, 0.14, wd.z1 - wd.z0, frameBronze, PD.x0, dh, (wd.z0 + wd.z1) / 2, scene, false);
+  ipl(3.6, 0.5, sign('RECEPCIÓN · ESTACIONAMIENTO', null, 3.6, 0.5, '#e3c992', '#121412'), PD.x0 - 0.22, 3.4, (wd.z0 + wd.z1) / 2, 0, -Math.PI / 2, scene);
+  ipl(3.4, 0.46, sign('SALIDA · CARRITO DE GOLF', null, 3.4, 0.46, '#ffffff', '#2f5a3c'), PD.x0 + 0.22, 3.2, (wd.z0 + wd.z1) / 2, 0, Math.PI / 2, scene);
+  const bz = PD.z1 - 0.04;
+  wallAlong('z', bz, 0, PD.x0, PD.x1, L2 - 0.3, Math.PI, scene, [[LOBBY.x0, LOBBY.x1, LOBBY.h]], conc);
+  wallAlong('z', bz, L2, PD.x0, PD.x1, PSLAB - L2, Math.PI, scene, [[L2DOOR.x - L2DOOR.hw, L2DOOR.x + L2DOOR.hw, 2.4]], conc);
+  for (const y of [0, L2]) box(pw, 0.9, 0.03, panelMat, pcx, y + 0.45, bz - 0.02, scene, false);
+  ipl(2.4, 0.42, sign('RECEPCIÓN', null, 2.4, 0.42, '#e3c992', '#121412'), 0, LOBBY.h + 0.15, bz - 0.06, 0, Math.PI, scene);
+  ipl(2.6, 0.46, sign('NIVEL 2 · ELEVADOR', null, 2.6, 0.46, '#e3c992', '#121412'), L2DOOR.x, L2 + 2.75, bz - 0.06, 0, Math.PI, scene);
+  for (const s2 of [-1, 1]) box(0.1, 2.5, 0.1, frameBronze, L2DOOR.x + s2 * (L2DOOR.hw + 0.05), L2 + 1.25, bz - 0.04, scene, false);
+  // plafones con luces lineales y columnas
+  const ceilP = std(0xd9d5cd, 0.95, { emissive: 0x77736b, emissiveIntensity: 1 });
+  ipl(pw, pd, ceilP, pcx, L2 - 0.31, pcz, Math.PI / 2, 0, scene);
+  ipl(pw, pd, ceilP, pcx, PSLAB - 0.01, pcz, Math.PI / 2, 0, scene);
+  const strips = [];
+  for (let x = PD.x0 + 2.5; x < PD.x1 - 1; x += 4.2) for (const z of [-38.6, -43.8, -48.0]) {
+    if (!(x > PR.x0 && x < PR.x1 && z < PR.z1)) strips.push({ x, y: L2 - 0.33, z, rot: 0, sx: 1.6, sy: 0.04, sz: 0.14 });
+    strips.push({ x, y: PSLAB - 0.03, z, rot: 0, sx: 1.6, sy: 0.04, sz: 0.14 });
+  }
+  instanced(unitBox, new THREE.MeshBasicMaterial({ color: 0xfff4e2, toneMapped: false }), strips, { shadow: false });
+  for (const x of [2.6, 10.4, 18.2]) {
+    box(0.5, PSLAB, 0.5, conc, x, PSLAB / 2, -41.7);
+    for (const y of [0, L2]) box(0.53, 0.6, 0.53, yel, x, y + 0.3, -41.7, scene, false);
+    addBox(x - 0.3, -41.95, x + 0.3, -41.45); addBoxU(x - 0.3, -41.95, x + 0.3, -41.45);
+  }
+  for (const [x, z, y] of [[-4, -43.5, 0], [8, -38.8, 0], [16, -44, 0], [-4, -43.5, L2], [8, -38.8, L2], [16, -44, L2]]) lightPool(x, z, 4.2, y);
+  // cajones: fila del fondo en los dos niveles; en PB el poniente queda para el paso peatonal y el carrito de golf
+  const colors = [0xe9e7e2, 0x2a2f36, 0x8b8f94, 0x7b2d26, 0x1f3550, 0xd8d2c4, 0x3b3f42];
+  const stallRow = (xs, y, used, coll, k0) => {
+    for (const x of [...xs, xs[xs.length - 1] + 2.6]) box(0.1, 0.012, 4.9, lineMat, x, y + 0.03, -38.7, scene, false);
+    xs.forEach((x, i) => {
+      box(1.5, 0.12, 0.2, yel, x + 1.3, y + 0.07, -36.7, scene, false);
+      if (used.includes(i)) car(x + 1.3, -38.8, Math.PI, colors[(i + k0) % 7], y, scene, coll);
+    });
+  };
+  stallRow([2.6, 5.2, 7.8, 10.4, 13.0, 15.6, 18.2], 0, [0, 2, 3, 5], addBox, 0);
+  stallRow([-9.8, -7.2, -4.6, -2.0], L2, [0, 1, 3], addBoxU, 2);
+  stallRow([6.6, 9.2, 11.8, 14.4, 17.0, 19.6], L2, [1, 2, 4], addBoxU, 4);
+  box(1.4, 0.012, 3.2, greenPaint, L2DOOR.x, L2 + 0.025, -37.6, scene, false);                       // paso al pasillo del nivel 2
+  // paso peatonal (PB) de la puerta poniente a la recepción y cajón del carrito de golf
+  box(LOBBY.x0 - PD.x0 + 0.2, 0.012, 2.0, greenPaint, (PD.x0 + LOBBY.x0) / 2, 0.025, -37.4, scene, false);
+  for (let x = PD.x0 + 0.8; x < LOBBY.x0; x += 0.9) box(0.45, 0.014, 1.6, lineMat, x, 0.03, -37.4, scene, false);
+  box(LOBBY.x1 - LOBBY.x0, 0.012, 1.3, greenPaint, 0, 0.025, -36.75, scene, false);
+  box(4.6, 0.012, 3.4, greenPaint, -7.4, 0.022, -40.5, scene, false);
+  ipl(2.6, 0.5, sign('CARRITO DE GOLF', null, 2.6, 0.5, '#ffffff', '#2f5a3c'), -7.4, 0.04, -42.6, -Math.PI / 2, 0, scene);
+  // fachada hacia la calle: duela iluminada en PB, aletas de madera en la planta alta y panel de piedra con el logo
+  const lo = PLZ + 0.4, lh = 3.2 - lo, fw = DRIVE.x0 - PD.x0 - 1.2, fcx = (PD.x0 + 0.6 + DRIVE.x0 - 0.6) / 2;
+  box(fw, lh, 0.08, slatMat(fw, lh), fcx, lo + lh / 2, PD.z0 - 0.04);
+  wallWash(fcx, lo + 0.03, PD.z0 - 0.12, fw, 2.9, Math.PI);
+  box(fw, 0.35, 0.9, trav, fcx, PLZ + 0.18, PD.z0 - 0.45); addBox(PD.x0 + 0.6, PD.z0 - 0.9, DRIVE.x0 - 0.6, PD.z0);
+  for (let x = PD.x0 + 1.0; x < DRIVE.x0 - 0.9; x += 0.8) pp.push({ x: x + R(-0.2, 0.2), y: PLZ + 0.36, z: PD.z0 - 0.45 + R(-0.2, 0.2), s: R(0.55, 0.85) });
+  for (let x = PD.x0 + 0.9; x < DRIVE.x0 - 0.8; x += 0.4) lav.push({ x: x + R(-0.15, 0.15), y: PLZ + 0.36, z: PD.z0 - 0.3 - rand() * 0.3, s: R(0.24, 0.36) });
+  box(pw, 0.45, 0.5, trav, pcx, L2 - 0.1, PD.z0 - 0.05);                                               // canto de la losa
+  const finsF = [];
+  for (let x = PD.x0 + 0.35; x < PD.x1 - 0.2; x += 0.55) finsF.push({ x, y: (L2 + 0.13 + PSLAB) / 2, z: PD.z0 - 0.05, rot: 0, sx: 0.16, sy: PSLAB - L2 - 0.26, sz: 0.5 });
+  instanced(unitBox, M.wood, finsF);
+  const LX = 2.6, lpw = 12.4;                                                                           // panel del logo, centrado entre el poniente y la entrada
+  box(lpw, PTOP - L2 - 0.1, 0.5, trav, LX, (PTOP + L2 + 0.1) / 2, PD.z0 - 0.35);
+  ipl(7.4, 7.4 * 0.344, basic(logoTex), LX, (L2 + PTOP) / 2 + 0.1, PD.z0 - 0.61, 0, Math.PI, scene);
+  wallWash(LX, L2 + 0.25, PD.z0 - 0.7, lpw - 0.6, PTOP - L2 - 0.4, Math.PI);
+  box(pw + 0.3, 0.55, 0.8, trav, pcx, PTOP + 0.27, PD.z0 + 0.1);                                       // jardinera del remate con plantas colgantes
+  for (let x = PD.x0 + 0.4; x < PD.x1 - 0.3; x += 0.6) pp.push({ x: x + R(-0.1, 0.1), y: PTOP + 0.5, z: PD.z0 + 0.1, s: R(0.5, 0.75) });
+  for (let x = PD.x0 + 0.3; x < PD.x1 - 0.2; x += 0.24) if (!(x > LX - lpw / 2 && x < LX + lpw / 2) && rand() < 0.85) { const L = R(0.4, 1.6); vv.push({ x, y: PTOP + 0.2 - L / 2, z: PD.z0 - 0.34, rot: 0, sx: R(0.14, 0.26), sy: L, sz: 0.07 }); }
+  for (const [a, b] of [[PD.x0, PD.x0 + 0.3], [PD.x1 - 0.3, PD.x1]]) box(b - a, 0.6, pd, trav, (a + b) / 2, PTOP + 0.3, pcz);   // pretiles
+  // entrada de autos
+  ipl(3.6, 0.6, sign('ESTACIONAMIENTO', 'Entrada · Residentes y visitas', 3.6, 0.6, '#1e3a2a', '#f1ece2'), (DRIVE.x0 + DRIVE.x1) / 2, 3.45, PD.z0 - 0.22, 0, Math.PI, scene);
+  for (const x of [DRIVE.x0 - 0.15, DRIVE.x1 + 0.15]) box(0.3, 0.9, DRIVE.z1 - DRIVE.z0, trav, x, (PLZ + 0.45) / 2 + 0.2, (DRIVE.z0 + DRIVE.z1) / 2);
+  // dos cajones de visitas frente al logo
+  const sz1 = PD.z0 - 1.0, sz0 = sz1 - 5.3;
+  for (const dx of [-2.7, 0, 2.7]) box(0.1, 0.012, sz1 - sz0, lineMat, LX + dx, PLZ + 0.04, (sz0 + sz1) / 2, scene, false);
+  box(5.5, 0.012, 0.1, lineMat, LX, PLZ + 0.04, sz0, scene, false);
+  for (const dx of [-1.35, 1.35]) {
+    box(1.6, 0.12, 0.22, travDk, LX + dx, PLZ + 0.09, sz1 - 0.45, scene, false);
+    ipl(2.1, 0.5, sign('VISITAS', null, 2.1, 0.5, '#f1ece2'), LX + dx, PLZ + 0.045, sz0 + 1.3, -Math.PI / 2, 0, scene);
+  }
+  car(LX - 1.35, (sz0 + sz1) / 2 - 0.2, 0, 0xe9e7e2, PLZ);
+  // bordes del desnivel
   const edge = (x0, z0, x1, z1, top = 0.35) => { box(x1 - x0, top - PLZ + 0.05, z1 - z0, trav, (x0 + x1) / 2, (top + PLZ - 0.05) / 2, (z0 + z1) / 2); addBox(x0, z0, x1, z1); };
-  edge(P0.x1, -41.3, St.x0 - 0.3, -41.0); edge(St.x1 + 0.3, -41.3, pv.x1 - 1.6, -41.0); edge(pv.x1, -41.3, RAMP.x0 - 0.3, -41.0);
-  edge(RAMP.x1 + 0.3, -41.3, PLAZA.x1 + 0.3, -41.0);
-  edge(PLAZA.x1, PLAZA.z0, PLAZA.x1 + 0.3, PLAZA.z1); edge(PLAZA.x0 - 0.3, PLAZA.z0, PLAZA.x0, UP.z0 + 0.1);
-  edge(UP.x1 + 0.3, PAD.z0 - 0.8, P0.x0 - 0.8, PAD.z0);
-  for (let x = UP.x1 + 0.7; x < P0.x0 - 1.0; x += 0.55) pp.push({ x: x + R(-0.1, 0.1), y: 0.38, z: PAD.z0 - 0.4 + R(-0.15, 0.15), s: R(0.55, 0.8) });
+  edge(PLAZA.x1, PLAZA.z0, PLAZA.x1 + 0.3, PD.z0); edge(PLAZA.x0 - 0.3, PLAZA.z0, PLAZA.x0, UP.z0 + 0.1);
+  edge(UP.x1 + 0.3, PAD.z0 - 0.8, PD.x0 - 0.2, PAD.z0);
+  for (let x = UP.x1 + 0.7; x < PD.x0 - 0.6; x += 0.55) pp.push({ x: x + R(-0.1, 0.1), y: 0.38, z: PAD.z0 - 0.4 + R(-0.15, 0.15), s: R(0.55, 0.8) });
   instanced(plantGeo(57), leafMat, pp); instanced(unitBox, vineMat, vv, { shadow: false });
   instanced(plantGeo(77), std(0x8a6fb8, 0.8, { side: THREE.DoubleSide }), lav);
 
@@ -1811,121 +1852,97 @@ const RAMP_C = new V3((RAMP.x0 + RAMP.x1) / 2, BASE_Y / 2, (RAMP.z0 + RAMP.z1) /
   const cy = 4.5;
   box(13.0, 0.55, 8.7, trav, -16.6, cy + 0.27, -40.35);
   box(12.6, 0.05, 8.3, slatMat(12.6, 8.3), -16.6, cy - 0.02, -40.35);
-  box(11.4, 0.45, 5.0, trav, -4.4, cy + 0.22, -38.5);
-  box(11.2, 0.05, 4.8, slatMat(11.2, 4.8), -4.4, cy - 0.02, -38.5);
   for (const x of [-22.5, -13.45]) { box(0.6, cy - PLZ, 0.6, trav, x, (cy + PLZ) / 2, -44.3); addBox(x - 0.3, -44.6, x + 0.3, -44.0); }
   const dl = [];
   for (let x = -21.4; x < -11; x += 2.4) for (const z of [-43.2, -40.2, -37.4]) dl.push({ x, y: cy - 0.06, z, rot: 0, sx: 0.3, sy: 0.03, sz: 0.3 });
-  for (let x = -9.2; x < 1; x += 2.4) dl.push({ x, y: cy - 0.06, z: -38.5, rot: 0, sx: 0.3, sy: 0.03, sz: 0.3 });
   instanced(unitBox, M.lamp, dl, { shadow: false });
-  lightPool(-16.6, -41.6, 4.2, 0); lightPool(-16.6, -37.6, 3.4, 0); lightPool(-4.4, -38.5, 3.6, 0);
+  lightPool(-16.6, -41.6, 4.2, 0); lightPool(-16.6, -37.6, 3.4, 0);
   // muro de duela con puerta de cristal bajo el techo y letrero hacia la recepción
   box(9.0, 3.8, 0.08, slatMat(9, 3.8), -16.6, 1.9, ZB - 0.6);
   box(2.2, 2.6, 0.05, M.glass, -16.6, 1.3, ZB - 0.66, scene, false);
   ipl(2.8, 0.42, sign('←  RECEPCIÓN', null, 2.8, 0.42, '#e3c992', '#121412'), -16.6, 3.25, ZB - 0.66, 0, Math.PI, scene);
-  car(-20.0, -40.2, 0, 0xe9e7e2);
+  car(-18.2, -42.0, 0, 0x8b8f94);
 
-  // ---- rampa al sótano: losa con estrías, muros de piedra con luces rasantes y portal con letrero
-  const Rp = RAMP, rw = Rp.x1 - Rp.x0, rl = Rp.z1 - Rp.z0, rcx = (Rp.x0 + Rp.x1) / 2, rcz = (Rp.z0 + Rp.z1) / 2;
-  const groove = canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#8d8a84'; g.fillRect(0, 0, w, h); speckle(g, w, h, 900, ['rgba(0,0,0,.08)', 'rgba(255,255,255,.08)']);
-    g.fillStyle = 'rgba(40,38,35,.45)'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 4);
-  }, { repeat: true });
-  groove.repeat.set(rw / 2, rl / 1.2);
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.Float32BufferAttribute([Rp.x0, PLZ + 0.025, Rp.z0, Rp.x1, PLZ + 0.025, Rp.z0, Rp.x0, BASE_Y + 0.01, Rp.z1, Rp.x1, BASE_Y + 0.01, Rp.z1], 3));
-  rg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
-  rg.setIndex([0, 2, 1, 1, 2, 3]); rg.computeVertexNormals();
-  const rampMesh = new THREE.Mesh(rg, std(0xffffff, 0.9, { map: groove })); rampMesh.receiveShadow = true; scene.add(rampMesh);
-  for (const [x, s] of [[Rp.x0 - 0.15, 1], [Rp.x1 + 0.15, -1]]) {
-    const wt = PLZ + 1.0;
-    box(0.3, wt - BASE_Y, rl, trav, x, (wt + BASE_Y) / 2, rcz);
-    box(0.42, 0.08, rl, M.stone, x, wt + 0.04, rcz, scene, false);
-    addBox(x - 0.15, Rp.z0, x + 0.15, Rp.z1);
-    for (let z = Rp.z0 + 1.5; z < Rp.z1 - 0.5; z += 3) {
-      const y = rampY(z);
-      box(0.1, 0.07, 0.22, M.lamp, x + s * 0.2, y + 0.06, z, scene, false);
-      wallWash(x + s * 0.16, y, z, 1.4, 1.9, s > 0 ? Math.PI / 2 : -Math.PI / 2);
-      wallWash(x - s * 0.16, PLZ + 0.03, z, 1.4, 1.0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+}
+// ---------- Rooftop de la Torre A: duela, gym pequeño, mesas para reuniones y para ver el atardecer ----------
+{
+    const RG = rooftopG, Y = ROOF_Y;
+    flat(rectShape(ROOF.x0 - 0.2, ROOF.z0 - 0.15, ROOF.x1 + 0.25, ROOF.z1 + 0.3), woodDeckMat, Y + 0.03, 0.6, RG);
+    // barandales de cristal (al frente queda la celosía de la pérgola)
+    box(0.05, 1.05, ROOF.z1 - ROOF.z0 + 0.4, M.glass, ROOF.x1 + 0.22, Y + 0.55, (ROOF.z0 + ROOF.z1) / 2, RG, false);
+    box(ROOF.x1 - ROOF.x0 + 0.4, 1.05, 0.05, M.glass, (ROOF.x0 + ROOF.x1) / 2, Y + 0.55, ROOF.z1 + 0.18, RG, false);
+    // postes de la pérgola
+    for (const x of [wx(1130), wx(1382) - 0.2]) for (const z of [BZ - 0.4, BZ - 13.2]) collR.circles.push([x, z, 0.3]);
+    // gym: piso de hule, caminadora, multiestación y rack de mancuernas
+    const G0 = GYM, gcz = (G0.z0 + G0.z1) / 2, rubber = std(0x2a2c2b, 0.95), dark = std(0x1d1f1e, 0.5, { metalness: 0.3 });
+    ipl(G0.x1 - G0.x0, G0.z1 - G0.z0, rubber, (G0.x0 + G0.x1) / 2, Y + 0.05, gcz, -Math.PI / 2, 0, RG);
+    {
+      const t = new THREE.Group(); t.position.set(4.6, Y + 0.05, gcz + 0.1); RG.add(t);   // caminadora mirando al golf
+      box(0.82, 0.2, 1.9, dark, 0, 0.1, 0, t); box(0.56, 0.02, 1.6, std(0x3c3f3e, 0.9), 0, 0.21, -0.05, t);
+      for (const sx of [-0.38, 0.38]) { const u = box(0.06, 1.25, 0.06, steel, sx, 0.72, 0.78, t); u.rotation.x = -0.18; }
+      box(0.8, 0.05, 0.08, steel, 0, 1.02, 0.62, t);
+      const con = box(0.66, 0.28, 0.1, dark, 0, 1.36, 0.88, t); con.rotation.x = -0.5;
+      const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.15), new THREE.MeshBasicMaterial({ color: 0x3dd6c8, toneMapped: false }));
+      sc.position.set(0, 1.39, 0.83); sc.rotation.x = -0.5 + Math.PI; sc.rotation.y = Math.PI; sc.rotation.z = Math.PI; t.add(sc);
+      addBoxR(4.15, gcz - 0.9, 5.05, gcz + 1.1);
     }
-  }
-  box(rw + 0.6, 1.65, 0.3, trav, rcx, 0.175, Rp.z1 - 0.15);          // pretil sobre el portal (de −0.65 a 1.0)
-  addBox(Rp.x0 - 0.3, Rp.z1 - 0.3, Rp.x1 + 0.3, Rp.z1 + 0.05);
-  ipl(4.6, 0.42, sign('S · ESTACIONAMIENTO', null, 4.6, 0.42, '#e3c992', '#121412'), rcx, -0.33, Rp.z1 - 0.31, 0, Math.PI, scene);
-
-  // ---- sótano: estacionamiento con cajones, columnas, bodegas y el elevador a todos los pisos
-  const B = BASE, Y0 = BASE_Y, H = BASE_H, bw = B.x1 - B.x0, bd = B.z1 - B.z0, bcx = (B.x0 + B.x1) / 2, bcz = (B.z0 + B.z1) / 2;
-  const sx = 1024 / bw, sz = 512 / bd, X = (x) => (x - B.x0) * sx, Z = (z) => (z - B.z0) * sz;
-  const ROWA = { z0: B.z0 + 0.1, z1: -36 }, ROWB = { z0: -30.6, z1: B.z1 - 0.1 };
-  const stallsA = [], stallsB = [];
-  for (let x = B.x0 + 0.4; x + 2.6 < RAMP.x0 - 0.2; x += 2.7) stallsA.push(x);
-  for (let x = B.x0 + 0.4; x + 2.6 < -7.5; x += 2.7) stallsB.push(x);
-  for (let x = -3.9; x + 2.6 < B.x1 - 0.2; x += 2.7) stallsB.push(x);
-  const floorTex = canvasTex(1024, 512, (g, cw, ch) => {
-    g.fillStyle = '#6a6b69'; g.fillRect(0, 0, cw, ch); speckle(g, cw, ch, 9000, ['rgba(255,255,255,.05)', 'rgba(0,0,0,.09)']);
-    g.fillStyle = 'rgba(30,35,40,.2)'; g.fillRect(0, Z(ROWA.z1), cw, Z(ROWB.z0) - Z(ROWA.z1));
-    g.strokeStyle = '#ece6d6'; g.lineWidth = 3; g.font = '600 15px Jost, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ece6d6';
-    let n = 1;
-    const stall = (x, za, zb, lz) => {
-      g.beginPath(); g.moveTo(X(x), Z(za)); g.lineTo(X(x), Z(zb)); g.moveTo(X(x + 2.7), Z(za)); g.lineTo(X(x + 2.7), Z(zb)); g.stroke();
-      g.fillText(`S-${String(n++).padStart(2, '0')}`, X(x + 1.35), Z(lz));
+    {
+      const m = new THREE.Group(); m.position.set(7.4, Y + 0.05, gcz); RG.add(m);   // multiestación
+      box(1.3, 0.08, 1.7, dark, 0, 0.04, 0, m);
+      for (const sx of [-0.55, 0.55]) box(0.09, 2.15, 0.09, dark, sx, 1.1, -0.7, m);
+      box(1.2, 0.09, 0.09, dark, 0, 2.15, -0.7, m); box(0.09, 0.09, 1.0, dark, 0, 2.12, -0.25, m);
+      box(0.36, 0.95, 0.22, std(0x6b6f72, 0.4, { metalness: 0.6 }), 0, 0.6, -0.7, m);
+      box(0.52, 0.09, 0.5, std(0x1e3a2a, 0.6), 0, 0.5, 0.35, m); box(0.5, 0.7, 0.08, std(0x1e3a2a, 0.6), 0, 0.9, 0.08, m);
+      box(0.05, 0.5, 0.05, steel, 0, 0.25, 0.35, m); cyl(0.012, 0.012, 1.3, M.dark, 0, 1.45, 0.25, m, 6);
+      box(0.9, 0.04, 0.04, steel, 0, 2.0, 0.6, m);
+      addBoxR(6.7, gcz - 0.9, 8.1, gcz + 0.9);
+    }
+    {
+      const r = new THREE.Group(); r.position.set(9.9, Y + 0.05, gcz - 0.3); RG.add(r);   // banca y rack de mancuernas
+      box(0.5, 0.8, 1.5, dark, 0.25, 0.4, -0.2, r);
+      for (let i = 0; i < 5; i++) for (const y of [0.45, 0.78]) { const d = cyl(0.05 + i * 0.008, 0.05 + i * 0.008, 0.32, std(0x2b2b2b, 0.4, { metalness: 0.5 }), 0.25, y, -0.75 + i * 0.28, r, 10); d.rotation.x = Math.PI / 2; d.rotation.z = Math.PI / 2; }
+      box(0.36, 0.1, 1.2, std(0x1e3a2a, 0.6), -0.75, 0.48, 0.1, r); box(0.06, 0.42, 0.06, steel, -0.75, 0.22, -0.35, r); box(0.06, 0.42, 0.06, steel, -0.75, 0.22, 0.55, r);
+      addBoxR(8.95, gcz - 1.3, 10.45, gcz + 0.8);
+    }
+    ipl(1.1, 0.4, sign('GYM', null, 1.1, 0.4, '#e3c992', '#121412'), 3.25, Y + 1.6, gcz, 0, Math.PI / 2, RG);
+    box(0.06, 1.8, 0.06, M.woodDark, 3.2, Y + 0.9, gcz - 0.6, RG); box(0.06, 1.8, 0.06, M.woodDark, 3.2, Y + 0.9, gcz + 0.6, RG);
+    addBoxR(3.0, gcz - 0.7, 3.4, gcz + 0.7);
+    // mesas para reuniones y para ver el atardecer sobre el campo de golf
+    const tableAt = (x, z, n) => {
+      const g = new THREE.Group(); g.position.set(x, Y + 0.05, z); RG.add(g);
+      cyl(0.58, 0.58, 0.05, M.wood, 0, 0.75, 0, g, 24); cyl(0.05, 0.05, 0.72, M.dark, 0, 0.37, 0, g, 8); cyl(0.28, 0.28, 0.03, M.dark, 0, 0.015, 0, g, 16);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + 0.4, c = new THREE.Group(); c.position.set(Math.sin(a) * 0.98, 0, Math.cos(a) * 0.98); c.rotation.y = a + Math.PI; g.add(c);
+        box(0.46, 0.05, 0.44, M.wood, 0, 0.46, 0, c); box(0.46, 0.4, 0.05, M.wood, 0, 0.7, -0.2, c);
+        for (const sx of [-0.2, 0.2]) for (const sz of [-0.18, 0.18]) box(0.03, 0.45, 0.03, M.dark, sx, 0.22, sz, c, false);
+      }
+      collR.circles.push([x, z, 1.4]);
+      lightPool(x, z, 2.2, Y + 0.05, RG);
     };
-    stallsA.forEach((x) => stall(x, ROWA.z0, ROWA.z1, ROWA.z0 + 1.1));
-    stallsB.forEach((x) => stall(x, ROWB.z0, ROWB.z1, ROWB.z1 - 0.7));
-    const arrow = (x, dir) => {
-      const y = Z(-33.3), L = 2.2 * sx, a = X(x);
-      g.beginPath(); g.moveTo(a + (dir * L) / 2, y); g.lineTo(a - dir * L * 0.05, y - 14); g.lineTo(a - dir * L * 0.05, y - 5); g.lineTo(a - (dir * L) / 2, y - 5);
-      g.lineTo(a - (dir * L) / 2, y + 5); g.lineTo(a - dir * L * 0.05, y + 5); g.lineTo(a - dir * L * 0.05, y + 14); g.closePath(); g.fill();
-    };
-    arrow(-18, 1); arrow(4, 1); arrow(15, 1);
-    g.fillStyle = 'rgba(232,196,90,.85)';
-    for (let z = ROWA.z1 + 0.25; z < CAB.z0 - 0.4; z += 0.6) g.fillRect(X(ELEVN.x - 1.0), Z(z), 2.0 * sx, 0.3 * sz);
-  });
-  const fl = ipl(bw, bd, std(0xffffff, 0.7, { map: floorTex }), bcx, Y0 + 0.01, bcz, -Math.PI / 2, 0, baseG); fl.receiveShadow = true;
-  ipl(bw, bd, std(0xb9b6b0, 0.95), bcx, Y0 + H, bcz, Math.PI / 2, 0, baseG);
-  const bWall = std(0xd9d5cd, 0.95), bBand = std(0x2f5a3c, 0.8), bCol = std(0xcfcac2, 0.9), yel = std(0xe0b43c, 0.7);
-  wallAlong('z', B.z0, Y0, B.x0, B.x1, H, 0, baseG, [[RAMP.x0, RAMP.x1, H]], bWall);
-  wallAlong('x', B.x0, Y0, B.z0, B.z1, H, Math.PI / 2, baseG, [], bWall);
-  wallAlong('x', B.x1, Y0, B.z0, B.z1, H, -Math.PI / 2, baseG, [], bWall);
-  ipl(bw, H, bWall, bcx, Y0 + H / 2, B.z1, 0, Math.PI, baseG);
-  ipl(bw, 0.2, bBand, bcx, Y0 + 1.1, B.z1 - 0.01, 0, Math.PI, baseG);
-  ipl(bd, 0.2, bBand, B.x0 + 0.01, Y0 + 1.1, bcz, 0, Math.PI / 2, baseG);
-  ipl(bd, 0.2, bBand, B.x1 - 0.01, Y0 + 1.1, bcz, 0, -Math.PI / 2, baseG);
-  // bodegas al fondo
-  const bodDoor = std(0x55595c, 0.45, { metalness: 0.4 });
-  let nb = 1;
-  for (let x = -20.5; x < 21; x += 5.4) {
-    if (x > -8.4 && x < -3.4) continue;
-    box(1.0, 2.2, 0.05, bodDoor, x, Y0 + 1.1, B.z1 - 0.03, baseG, false);
-    ipl(0.9, 0.22, sign(`BODEGA ${String(nb++).padStart(2, '0')}`, null, 0.9, 0.22, '#1e3a2a', '#f1ece2'), x, Y0 + 2.45, B.z1 - 0.04, 0, Math.PI, baseG);
-  }
-  // columnas con base amarilla
-  for (const [x, z] of [[-17.0, -36.3], [-3.5, -36.3], [7.3, -36.3], [12.7, -36.3], [-17.0, -30.3], [1.5, -30.3], [9.6, -30.3], [17.7, -30.3]]) {
-    box(0.5, H, 0.5, bCol, x, Y0 + H / 2, z, baseG); box(0.53, 0.6, 0.53, yel, x, Y0 + 0.3, z, baseG, false); collB.circles.push([x, z, 0.38]);
-  }
-  // luminarias del techo
-  const lights = [];
-  for (const z of [-38.6, -33.3, -28.1]) for (let x = B.x0 + 1.8; x < B.x1 - 1; x += 3.6) lights.push({ x, y: Y0 + H - 0.04, z, rot: 0, sx: 1.4, sy: 0.05, sz: 0.14 });
-  instanced(unitBox, new THREE.MeshBasicMaterial({ color: 0xfff4e2, toneMapped: false }), lights, { shadow: false, parent: baseG });
-  // núcleo del elevador (la cabina sube y baja con el jugador)
-  const cc = std(0xcfc9bf, 0.9);
-  const coreBox = (x0, z0, x1, z1) => { box(x1 - x0, H, z1 - z0, cc, (x0 + x1) / 2, Y0 + H / 2, (z0 + z1) / 2, baseG); addBoxB(x0, z0, x1, z1); };
-  coreBox(-7.3, -32.35, -6.85, B.z1); coreBox(-4.65, -32.35, -4.2, B.z1); coreBox(-6.85, CAB.z1 + 0.05, -4.65, B.z1);
-  coreBox(-6.85, -32.35, ELEVN.x - ELEVN.hw, CAB.z0); coreBox(ELEVN.x + ELEVN.hw, -32.35, -4.65, CAB.z0);
-  box(ELEVN.hw * 2, H - 2.45, 0.25, cc, ELEVN.x, Y0 + 2.45 + (H - 2.45) / 2, -32.22, baseG);
-  const ez = -32.4;
-  for (const s of [-1, 1]) box(0.1, 2.5, 0.1, frameBronze, ELEVN.x + s * (ELEVN.hw + 0.05), Y0 + 1.25, ez, baseG, false);
-  box(ELEVN.hw * 2 + 0.2, 0.12, 0.1, frameBronze, ELEVN.x, Y0 + 2.46, ez, baseG, false);
-  ipl(0.42, 0.21, sign('S', null, 0.42, 0.21, '#e3c992', '#121412'), ELEVN.x, Y0 + 2.75, ez - 0.06, 0, Math.PI, baseG);
-  box(0.12, 0.3, 0.03, steel, ELEVN.x + ELEVN.hw + 0.4, Y0 + 1.15, ez - 0.02, baseG, false);
-  ipl(2.4, 0.6, sign('ELEVADOR', 'Recepción · pisos 2 a PH · terraza', 2.4, 0.6, '#1e3a2a', '#f1ece2'), -7.31, Y0 + 1.75, -29.4, 0, -Math.PI / 2, baseG);
-  ipl(3.6, 0.85, sign('ESTACIONAMIENTO', 'Sótano · Terra Golf Living', 3.6, 0.85, '#1e3a2a', '#f1ece2'), B.x0 + 0.02, Y0 + 1.9, -33.3, 0, Math.PI / 2, baseG);
-  ipl(2.0, 0.42, sign('SALIDA ↑', null, 2.0, 0.42, '#ffffff', '#2f5a3c'), rcx, Y0 + H - 0.42, B.z0 + 0.03, 0, 0, baseG);
-  // autos estacionados
-  const colors = [0xe9e7e2, 0x2a2f36, 0x8b8f94, 0x7b2d26, 0x1f3550, 0xd8d2c4, 0x3b3f42];
-  [0, 2, 3, 5, 7, 9, 12].forEach((i, k) => { if (stallsA[i] != null) car(stallsA[i] + 1.35, -38.6, Math.PI, colors[k % 7], Y0, baseG, addBoxB); });
-  [1, 2, 4, 6, 8, 10, 13].forEach((i, k) => { if (stallsB[i] != null) car(stallsB[i] + 1.35, -28.0, 0, colors[(k + 3) % 7], Y0, baseG, addBoxB); });
-  baseG.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; });
+    tableAt(5.2, BZ - 5.4, 4); tableAt(9.4, BZ - 3.0, 4); tableAt(14.2, BZ - 4.6, 4); tableAt(18.6, BZ - 2.6, 3);
+    // barra al frente para el atardecer, con bancos altos
+    box(6.4, 1.05, 0.5, M.stucco, 6.4, Y + 0.55, BZ - 0.65, RG); box(6.6, 0.06, 0.62, M.wood, 6.4, Y + 1.1, BZ - 0.65, RG);
+    addBoxR(3.2, BZ - 0.95, 9.6, BZ - 0.3);
+    for (const x of [4.0, 5.6, 7.2, 8.8]) { cyl(0.2, 0.2, 0.06, M.wood, x, Y + 0.78, BZ - 1.35, RG, 14); cyl(0.03, 0.03, 0.75, M.dark, x, Y + 0.4, BZ - 1.35, RG, 6); collR.circles.push([x, BZ - 1.35, 0.25]); }
+    // jardineras en el costado oriente
+    const rp = [];
+    for (let z = BZ - 7.0; z <= BZ - 1.0; z += 1.0) rp.push({ x: 21.0, z, y: Y + 0.55, s: R(0.6, 0.85) });
+    box(0.7, 0.5, 6.6, trav, 21.05, Y + 0.25, BZ - 4.0, RG); addBoxR(20.6, BZ - 7.4, 21.5, BZ - 0.6);
+    instanced(plantGeo(21), leafMat, rp, { parent: RG });
+    // paso cubierto del elevador al rooftop: cruza el núcleo
+    const rc = RCORR, rL = rc.x1 - rc.x0, rxc = (rc.x0 + rc.x1) / 2, rzc = (rc.z0 + rc.z1) / 2, rw = rc.z1 - rc.z0, RH = 2.6;
+    ipl(rL, rw, hallFloor(rL, rw, 6), rxc, Y + 0.03, rzc, -Math.PI / 2, 0, RG);
+    ipl(rL, rw, ceilMat, rxc, Y + RH, rzc, Math.PI / 2, 0, RG);
+    ipl(rL, RH, wallMat, rxc, Y + RH / 2, rc.z0, 0, 0, RG); ipl(rL, RH, wallMat, rxc, Y + RH / 2, rc.z1, 0, Math.PI, RG);
+    ipl(rL, 0.95, panelMat, rxc, Y + 0.48, rc.z0 + 0.012, 0, 0, RG); ipl(rL, 0.95, panelMat, rxc, Y + 0.48, rc.z1 - 0.012, 0, Math.PI, RG);
+    for (let x = rc.x0 + 0.8; x < rc.x1 - 0.3; x += 1.8) { const l = new THREE.Mesh(lightGeo, M.lamp); l.rotation.x = Math.PI / 2; l.position.set(x, Y + RH - 0.01, rzc); RG.add(l); }
+    box(-2.1 - rc.x0, RH + 0.3, rw + 0.4, trav, (rc.x0 - 2.1) / 2, Y + (RH + 0.3) / 2, rzc, RG);   // volumen sobre la azotea B
+    const cb = CAB; box(cb.x1 - cb.x0 + 0.6, 3.1, cb.z1 - cb.z0 + 0.6, trav, (cb.x0 + cb.x1) / 2 - 0.15, Y + 1.55, (cb.z0 + cb.z1) / 2, RG);   // cubo del elevador
+    for (const z of [rc.z0 + 0.05, rc.z1 - 0.05]) box(0.1, 2.5, 0.1, frameBronze, 2.12, Y + 1.25, z, RG, false);
+    box(0.1, 0.12, rw, frameBronze, 2.12, Y + 2.5, rzc, RG, false);
+    ipl(2.2, 0.4, sign('ROOFTOP · TORRE A', null, 2.2, 0.4, '#e3c992', '#121412'), 2.14, Y + 2.95, rzc, 0, Math.PI / 2, RG);
+    lightPool(4.2, rzc, 2.4, Y + 0.05, RG);
+    RG.traverse((m) => { if (m.isMesh && !m.material.isMeshBasicMaterial) m.castShadow = true; });
 }
 
 // Concierge 24/7 detrás del mostrador
@@ -2052,7 +2069,7 @@ function makeCart() {
 }
 const cartModel = makeCart();
 scene.add(cartModel.root);
-const cart = { pos: new V3(27.2, 0, 5), heading: 0, speed: 0, occupied: false };
+const cart = { pos: new V3(-7.4, 0, -40.5), heading: -Math.PI / 2, speed: 0, occupied: false };   // en la PB del estacionamiento; sale por la puerta poniente
 
 /* =========================================================================
    Marcadores de puntos de interés y pines de departamentos
@@ -2115,12 +2132,13 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyC') { if (heli.cam) exitCam(); else enterCam(); }
     else if (e.code === 'KeyE' && !heli.cam) heliLand(false);
     else if (e.code === 'KeyH' && !heli.cam) heliLand(true);
+    else if (e.code === 'KeyL' && !heli.cam) togglePoiList();
     else if ((e.code === 'Enter' || e.code === 'KeyF') && heli.cam) shootFullHD();
     else if (e.code === 'Equal' || e.code === 'NumpadAdd') setZoom(heli.zoom * 1.25);
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') setZoom(heli.zoom / 1.25);
     return;
   }
-  if (mode === 'play' && /^(Digit|Numpad)[0-5]$/.test(e.code) && inCab(player.pos)) { const n = +e.code.slice(-1); rideTo(n === 0 ? -1 : n === 1 ? 0 : n); return; }
+  if (mode === 'play' && /^(Digit|Numpad)[0-6]$/.test(e.code) && inCab(player.pos)) { const n = +e.code.slice(-1); rideTo(n <= 1 ? 0 : n); return; }
   if (mode === 'golf') { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) golfCharge(true); } return; }
   if (e.code === 'KeyE' && mode === 'play') doAction();
   if (e.code === 'KeyG' && mode === 'play') openGallery();
@@ -2214,7 +2232,7 @@ function blocked(x, z, r) {
   if (x < WORLD.x0 || x > WORLD.x1 || z < WORLD.z0 || z > WORLD.z1) return true;
   if (collSet !== colliders) { if (!inWalk(WALK[player.level], x, z, r)) return true; }
   else if (x > FOOT[0] - r && x < FOOT[2] + r && z > FOOT[1] - r && z < FOOT[3] + r && (r > 1 || !inWalk(WALK[0], x, z, r))) return true;
-  if (r > 1 && collSet === colliders && (inRampXZ(x, z, r) || inSteps(x, z, r))) return true;   // el carrito no baja al sótano ni sube escalones
+  if (r > 1 && collSet === colliders && inPRamp(x, z, r)) return true;   // el carrito no sube a la planta alta del estacionamiento
   if (collSet === colliders && heli.state === 'parked') { const d = 2.3 + r; if ((x - heli.pos.x) ** 2 + (z - heli.pos.z) ** 2 < d * d) return true; }
   if (r > 1) { if (inPool(x, z, r + 0.15)) return true; }
   else if (collSet === colliders && poolFrontArc(x, z) && inPool(x, z, r + 1.75) && !inPool(x, z, -r)) return true;
@@ -2276,16 +2294,15 @@ function updateAction() {
     let best = 99;
     const cand = (d, max, obj) => { if (d < max && d < best) { a = obj; best = d; } };
     if (player.level !== 0) {
-      if (!inCab(P)) cand(dd(ELEVN.x, CAB.z0 - 0.9), 1.6, { kind: 'cab', label: 'Tomar el elevador' });
-      if (player.level === 4) for (const k of DESKS) cand(dd(k.x, k.z - 1.0), 1.3, { kind: 'sit', desk: k, label: 'Sentarte a trabajar' });
-      if (player.level === 3 && inRect(TERR_R, P)) cand(dd(JAC.x, JAC.z), 2.7, { kind: 'jacuzzi', label: 'Meterte al jacuzzi' });
+      if (!inCab(P)) { const [ox, oz] = player.level === 6 ? [CAB.x1 + 0.9, ELEV.z] : [ELEVN.x, CAB.z0 - 0.9]; cand(dd(ox, oz), 1.6, { kind: 'cab', label: 'Tomar el elevador' }); }
+      if (player.level === 6) for (const k of DESKS) cand(dd(k.x, k.z - 1.0), 1.3, { kind: 'sit', desk: k, label: 'Sentarte a trabajar' });
     } else {
       cand(dd(cart.pos.x, cart.pos.z), 3.2, { kind: 'cart', label: 'Subirte al carrito de golf' });
       for (const m of markers) cand(dd(m.x, m.z), 2.6, { kind: 'render', label: `Ver render · ${m.name}`, m });
       if (player.wet) cand(0.5, 9, { kind: 'splash', label: 'Chapotear' });
       cand(dd(STAND.x + 1.1, STAND.z), 2.0, { kind: 'flyer', label: 'Tomar un flyer de Terra' });
       cand(dd(CDESK.x - 1.2, CDESK.z), 1.9, { kind: 'concierge', label: 'Hablar con el concierge' });
-      if (!inCab(P)) cand(dd(CAB.x1 + 0.9, ELEV.z), 1.6, { kind: 'cab', label: 'Tomar el elevador · Sótano, pisos y terraza' });
+      if (!inCab(P)) cand(dd(CAB.x1 + 0.9, ELEV.z), 1.6, { kind: 'cab', label: 'Tomar el elevador · Pisos y rooftop' });
       if (heli.state === 'parked') cand(dd(heli.pos.x, heli.pos.z), 6, { kind: 'heli', label: 'Subirte al helicóptero' });
       cand(dd(TEE.x, TEE.z), 4, { kind: 'golf', label: `Jugar el hoyo 1 · Par ${PAR}` });
     }
@@ -2313,7 +2330,6 @@ function doAction() {
   else if (k === 'golf') startGolf();
   else if (k === 'splash') bigSplash();
   else if (k === 'sit') sitAt(action.desk);
-  else if (k === 'jacuzzi') enterJacuzzi();
   else if (k === 'standUp') standUp();
 }
 function enterCart() {
@@ -2354,7 +2370,7 @@ function openRender(m) {
 function openGallery() {
   const items = [...markers,
     { id: 'aerea-1', name: 'Vista aérea del conjunto', img: 'assets/aerea-1.jpg', text: 'Bloque principal al fondo, alas escalonadas alrededor del jardín central y la alberca de borde infinito frente al campo de golf.' },
-    { id: 'aerea-2', name: 'Vista aérea desde el golf', img: 'assets/aerea-2.jpg', text: 'El conjunto visto desde el campo de golf, con la alberca, el jardín central y la terraza con jacuzzi del ala oriente.' },
+    { id: 'aerea-2', name: 'Vista aérea desde el golf', img: 'assets/aerea-2.jpg', text: 'El conjunto visto desde el campo de golf, con la alberca, el jardín central y, en el ala oriente, la terraza con jacuzzi privada de una villa.' },
     { id: 'recepcion', name: 'Recepción', img: 'assets/recepcion.jpg', text: 'Recepción en la planta baja del bloque principal, con mostrador de madera, sala de espera y concierge 24/7.' },
     { id: 'planta', name: 'Planta tipo niveles 1–4', img: 'assets/planta.jpg', text: 'Distribución de los seis departamentos por nivel: Torre B a la izquierda, núcleo de escaleras y elevador al centro, Torre A a la derecha. Todas las terrazas miran al campo de golf.' }];
   openModal(`<div class="gallery"><p class="kicker">Galería</p><h3>Renders de Terra Golf Living</h3><div class="gallery-grid">
@@ -2448,7 +2464,8 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   const rect = (x0, z0, x1, z1, c) => { g.fillStyle = c; g.fillRect(mmx(x0), mmz(z0), (x1 - x0) * MMS, (z1 - z0) * MMS); };
   const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(mmx(x), mmz(z)) : g.moveTo(mmx(x), mmz(z)))); g.closePath(); g.fill(); };
   poly(DECK_PTS, '#dccaa6'); rect(-4.5, -73, 4.5, -63, '#8f8a80'); rect(-22, -64, 22, -40, '#a39d92'); rect(NSTREET.x0, -76, NSTREET.x1, 42, '#8f8a80'); rect(PROP.x0, -72, -28.5, 42, '#d8d3c8');
-  rect(-28.5, -40, 29.5, -37.5, '#d8c7a6'); rect(-28.5, -40, -25, 22, '#d8c7a6'); rect(25, -40, 29.5, 44, '#d8c7a6'); rect(-25, -2, 25, 1, '#d8c7a6');
+  rect(-28.5, -40, -22, -37.5, '#d8c7a6'); rect(-28.5, -40, -25, 22, '#d8c7a6'); rect(-32.9, 22, -29.9, 44.4, '#d8c7a6'); rect(-25, -2, 25, 1, '#d8c7a6');
+  rect(POD.x0, POD.z0, POD.x1, POD.z1, '#b7b1a6'); rect(DRIVE.x0, DRIVE.z0, DRIVE.x1, DRIVE.z1, '#a39d92');
   g.fillStyle = '#8a5c3a'; g.beginPath(); g.arc(mmx(PG.x), mmz(PG.z), PG.r * MMS, 0, 7); g.fill();
   rect(PROP.x1, -72, PROP.x1 + 0.6, 44.2, '#efe4d0');
   poly(poolPts(0), '#3fc0cf');
@@ -2510,7 +2527,7 @@ function updateFollowCam(dt) {
   if (room) { want.x = clamp(want.x, room[0], room[3]); want.y = clamp(want.y, room[1], room[4]); want.z = clamp(want.z, room[2], room[5]); }
   else want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.4, player.level === 3 ? player.pos.y + 0.5 : -99);
   // en la terraza la cámara se queda bajo la pérgola para no taparse con las duelas
-  if (player.level === 3 && player.pos.z > 24 && want.x > 11.3 && want.x < 24.1 && want.z > 24.9 && want.z < 32.1) want.y = Math.min(want.y, TERR.y + 2.55);
+  if (player.level === 6 && !room && want.x > -21 && want.x < 21.5 && want.z > -33.6 && want.z < -19.8) want.y = Math.min(want.y, ROOF_Y + 2.35);   // bajo la pérgola
   camera.position.lerp(want, 1 - Math.exp(-dt * 12));
   camLook.lerp(tgt, 1 - Math.exp(-dt * 14));
   camera.lookAt(camLook);
@@ -2561,10 +2578,10 @@ function updatePlayer(dt) {
     const dir = new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
     tryMove(player.pos, dir.x * player.speed * dt, dir.z * player.speed * dt, 0.35);
   }
-  // a media rampa se cambia del nivel de la plaza al del sótano
-  if (inRampXZ(player.pos.x, player.pos.z, 0.6)) {
-    if (player.level === 0 && player.pos.z > RAMP_SW) { player.level = -1; collSet = collB; showBanner('Estacionamiento', 'Sótano'); }
-    else if (player.level === -1 && player.pos.z < RAMP_SW) { player.level = 0; collSet = colliders; }
+  // a media rampa del estacionamiento se cambia de la PB a la planta alta (nivel 2)
+  if (inPRamp(player.pos.x, player.pos.z, 0.3)) {
+    if (player.level === 0 && player.pos.x < PRAMP_MID) { player.level = 2; collSet = collUp; showBanner('Estacionamiento', 'Planta alta · Nivel 2'); }
+    else if (player.level === 2 && player.pos.x > PRAMP_MID) { player.level = 0; collSet = colliders; showBanner('Estacionamiento', 'Planta baja · Recepción'); }
   }
   const ground = groundAt(player.pos.x, player.pos.z);
   player.vy -= 16 * dt; player.pos.y += player.vy * dt;
@@ -2682,37 +2699,34 @@ const WALK = {
     [HALL_R[0], HALL_R[1], LOBBY.x0 + 1.5, HALL_R[3]], [LOBBY.x1 - 1.5, HALL_R[1], HALL_R[2], HALL_R[3]]],
 };
 for (const l of [2, 3, 4, 5]) WALK[l] = [HALL_R, CAB_R, [ELEVN.x - 0.75, HALL.z1 - 1.5, ELEVN.x + 0.75, CAB.z0 + 1.4]];
-WALK[4].push(COWORK_R, [CW_DOOR.x - 0.75, HALL.z1 - 1.5, CW_DOOR.x + 0.75, COWORK.z0 + 1.5]);
-// sótano (nivel −1): estacionamiento, rampa y elevador
-const BASE_R = [BASE.x0 + 0.15, BASE.z0 + 0.15, BASE.x1 - 0.15, BASE.z1 - 0.15];
-WALK[-1] = [BASE_R, [RAMP.x0 + 0.02, RAMP.z0 - 0.3, RAMP.x1 - 0.02, BASE.z0 + 1.6], CAB_R, [ELEVN.x - 0.75, CAB.z0 - 1.5, ELEVN.x + 0.75, CAB.z0 + 1.4]];
-// nivel 3: pasillo, pasarela, escalera y terraza con jacuzzi del ala oriente
-const CORR_R = [CORR.x0 + 0.08, HALL.z1 - 1.3, CORR.x1 - 0.08, BZ + 0.3];
-const TERR_R = [TERR.x0 + 0.1, TERR.z0 + 0.05, TERR.x1 - 0.05, TERR.z1 - 0.05];
-WALK[3].push(CORR_R, [CORR.x0 + 0.08, BZ - 0.6, CORR.x1 - 0.08, STAIR.z1 + 0.95], [CORR.x0 + 0.08, STAIR.z1 - 0.2, 12.5, 27.45], TERR_R);
-collUp.boxes.push([JAC.x - 1.5, JAC.z - 1.5, JAC.x + 1.5, JAC.z + 1.5], [9.35, 27.7, 10.25, 36.9], [9.6, 36.65, 19.6, 37.55],
-  [13.2, 33.2, 14.0, 35.2], [15.8, 33.2, 16.6, 35.2], [16.5, 27.95, 18.7, 28.85]);
-collUp.circles.push([12, 31.4, 0.3], [23.4, 31.4, 0.3]);
+// nivel 2: planta alta del estacionamiento (detrás de la rampa, descanso poniente, frente oriente, rampa y puerta al pasillo)
+const POD_R = [POD.x0 + 0.2, POD.z0 + 0.4, POD.x1 - 0.2, POD.z1 - 0.1];
+WALK[2].push([POD.x0 + 0.25, PRAMP.z1 + 0.3, POD.x1 - 0.25, POD.z1 - 0.12], [POD.x0 + 0.25, POD.z0 + 0.45, PRAMP.x0, POD.z1 - 0.12],
+  [PRAMP.x1, POD.z0 + 0.45, POD.x1 - 0.25, POD.z1 - 0.12], [PRAMP.x0 - 1.2, PRAMP.z0 + 0.02, PRAMP_MID + 1.2, PRAMP.z1 - 0.02],
+  [L2DOOR.x - 0.75, POD.z1 - 1.2, L2DOOR.x + 0.75, HALL.z0 + 1.3]);
+// rooftop de la Torre A (nivel 6): cabina, paso cubierto que cruza el núcleo y la azotea
+const RCORR_R = [RCORR.x0 - 1.0, RCORR.z0 + 0.05, RCORR.x1 + 0.6, RCORR.z1 - 0.05];
+WALK[6] = [CAB_R, RCORR_R, [ROOF.x0, ROOF.z0, ROOF.x1, ROOF.z1]];
 function inWalk(list, x, z, r) { for (const q of list) if (x > q[0] + r && x < q[2] - r && z > q[1] + r && z < q[3] - r) return true; return false; }
-const ROOMS = { 0: [[CAB_R, CAB_H], [LOBBY_R, LOBBY.h], [WALK[0][5], HALL_H], [WALK[0][6], HALL_H]], 4: [[CAB_R, CAB_H], [COWORK_R, 3.2], [HALL_R, HALL_H]] };
-for (const l of [2, 3, 5]) ROOMS[l] = [[CAB_R, CAB_H], [HALL_R, HALL_H]];
-ROOMS[3].push([CORR_R, HALL_H]); ROOMS[-1] = [[CAB_R, CAB_H], [BASE_R, BASE_H]];
+const ROOMS = { 0: [[CAB_R, CAB_H], [LOBBY_R, LOBBY.h], [WALK[0][5], HALL_H], [WALK[0][6], HALL_H], [POD_R, LEVEL_H - 0.35]] };
+for (const l of [2, 3, 4, 5]) ROOMS[l] = [[CAB_R, CAB_H], [HALL_R, HALL_H]];
+ROOMS[2].push([POD_R, PSLAB - LEVEL_H]);
+ROOMS[6] = [[CAB_R, CAB_H], [RCORR_R, 2.6], [COWORK_R, 2.4]];
 const rectDist = (q, x, z) => Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - z, 0, z - q[3]));
 const inRect = (q, p) => p.x > q[0] && p.x < q[2] && p.z > q[1] && p.z < q[3];
 function roomOf(p) {
   if (cart.occupied) return null;
   const l = player.level;
-  if (l === 0 && !(p.x > FOOT[0] && p.x < FOOT[2] && p.z > FOOT[1] && p.z < FOOT[3])) return null;
-  if (l === -1 && p.z < BASE.z0 + 0.3) return null;   // en la rampa: al aire libre
-  if (l === 3 && p.z > BZ - 0.25) return null;        // en la pasarela y la terraza
+  if (l === 0 && !(p.x > FOOT[0] && p.x < FOOT[2] && p.z > FOOT[1] && p.z < FOOT[3]) && !inPod(p.x, p.z)) return null;
+  if ((l === 0 || l === 2) && inPRamp(p.x, p.z, 0.2)) return [PRAMP.x0 - 3, 0.6, POD.z0 + 0.6, PRAMP.x1 + 3, LEVEL_H + 2.6, POD.z1 - 0.4];   // en la rampa
+  if (l === 6 && !inRect(COWORK_R, p) && p.x > ROOF.x0 + 0.3) return null;   // rooftop al aire libre
   let best = ROOMS[l][0], bd = 1e9;
   for (const r of ROOMS[l]) { const d = rectDist(r[0], p.x, p.z); if (d < bd) { bd = d; best = r; } }
   const [q, h] = best, y0 = floorY(l);
   return [q[0] + 0.2, y0 + 0.35, q[1] + 0.2, q[2] - 0.2, y0 + h - 0.2, q[3] - 0.2];
 }
 function groundAt(x, z) {
-  if (player.level === -1) return z < BASE.z0 ? rampY(z) : BASE_Y;
-  if (player.level === 3 && z > BZ - 0.3) return terraceY(z);
+  if (player.level === 2 && inPRamp(x, z)) return pRampY(x);
   if (player.level !== 0) return floorY(player.level);
   const a = accessY(x, z); if (a !== null) return a;
   if (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 7.2) return PAD_Y;
@@ -2738,7 +2752,7 @@ function updateElevPanel(showL) {
 }
 function enterCab() {
   player.pos.set((CAB.x0 + CAB.x1) / 2 - 0.15, floorY(player.level), (CAB.z0 + CAB.z1) / 2 + 0.2);
-  player.yaw = player.level === 0 ? Math.PI / 2 : Math.PI; player.speed = 0;
+  player.yaw = eastDoor(player.level) ? Math.PI / 2 : Math.PI; player.speed = 0;
   camState.yaw = player.yaw + Math.PI; camState.pitch = 0.3;
   hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
   updateElevPanel();
@@ -2768,18 +2782,19 @@ function updateRide(dt) {
   }
   if (r.t > 0.75 + r.travel + 0.7) {
     ride = null; busy = false; setCabLabel(r.to); updateElevPanel();
-    const t = r.to === 0 ? ['Recepción', 'Concierge 24/7'] : r.to === -1 ? ['Estacionamiento', 'Sótano'] : r.to === 3 ? ['Nivel 3', 'Pasillo a la terraza con jacuzzi'] : r.to === 5 ? ['Penthouses', 'Nivel 5'] : [`Nivel ${r.to}`, r.to === 4 ? 'Co-work · Torre B' : 'Departamentos'];
+    const t = r.to === 0 ? ['Recepción', 'Concierge 24/7 · Estacionamiento'] : r.to === 2 ? ['Nivel 2', 'Departamentos · Estacionamiento'] : r.to === 5 ? ['Penthouses', 'Nivel 5']
+      : r.to === 6 ? ['Rooftop · Torre A', 'Co-work, gym y mesas al atardecer'] : [`Nivel ${r.to}`, 'Departamentos'];
     showBanner(t[0], t[1]);
-    if (r.to === 4) complete('cowork');
+    if (r.to === 6) complete('rooftop');
   }
 }
 function updateCab(dt) {
   const P = player.pos, l = player.level, here = mode === 'play' && !cart.occupied;
   const inside = here && inCab(P);
-  const out = l === 0 ? [CAB.x1 + 0.7, ELEV.z] : [ELEVN.x, CAB.z0 - 0.7];
+  const out = eastDoor(l) ? [CAB.x1 + 0.7, ELEV.z] : [ELEVN.x, CAB.z0 - 0.7];
   let wantE = 0, wantN = 0;
-  if (ride) { if (ride.t > 0.75 + ride.travel) { if (l === 0) wantE = 1; else wantN = 1; } }
-  else if (inside || (here && Math.hypot(P.x - out[0], P.z - out[1]) < 2.4)) { if (l === 0) wantE = 1; else wantN = 1; }
+  if (ride) { if (ride.t > 0.75 + ride.travel) { if (eastDoor(l)) wantE = 1; else wantN = 1; } }
+  else if (inside || (here && Math.hypot(P.x - out[0], P.z - out[1]) < 2.4)) { if (eastDoor(l)) wantE = 1; else wantN = 1; }
   cabDoors.openE = clamp(cabDoors.openE + (wantE ? 1 : -1) * dt * 1.6, 0, 1);
   cabDoors.openN = clamp(cabDoors.openN + (wantN ? 1 : -1) * dt * 1.6, 0, 1);
   const e = smooth(0, 1, cabDoors.openE), n = smooth(0, 1, cabDoors.openN);
@@ -2895,10 +2910,82 @@ function heliClear(x, z) {
   return !inPool(x, z, 3);
 }
 function canLand(x, z) {
-  if (inRampXZ(x, z, 3)) return false;
+  if (inPod(x, z, 3) || inDrive(x, z, 2)) return false;
   if (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 6) return true;
   return !insideProperty(x, z, 3) && !nearNeighbors(x, z, 2) && !inLot(x, z, 2) && x > WORLD.x0 + 8 && x < WORLD.x1 - 8 && z > WORLD.z0 + 8 && z < WORLD.z1 - 8 && heliClear(x, z);
 }
+/* Mapa regional y lugares de interés: solo en el helicóptero. El mapa (assets/region.png) se pintó con datos de
+   OpenStreetMap (costa, cuerpos de agua, avenidas y campos de golf): escala real hasta 1.3 km de Terra y comprimida más lejos, para poder volar a cada lugar. */
+const regionG = new THREE.Group(); regionG.visible = false; scene.add(regionG);
+const poiMarks = [];
+let terraMark = null;
+{
+  const t = loadTex('assets/region.png');
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6800, 6800), std(0xffffff, 1, { map: t, alphaTest: 0.5 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = FAR_GROUND - 0.45; m.receiveShadow = false; regionG.add(m);
+  const beamM = new THREE.MeshBasicMaterial({ color: 0xe3c992, transparent: true, opacity: 0.45, fog: false, depthWrite: false, toneMapped: false });
+  const mass = { 'Centro comercial': [120, 13, 80, 0xe9e3d6], Supermercado: [95, 11, 70, 0xdcd6ca], Hospital: [38, 26, 38, 0xf4f2ee],
+    Restaurante: [20, 7, 16, 0xd8c3a0], Acuario: [64, 12, 42, 0x9cc8d8] };
+  POIS.forEach((q, i) => {
+    const y0 = FAR_GROUND, top = 70 + (i % 4) * 34;
+    const mk = mass[q.kind];
+    if (mk) { const b = box(mk[0], mk[1], mk[2], std(mk[3], 0.85), q.x, y0 + mk[1] / 2, q.z, regionG); b.castShadow = false;
+      if (q.kind === 'Hospital') { box(14, 0.4, 4, std(0xc0392b, 0.7), q.x, y0 + mk[1] + 0.2, q.z, regionG, false); box(4, 0.4, 14, std(0xc0392b, 0.7), q.x, y0 + mk[1] + 0.2, q.z, regionG, false); } }
+    if (q.kind === 'Estadio') {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(62, 56, 18, 40, 1, true), std(0xe6e1d6, 0.85, { side: THREE.DoubleSide }));
+      ring.position.set(q.x, y0 + 9, q.z); ring.scale.z = 0.72; regionG.add(ring);
+      const f = new THREE.Mesh(new THREE.CircleGeometry(52, 32), std(0x5f9a3c, 0.9)); f.rotation.x = -Math.PI / 2; f.scale.y = 0.72; f.position.set(q.x, y0 + 0.4, q.z); regionG.add(f);
+    }
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, top, 8, 1, true), beamM); beam.position.set(q.x, y0 + top / 2, q.z); regionG.add(beam);
+    const tex = textTex(640, 250, (g, w, h) => {
+      g.fillStyle = 'rgba(14,22,17,.9)'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 22); g.fill();
+      g.strokeStyle = '#c9a86a'; g.lineWidth = 4; g.stroke();
+      g.fillStyle = '#c9a86a'; g.font = '600 26px Jost, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '5px'; g.fillText(q.kind.toUpperCase(), 34, 56);
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+      g.fillStyle = '#f4ede1'; g.font = '500 50px Jost, sans-serif';
+      let nm = q.name; while (g.measureText(nm).width > w - 68 && nm.length > 4) nm = nm.slice(0, -2) + '…';
+      g.fillText(nm, 32, 126);
+      g.fillStyle = '#e3c992'; g.font = '500 38px Jost, sans-serif'; g.fillText(`≈ ${q.km.toFixed(1)} km · ${q.min} min en auto`, 32, 196);
+    });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, fog: false, sizeAttenuation: false, toneMapped: false }));
+    sp.center.set(0.5, 0); sp.scale.set(0.2, 0.078, 1); sp.position.set(q.x, y0 + top, q.z); sp.renderOrder = 20; regionG.add(sp);
+    poiMarks.push({ q, sp, beam });
+  });
+  // Terra: marca para orientarse desde lejos
+  const tt = textTex(640, 170, (g, w, h) => {
+    g.fillStyle = 'rgba(201,168,106,.95)'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 22); g.fill();
+    g.fillStyle = '#121412'; g.font = '600 24px Jost, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '5px'; g.fillText('ESTÁS AQUÍ', 34, 52);
+    if ('letterSpacing' in g) g.letterSpacing = '0px'; g.font = '500 54px Jost, sans-serif'; g.fillText('Terra Golf Living', 32, 124);
+  });
+  terraMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: tt, depthTest: false, depthWrite: false, fog: false, sizeAttenuation: false, toneMapped: false }));
+  terraMark.center.set(0.5, 0); terraMark.scale.set(0.2, 0.053, 1); terraMark.position.set(0, 60, -10); terraMark.renderOrder = 21; regionG.add(terraMark);
+}
+function heliView(on) {
+  scene.fog.near = on ? 320 : 140; scene.fog.far = on ? 5600 : 900;
+  camera.far = on ? 8000 : 2000; camera.updateProjectionMatrix();
+  regionG.visible = on; hillsG.scale.set(on ? 3.7 : 1, on ? 1.9 : 1, on ? 3.7 : 1);
+  if (!on) { $('#poiList').classList.add('hidden'); $('#poiCard').classList.add('hidden'); poiShown = null; }
+}
+let poiShown = null, poiDismissed = null;
+function showPoi(q) {
+  poiShown = q ? q.id : null;
+  const el = $('#poiCard');
+  if (!q) { el.classList.add('hidden'); return; }
+  el.innerHTML = `<p class="kicker">${q.kind}</p><b>${q.name}</b><span class="poi-addr">${q.addr}, Mazatlán</span>
+    <div class="poi-drive"><strong>≈ ${q.km.toFixed(1)} km</strong> · <strong>${q.min} min</strong> en auto desde Terra</div>
+    <p class="poi-note">Estimado sin tráfico${q.approx ? ' · ubicación aproximada' : ''}</p>
+    <div class="poi-act"><a class="hb hb-gold" target="_blank" rel="noopener" href="${poiMaps(q)}">Cómo llegar</a><button class="hb" data-close>Cerrar</button></div>`;
+  el.querySelector('[data-close]').addEventListener('click', () => { poiDismissed = q.id; showPoi(null); });
+  el.classList.remove('hidden');
+  for (const b of document.querySelectorAll('.poi-item')) b.classList.toggle('on', b.dataset.id === q.id);
+}
+function flyToPoi(q) {
+  if (mode !== 'heli' || (heli.state !== 'fly' && heli.state !== 'poi')) return;
+  if (heli.cam) exitCam();
+  heli.state = 'poi'; heli.target = q; poiDismissed = null; showPoi(q);
+  if (isTouch) $('#poiList').classList.add('hidden');
+}
+function togglePoiList() { $('#poiList').classList.toggle('hidden'); }
 function boardHeli() {
   if (mode !== 'play' || busy || modalOpen || heli.state !== 'parked') return;
   if (cart.occupied) exitCart();
@@ -2907,12 +2994,13 @@ function boardHeli() {
   mode = 'heli'; heli.state = 'spin'; heli.vel.set(0, 0, 0); heli.vy = 0; heli.cam = false; heli.climb = 0;
   heli.cy = heli.yaw + Math.PI; heli.cp = 0.3; heli.cd = 18;
   hero.root.visible = false; action = null; promptEl.classList.add('hidden'); keys.clear();
-  document.body.classList.add('heli-mode'); $('#heliHud').classList.remove('hidden');
+  document.body.classList.add('heli-mode'); $('#heliHud').classList.remove('hidden'); heliView(true);
   complete('heli');
   toast('Helicóptero Terra', isTouch ? 'Joystick para volar · ▲ ▼ para la altura' : 'W S avanzar · A D girar · Espacio y Shift altura');
 }
 function heliLand(toPad) {
-  if (heli.state !== 'fly') return;
+  if (heli.state !== 'fly' && heli.state !== 'poi') return;
+  if (heli.state === 'poi') heli.state = 'fly';
   if (heli.cam) exitCam();
   if (toPad) { heli.state = 'auto'; toast('Volviendo al helipuerto', 'Aterrizaje automático'); return; }
   if (canLand(heli.pos.x, heli.pos.z)) { heli.state = 'land'; toast('Aterrizando', 'Espera a que se detengan las aspas'); }
@@ -2927,7 +3015,7 @@ function finishLanding() {
   player.pos.set(p.x, landY(p.x, p.z), p.z); player.yaw = H.yaw; player.vy = 0; player.speed = 0;
   hero.root.position.copy(player.pos); hero.root.rotation.y = player.yaw;
   camState.yaw = Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z); camState.pitch = 0.3; camState.targetDist = 8;
-  document.body.classList.remove('heli-mode'); $('#heliHud').classList.add('hidden');
+  document.body.classList.remove('heli-mode'); $('#heliHud').classList.add('hidden'); heliView(false);
 }
 const _tv = new V3();
 function updateHeli(dt) {
@@ -2936,23 +3024,30 @@ function updateHeli(dt) {
   const up = keys.has('Space') || H.up, down = keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyQ') || H.down;
   if (H.state === 'spin') { H.spool = Math.min(1, H.spool + dt / 1.6); if (H.spool >= 1) { H.state = 'fly'; H.vy = 5; H.climb = 2.6; } }
   if (H.state === 'stop') { H.spool = Math.max(0, H.spool - dt / 1.5); if (H.spool <= 0) { finishLanding(); return; } }
-  if (H.state === 'fly' || H.state === 'land' || H.state === 'auto') {
+  if (H.state === 'poi' && Math.hypot(input.x, input.y) > 0.3) H.state = 'fly';   // tomar el control cancela el piloto automático
+  if (H.state === 'fly' || H.state === 'land' || H.state === 'auto' || H.state === 'poi') {
     let yawRate = 0, vyT = 0;
     if (H.state === 'land') {
       _tv.set(0, 0, 0); vyT = -clamp((H.pos.y - landY(H.pos.x, H.pos.z)) * 0.7, 2.2, 18);
     } else if (H.state === 'auto') {
       const dx = HELIPAD.x - H.pos.x, dz = HELIPAD.z - H.pos.z, d = Math.hypot(dx, dz);
       if (d > 4) H.yaw = angLerp(H.yaw, Math.atan2(dx, dz), 1 - Math.exp(-dt * 2));
-      const sp = Math.min(26, d * 0.7); _tv.set(d > 0.01 ? (dx / d) * sp : 0, 0, d > 0.01 ? (dz / d) * sp : 0);
+      const sp = Math.min(d * 0.7, 26 + Math.max(0, d - 150) * 0.09, 120); _tv.set(d > 0.01 ? (dx / d) * sp : 0, 0, d > 0.01 ? (dz / d) * sp : 0);
       vyT = H.pos.y < 32 && d > 40 ? 5 : 0;
       if (d < 1.2 && H.vel.length() < 1.2) H.state = 'land';
+    } else if (H.state === 'poi') {
+      const q = H.target, dx = q.x - H.pos.x, dz = q.z - H.pos.z, d = Math.hypot(dx, dz);
+      if (d > 4) H.yaw = angLerp(H.yaw, Math.atan2(dx, dz), 1 - Math.exp(-dt * 2));
+      const sp = Math.min(d * 0.6, 130); _tv.set(d > 0.01 ? (dx / d) * sp : 0, 0, d > 0.01 ? (dz / d) * sp : 0);
+      vyT = clamp((Math.min(160, 60 + d * 0.1) - H.pos.y) * 0.5, -12, 14);
+      if (d < 45) { H.state = 'fly'; H.cp = 0.55; }
     } else if (H.cam) {
       const sp = 14 / H.zoom, f = fwdOf(H.look.yaw), r = rightOf(H.look.yaw);
       _tv.copy(f).multiplyScalar(input.y * sp).addScaledVector(r, input.x * sp);
       vyT = ((up ? 1 : 0) - (down ? 1 : 0)) * 7 / Math.sqrt(H.zoom);
     } else {
       yawRate = -input.x * 1.25;
-      _tv.copy(fwdOf(H.yaw)).multiplyScalar(input.y * 28);
+      _tv.copy(fwdOf(H.yaw)).multiplyScalar(input.y * 28 * (1 + 2.5 * smooth(500, 1500, Math.hypot(H.pos.x, H.pos.z))));
       vyT = ((up ? 1 : 0) - (down ? 1 : 0)) * 10;
       if (H.climb > 0) { H.climb -= dt; if (!down) vyT = Math.max(vyT, 9); }
     }
@@ -2960,14 +3055,14 @@ function updateHeli(dt) {
     H.vel.lerp(_tv, 1 - Math.exp(-dt * (H.cam ? 3 : 1.6)));
     H.vy = lerp(H.vy, vyT, 1 - Math.exp(-dt * 3));
     H.pos.addScaledVector(H.vel, dt); H.pos.y += H.vy * dt;
-    H.pos.x = clamp(H.pos.x, -300, 300); H.pos.z = clamp(H.pos.z, -240, 380);
+    { const rr = Math.hypot(H.pos.x, H.pos.z); if (rr > 3250) { H.pos.x *= 3250 / rr; H.pos.z *= 3250 / rr; } }
     if (H.state === 'land') {
       const ly = landY(H.pos.x, H.pos.z);
       if (H.pos.y <= ly) { H.pos.y = ly; H.state = 'stop'; }
     } else {
       const fl = heliFloor(H.pos.x, H.pos.z) + 2.2;
       if (H.pos.y < fl) { H.pos.y = lerp(H.pos.y, fl, 1 - Math.exp(-dt * 4)); H.vy = Math.max(H.vy, 0); }
-      H.pos.y = Math.min(H.pos.y, 190);
+      H.pos.y = Math.min(H.pos.y, 190 + 260 * smooth(400, 1500, Math.hypot(H.pos.x, H.pos.z)));
     }
     const fs = H.vel.dot(fwdOf(H.yaw)), ss = H.vel.dot(rightOf(H.yaw));
     H.tiltX = lerp(H.tiltX, (fs / 28) * 0.22, 1 - Math.exp(-dt * 3));
@@ -2977,7 +3072,18 @@ function updateHeli(dt) {
   // HUD
   const alt = Math.max(0, H.pos.y - landY(H.pos.x, H.pos.z));
   $('#hAlt').textContent = `${Math.round(alt)} m de altura`;
-  $('#hInfo').textContent = H.state === 'spin' ? 'Encendiendo rotor…' : H.state === 'land' || H.state === 'stop' ? 'Aterrizando…' : H.state === 'auto' ? 'Volviendo al helipuerto…' : `${Math.round(H.vel.length() * 3.6)} km/h`;
+  $('#hInfo').textContent = H.state === 'spin' ? 'Encendiendo rotor…' : H.state === 'land' || H.state === 'stop' ? 'Aterrizando…' : H.state === 'auto' ? 'Volviendo al helipuerto…' : H.state === 'poi' ? `Volando a ${H.target.name}…` : `${Math.round(H.vel.length() * 3.6)} km/h`;
+  // las fichas se achican con la distancia para no encimarse; la de Terra se oculta estando encima
+  for (const m of poiMarks) { const k = clamp(1100 / camera.position.distanceTo(m.sp.position), 0.45, 1); m.sp.scale.set(0.2 * k, 0.078 * k, 1); }
+  if (terraMark) terraMark.visible = Math.hypot(H.pos.x, H.pos.z) > 260;
+  // ficha del lugar más cercano al sobrevolarlo
+  if (H.state === 'fly' || H.state === 'poi') {
+    let near = null, nd = 260;
+    for (const { q } of poiMarks) { const dd = Math.hypot(q.x - H.pos.x, q.z - H.pos.z); if (dd < nd) { nd = dd; near = q; } }
+    if (H.state === 'poi') near = H.target;
+    if (!near) poiDismissed = null;
+    if ((near ? near.id : null) !== poiShown && !(near && near.id === poiDismissed)) showPoi(near);
+  }
   if (H.cam) return;
   if (performance.now() - H.lastDrag > 1600) H.cy = angLerp(H.cy, H.yaw + Math.PI, 1 - Math.exp(-dt * 1.5));
   const off = new V3(Math.sin(H.cy) * Math.cos(H.cp), Math.sin(H.cp), Math.cos(H.cy) * Math.cos(H.cp));
@@ -3094,6 +3200,10 @@ function openAerial(shot = null) {
   $('#camOut').addEventListener('click', () => setZoom(heli.zoom / 1.3));
   $('#btnHeli').addEventListener('click', boardHeli);
   $('#hRender').addEventListener('click', () => openAerial());
+  $('#hPois').addEventListener('click', togglePoiList);
+  $('#poiListClose').addEventListener('click', togglePoiList);
+  $('#poiItems').innerHTML = POIS.map((q) => `<button class="poi-item" data-id="${q.id}"><b>${q.name}</b><span>${q.km.toFixed(1)} km · ${q.min} min</span></button>`).join('');
+  for (const b of document.querySelectorAll('.poi-item')) b.addEventListener('click', () => flyToPoi(POIS.find((q) => q.id === b.dataset.id)));
   hold($('#cUp'), () => (heli.up = true), () => (heli.up = false));
   hold($('#cDown'), () => (heli.down = true), () => (heli.down = false));
   // pellizco para zoom en el modo cámara
@@ -3113,27 +3223,15 @@ function sitAt(k) {
   player.sit = k; player.speed = 0; complete('cowork');
   toast('Wi-Fi 24/7', 'Ya estás conectado');
 }
-function enterJacuzzi() {
-  player.sit = { jac: true }; player.speed = 0; complete('jacuzzi');
-  toast('Jacuzzi con vista al golf', 'Terraza del ala oriente · nivel 3');
-}
 function standUp() {
   const k = player.sit; player.sit = null;
-  if (k.jac) { player.pos.set(JAC.x, TERR.y, JAC.z - 2.1); player.yaw = 0; }
-  else { player.pos.set(k.x, L4_Y, k.z - 1.55); player.yaw = Math.PI; }
+  player.pos.set(k.x, ROOF_Y, k.z - 1.55); player.yaw = Math.PI;
   resetPose();
 }
 function updateSit() {
   if (Math.hypot(input.x, input.y) > 0.4) return standUp();
   const k = player.sit;
-  if (k.jac) {   // sentado en el jacuzzi, mirando al campo de golf
-    hero.root.position.set(JAC.x, TERR.y - 0.26, JAC.z + 0.25); hero.root.rotation.y = 0;
-    hero.legL.rotation.set(-1.5, 0, 0.12); hero.legR.rotation.set(-1.5, 0, -0.12);
-    hero.body.position.y = Math.sin(elapsed * 1.3) * 0.015; hero.body.rotation.x = -0.12;
-    hero.armL.rotation.set(-0.1, 0, -1.35); hero.armR.rotation.set(-0.1, 0, 1.35);
-    return;
-  }
-  hero.root.position.set(k.x, L4_Y - 0.43, k.z - 0.9); hero.root.rotation.y = 0;
+  hero.root.position.set(k.x, ROOF_Y - 0.43, k.z - 0.9); hero.root.rotation.y = 0;
   hero.legL.rotation.set(-1.5, 0, 0); hero.legR.rotation.set(-1.5, 0, 0);
   hero.body.position.y = 0; hero.body.rotation.x = 0;
   const t = elapsed * 14;
@@ -3144,15 +3242,13 @@ function resetPose() {
   hero.armL.rotation.z = -0.08; hero.armR.rotation.z = 0.08;
   hero.body.rotation.set(0, 0, 0); hero.body.position.y = 0;
 }
-let npcWaved = false, npcWaveT = 0, terrSeen = false;
+let npcWaved = false, npcWaveT = 0;
 function updateInterior(dt) {
   const P = player.pos;
   lobbyG.visible = mode !== 'dispo' && player.level === 0 && Math.hypot(P.x, P.z - (LOBBY.z0 + LOBBY.z1) / 2) < 70;
-  coworkG.visible = player.level === 4 && mode !== 'dispo';
+  coworkG.visible = rooftopG.visible = mode !== 'dispo';
   for (const l of FLOORS) floorG[l].visible = mode !== 'dispo' && (l === 0 ? lobbyG.visible : player.level === l);
   cabG.visible = mode !== 'dispo' && mode !== 'heli' && (player.level !== 0 || lobbyG.visible);
-  baseG.visible = mode !== 'dispo' && (player.level === -1 || camera.position.distanceTo(RAMP_C) < 50);
-  if (player.level === 3 && !terrSeen && inRect(TERR_R, P)) { terrSeen = true; showBanner('Terraza con jacuzzi', 'Vista al campo de golf'); }
   const indoors = mode === 'play' && player.level !== 0 && !!roomOf(P);
   if ((nucleo.material[0] === HIDE) !== indoors) { nucleo.material[0] = indoors ? HIDE : nucleoSides[0]; nucleo.material[1] = indoors ? HIDE : nucleoSides[1]; }
   if (!ride) cabG.position.y = floorY(player.level);
@@ -3188,8 +3284,8 @@ const NPC_LINES = {
   hola: '¡Hola! Bienvenido a Terra Golf Living. Soy el concierge del edificio y estoy en la recepción las 24 horas, los 7 días de la semana.',
   renta: 'Si pones tu depa o tu villa en renta, yo me encargo de recibir a tus huéspedes y darles la bienvenida, aunque tú no estés en Mazatlán.',
   extra: 'Y si necesitas algo extra, aquí estoy a cualquier hora. Pasa a la recepción o avísame, y lo resolvemos.',
-  cowork: 'Si necesitas trabajar, en el piso 4 de la Torre B hay un mini co-work con 3 escritorios y Wi-Fi 24/7. Toma el elevador que está frente a la recepción.',
-  golf: 'El hoyo 1 sale del mismo terreno de Terra: cruza el jardín, toma el andador del ala oriente y al final está el paso al campo, con la salida del hoyo.',
+  cowork: 'Si necesitas trabajar, en el rooftop de la Torre A hay un co-work con Wi-Fi 24/7, un gym pequeño y mesas para ver el atardecer. Toma el elevador que está frente a la recepción.',
+  golf: 'El carrito de golf está en el estacionamiento: sal por la puerta poniente y toma el pasillo de la derecha hasta el paso al campo. Ahí está la salida del hoyo 1.',
 };
 const WA_CONCIERGE = waLink('Hola, vi en el recorrido 3D de Terra Golf Living que hay concierge 24/7 que recibe a los huéspedes si rento mi depa o villa. ¿Me pueden dar más detalles?');
 let sayTimer = 0;
@@ -3223,7 +3319,7 @@ const FLYERS = [
   { id: 'villas', tab: 'Villas', img: 'assets/int-villa-sala.jpg', kicker: 'Villas', title: ['Villas de', 'dos niveles'],
     items: ['Sala a doble altura', '3 recámaras y 3 baños', 'Alrededor del jardín central'], band: 'Pide precio y disponibilidad' },
   { id: 'amenidades', tab: 'Amenidades', img: 'assets/alberca.jpg', kicker: 'Amenidades y servicios', title: ['Todo a unos', 'pasos de casa'],
-    items: ['Alberca de borde infinito con vista al golf', 'Recepción con concierge 24/7', 'Mini co-work con Wi-Fi 24/7', 'Terraza con jacuzzi y área infantil'], band: 'Agenda tu visita' },
+    items: ['Alberca de borde infinito con vista al golf', 'Recepción con concierge 24/7', 'Rooftop con co-work, gym y mesas al atardecer', 'Estacionamiento techado en 2 niveles'], band: 'Agenda tu visita' },
 ];
 const loadImg = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 let flyersReady = null;
@@ -3281,7 +3377,7 @@ async function openFlyers(start = 0) {
 }
 
 /* =========================================================================
-   Hoyo 1 jugable: la salida está en el paso al campo junto al ala oriente
+   Hoyo 1 jugable: la salida está junto al paso al campo del lado poniente
    ========================================================================= */
 const PAR = 3;
 const golf = { state: 'idle', ball: new V3(), vel: new V3(), last: new V3(), aim: 0, power: 0, charging: false, pdir: 1, strokes: 0, lie: 'tee',
@@ -3296,7 +3392,7 @@ ballMesh.position.set(TEE.x, TEE_Y + 0.1, TEE.z);
 {
   // tee, letrero del hoyo y bolsa de palos
   cyl(0.012, 0.008, 0.06, M.white, TEE.x, TEE_Y + 0.02, TEE.z, scene, 6);
-  const g = new THREE.Group(); g.position.set(TEE.x - 3.4, TEE_Y, TEE.z - 1.2); g.rotation.y = Math.atan2(27 - g.position.x, 44 - g.position.z); scene.add(g);
+  const g = new THREE.Group(); g.position.set(TEE.x - 3.4, TEE_Y, TEE.z - 1.2); g.rotation.y = Math.atan2(-30.5 - g.position.x, 44 - g.position.z); scene.add(g);
   box(0.12, 1.25, 0.12, M.woodDark, 0, 0.62, 0, g);
   box(1.0, 0.66, 0.06, M.woodDark, 0, 1.3, 0, g);
   const t = textTex(512, 320, (c, w, h) => {
@@ -3529,7 +3625,7 @@ function tick() {
 function frame(dt) {
   elapsed += dt;
   updateTod(dt);
-  // adentro (recepción, pasillos, sótano) la luz es artificial aunque afuera sea de noche
+  // adentro (recepción, pasillos, estacionamiento) la luz es artificial aunque afuera sea de noche
   const ind = mode === 'play' && roomOf(player.pos) ? 1 : 0;
   TOD.ind = lerp(TOD.ind, ind, 1 - Math.exp(-dt * 5));
   hemi.intensity = lerp(TOD.hemiI, Math.max(TOD.hemiI, 1.45), TOD.ind);
@@ -3641,5 +3737,5 @@ addEventListener('resize', () => {
 });
 // Ganchos para pruebas automáticas (no afectan al usuario)
 document.fonts?.ready.then(redrawText);
-window.__terra = { scene, camera, renderer, player, cart, camState, keys, complete, enterDispo, UNITS, golf, startGolf, exitGolf, golfCharge, rideTo, enterCab, openDepa, closeDepa, unitDoors, heli, boardHeli, heliLand, enterCam, exitCam, setZoom, shootFullHD, get mode() { return mode; }, openFlyers, openConcierge, sitAt, doAction: () => doAction(), get action() { return action; }, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); return mode; } };
+window.__terra = { flyToPoi, POIS, scene, camera, renderer, player, cart, camState, keys, complete, enterDispo, UNITS, golf, startGolf, exitGolf, golfCharge, rideTo, enterCab, openDepa, closeDepa, unitDoors, heli, boardHeli, heliLand, enterCam, exitCam, setZoom, shootFullHD, get mode() { return mode; }, openFlyers, openConcierge, sitAt, doAction: () => doAction(), get action() { return action; }, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); return mode; } };
 requestAnimationFrame(tick);
