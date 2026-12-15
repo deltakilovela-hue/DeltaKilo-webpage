@@ -109,7 +109,7 @@ export const HOTSPOTS = [
     text: 'Terraza privada de la Villa 1, al final del ala oriente con vista al campo de golf. Es de uso exclusivo de la villa; no es un área común.',
     link: 'interiores.html?m=villa', linkText: 'Recorrer la villa por dentro' },
   { id: 'acceso', name: 'Acceso principal', img: 'assets/acceso.jpg', pos: [0, -66],
-    text: 'Acceso controlado con muro de bienvenida, estacionamiento y rampa al sótano, detrás del bloque principal. En el recorrido puedes bajar caminando por la rampa.' },
+    text: 'Acceso controlado detrás del bloque principal. Viendo la fachada, a la izquierda baja la rampa al sótano; al centro está el muro con el logo de Terra y dos cajones de estacionamiento, y a la derecha sube la rampa techada a la recepción. En el recorrido puedes caminar por las dos rampas.' },
 ];
 
 export const MISSIONS = [
