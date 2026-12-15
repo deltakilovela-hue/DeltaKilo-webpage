@@ -151,6 +151,12 @@ const woodSlats = canvasTex(256, 256, (g, w, h) => {
 const BZ = -20;                                              // fachada del bloque principal
 const POOL = { x: -4, z: 29, rx: 9.5, rz: 10, back: 3.5 };   // alberca: frente curvo (z > POOL.z) hacia el golf
 const DROP = 2.4;                                            // el campo de golf queda abajo del desarrollo
+/* Límites según las indicaciones del cliente (dic 2026): al oriente (+x) hay un lote baldío ajeno a Terra;
+   al poniente (−x) la calle es del fraccionamiento de enfrente, pero la banqueta de ese lado sí es de Terra. */
+const PROP = { x0: -33, x1: 32.5, z0: -72, z1: 46 };              // terreno de Terra (banqueta poniente incluida)
+const LOT = { x0: 32.5, x1: 66, z0: -76, z1: 46 };                // lote baldío vecino, sin amenidades
+const NSTREET = { x0: -41, x1: -33.2 };                           // calle del fraccionamiento poniente
+const PG = { x: 0, z: -9, r: 5.2 };                               // área de juegos, en el jardín central
 /* Entorno según la vista satelital (Google Maps, dic 2026). El desarrollo mira al suroeste:
    −z = noreste (C. del Flamenco y Av. del Delfín), +z = suroeste (campo de golf),
    −x = noroeste (Green Drive), +x = sureste (edificio largo y Mazatlán International Center). */
@@ -290,7 +296,18 @@ const terrainCanvas = document.createElement('canvas'); terrainCanvas.width = te
 {
   const g = terrainCanvas.getContext('2d');
   paintWorld(g, tx, tz, TPX, 2048);
-  layer(g, (c) => c.fillRect(tx(-60), tz(-72), 120 * TPX, 118 * TPX), '#6a9e45', '#74a84d', 4 * TPX, 0);
+  layer(g, (c) => c.fillRect(tx(PROP.x0), tz(PROP.z0), (PROP.x1 - PROP.x0) * TPX, (PROP.z1 - PROP.z0) * TPX), '#6a9e45', '#74a84d', 4 * TPX, 0);
+  // lote baldío al oriente (ajeno a Terra): tierra, pasto seco y matorral
+  {
+    const rl = mulberry32(515), L = LOT;
+    g.fillStyle = '#6e7744'; g.fillRect(tx(L.x0), tz(L.z0), (L.x1 - L.x0) * TPX, (L.z1 - L.z0) * TPX);
+    for (let i = 0; i < 320; i++) {
+      g.fillStyle = rl() < 0.55 ? 'rgba(170,152,104,.4)' : 'rgba(64,88,38,.45)';
+      g.beginPath(); g.ellipse(tx(L.x0 + rl() * (L.x1 - L.x0)), tz(L.z0 + rl() * (L.z1 - L.z0)), (0.8 + rl() * 3.2) * TPX, (0.6 + rl() * 2.4) * TPX, rl() * 3, 0, 7); g.fill();
+    }
+  }
+  // jardines de las casas del fraccionamiento poniente (cruzando la calle)
+  g.fillStyle = '#76984f'; g.fillRect(tx(-88), tz(-76), (-43.4 + 88) * TPX, 118 * TPX);
   speckle(g, 2048, 2048, 40000, ['rgba(30,60,20,.14)', 'rgba(130,170,80,.12)', 'rgba(255,255,255,.04)'], [1, 3]);
 }
 const terrainTex = new THREE.CanvasTexture(terrainCanvas);
@@ -389,24 +406,26 @@ DECK_PTS.push([-20, 39], [-30, 32], [-30, 22]);
   flat(rectShape(25, -40, 29.5, 44), paverMat, 0.025);
   flat(rectShape(-25, -2, -9, 1), paverMat, 0.02);
   flat(rectShape(9, -2, 25, 1), paverMat, 0.02);
-  flat(rectShape(-46, 19, -28.5, 22.5), paverMat, 0.025);
-  flat(rectShape(29.5, 18, 31.5, 21.5), paverMat, 0.025);
   flat(rectShape(-3, -20, 3, -17), paverMat, 0.025);               // vestíbulo del bloque principal
   flat(rectShape(7.9, 32.6, 9, 41.8), paverMat, 0.025);            // paso al mirador junto al ala oriente
-  flat(rectShape(9.2, 38, 24.3, 40.4), woodDeckMat, 0.04, 0.6);    // terrazas privadas del ala oriente
+  flat(rectShape(9.2, 38, 24.3, 40.4), woodDeckMat, 0.04, 0.6);    // terraza privada de la Villa 1 (ala oriente)
+  flat(rectShape(-23.6, 21.9, -10.2, 24.3), woodDeckMat, 0.045, 0.6); // terraza privada de la Villa 2 (ala poniente)
+  // banqueta poniente: es de Terra (la calle de junto es del fraccionamiento de enfrente)
+  flat(rectShape(-33, -72, -28.5, 22), std(0xd8d3c8, 0.92), 0.028);
+  flat(rectShape(-33, 22, -30, 42), std(0xd8d3c8, 0.92), 0.028);
   // plaza y calle de acceso (detrás del bloque principal)
   flat(rectShape(-22, -64, 22, -40, 3), greyMat, 0.03, 0.25);
   flat(rectShape(-4.5, -73, 4.5, -63), greyMat, 0.03, 0.25);
   flat(rectShape(6, -52, 13, -41), std(0x3a3835, 0.9), 0.04);
-  // área de juegos
-  const pg = new THREE.Shape(); pg.absellipse(39, -20, 8.5, 8.5, 0, Math.PI * 2, false, 0);
+  // área de juegos en el jardín central: piso de corteza
+  const pg = new THREE.Shape(); pg.absellipse(PG.x, -PG.z, PG.r, PG.r, 0, Math.PI * 2, false, 0);
   flat(pg, std(0xffffff, 1, { map: canvasTex(128, 128, (g) => { g.fillStyle = '#8a5c3a'; g.fillRect(0, 0, 128, 128); speckle(g, 128, 128, 1500, ['#6e4529', '#a5774f', '#5d3b22'], [1, 3]); }, { repeat: true }) }), 0.035, 0.4);
   // jardín central: andador de piedras redondas del vestíbulo a la alberca y sala bajo los árboles
   const lounge = new THREE.Shape(); lounge.absellipse(0, -12.5, 3.4, 3.4, 0, Math.PI * 2, false, 0);
   flat(lounge, woodDeckMat, 0.04, 0.6);
   for (let z = -16.4, k = 0; z < 22.5; z += 1.15, k++) {
     const x = 1.3 * Math.sin(z * 0.16) + (k % 2 ? 0.32 : -0.32);
-    if (Math.hypot(x, z - 12.5) < 3.7) continue;
+    if (Math.hypot(x, z - 12.5) < 3.7 || Math.hypot(x - PG.x, z - PG.z) < PG.r + 0.3) continue;
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.52, 0.08, 18), M.stone);
     s.position.set(x, 0.04, z); s.receiveShadow = true; scene.add(s);
   }
@@ -618,21 +637,21 @@ function distToPath(x, z, pts) {
   }
   return best;
 }
-function insideProperty(x, z, m = 0) { return x > -60 - m && x < 60 + m && z > -72 - m && z < 46 + m; }
+function insideProperty(x, z, m = 0) { return x > PROP.x0 - m && x < PROP.x1 + m && z > PROP.z0 - m && z < PROP.z1 + m; }
+function inLot(x, z, m = 0) { return x > LOT.x0 - m && x < LOT.x1 + m && z > LOT.z0 - m && z < LOT.z1 + m; }
 
 // Palmeras dentro del desarrollo
 const palmSpots = [
   [-28.6, 23.6], [-27, 36.4], [-15.8, 38.2], [7.1, 25.4], [7.1, 30.6], [4.2, 42.2], [12.5, 42.1], [21.8, 42.1],
-  [-40, -2], [-48, 15], [-36, 26], [-52, -12], [-50, 30], [-32, -18], [-44, -30], [-32, 8],
-  [31.5, -30], [31.5, -18], [31.5, -6], [31.5, 6], [36, -14], [36, -24], [36, 2], [31.5, 33],
+  [-32.2, -30], [-32.2, -14], [-32.2, 2], [-32.2, 16],                       // banqueta poniente
+  [31.5, -30], [31.5, -18], [31.5, -6], [31.5, 6], [31.5, 20], [31.5, 33],
   [-24, -43], [24, -43], [-24.5, -61], [24.5, -61], [-7.5, -68.5], [7.5, -68.5],
   [-150, -86], [-120, -86], [-95, -86], [-40, -86], [-14, -86], [14, -86], [40, -86], [110, -86], [140, -86], [170, -86],
-  [52, 40], [-55, 42], [45, -60], [-45, -62], [55, -35], [-33, 41], [44, 30], [-38, -46], [40, -46],
 ];
-// Vecinos según las aéreas: casas blancas de teja al poniente y un edificio institucional al oriente
-const NEIGHBOR_HOUSES = []; for (let i = 0; i < 9; i++) NEIGHBOR_HOUSES.push([-75, -64 + i * 10.4]);
+// Vecinos según las aéreas: casas blancas de teja cruzando la calle al poniente y un edificio institucional al oriente
+const NEIGHBOR_HOUSES = []; for (let i = 0; i < 10; i++) NEIGHBOR_HOUSES.push([-51, -64 + i * 10.4]);
 function nearNeighbors(x, z, m = 0) {
-  return (x > -88 - m && x < -62 + m && z > -72 - m && z < 34 + m) || (x > 78 - m && x < 100 + m && z > -66 - m && z < -2 + m) ||
+  return (x > -88 - m && x < NSTREET.x1 + m && z > -76 - m && z < 42 + m) || (x > 78 - m && x < 100 + m && z > -66 - m && z < -2 + m) ||
     Math.abs(z - FLAMENCO_Z) < 7 + m || distToPath(x, z, WEST_ST) < 26 + m;
 }
 const onGolf = (x, z, m = 0) => distToPath(x, z, FAIRWAY) < 21 + m || distToPath(x, z, HOLE2.fairway) < 21 + m || Math.hypot(x - GREEN.x, z - GREEN.z) < 24 + m ||
@@ -642,7 +661,7 @@ const onGolf = (x, z, m = 0) => distToPath(x, z, FAIRWAY) < 21 + m || distToPath
 const golfPalms = [], golfTrees = [];
 for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); i++) {
   const x = R(-195, 195), z = R(-150, 240);
-  if (insideProperty(x, z, 6) || nearNeighbors(x, z, 2)) continue;
+  if (insideProperty(x, z, 6) || nearNeighbors(x, z, 2) || inLot(x, z, 2)) continue;
   if (onGolf(x, z)) continue;
   if (Math.abs(x) < 34 && z < 112) continue; // deja libre la vista desde el modo disponibilidad
   const edge = Math.max(Math.abs(x) / 195, Math.abs(z - 45) / 195);
@@ -659,6 +678,12 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   const tv = [treeGeo(5, 0), treeGeo(6, 1), treeGeo(7, 0)];
   const tb = [[], [], []];
   golfTrees.forEach(([x, z], i) => { tb[i % 3].push({ x, z, s: R(1.0, 1.9) }); addCircle(x, z, 0.6); });
+  // lote baldío al oriente: árboles bajos de monte, sin orden (no es parte de Terra)
+  for (let i = 0, n = 0; i < 400 && n < 52; i++) {
+    const x = R(LOT.x0 + 3, LOT.x1 - 1), z = R(LOT.z0 + 2, LOT.z1 - 2);
+    if (golfTrees.some(([a, b]) => Math.hypot(a - x, b - z) < 4)) continue;
+    tb[n % 3].push({ x, z, s: R(0.8, 1.5) }); golfTrees.push([x, z]); n++;
+  }
   // ring perimetral para cerrar el horizonte
   for (let a = 0; a < Math.PI * 2; a += 0.035) { const rr = R(186, 198), x = Math.cos(a) * rr, z = 45 + Math.sin(a) * rr; if (rand() < 0.3 && !nearNeighbors(x, z, 4) && !onGolf(x, z)) tb[(a * 100 | 0) % 3].push({ x, z, s: R(1.6, 2.6) }); }
   tv.forEach((g, k) => tb[k].length && instanced(g, vegMat, tb[k]));
@@ -677,8 +702,8 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   tv.forEach((g, k) => ft[k].length && instanced(g, vegMat, ft[k], { shadow: false }));
   variants.forEach((v, k) => { if (!fp[k].length) return; instanced(v.trunk, vegMat, fp[k], { shadow: false }); instanced(v.crown, leafMat, fp[k], { shadow: false }); });
 }
-// Árbol del área de juegos
-{ const t = new THREE.Mesh(treeGeo(91, 1), vegMat); t.scale.setScalar(1.5); t.position.set(39, 0, 20); t.castShadow = true; scene.add(t); addCircle(39, 20, 2.1); }
+// Árbol del área de juegos (al centro, con banca circular)
+{ const t = new THREE.Mesh(treeGeo(91, 1), vegMat); t.scale.setScalar(1.25); t.position.set(PG.x, 0, PG.z - 3.2); t.castShadow = true; scene.add(t); addCircle(PG.x, PG.z - 3.2, 1.5); }
 
 // Arbustos, plantas tropicales y flores
 {
@@ -692,15 +717,18 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
     if (rand() < 0.45) plants.push({ x: R(6.9, 7.6), z, s: R(0.8, 1.25) });
   }
   for (const [x, z] of [[-3.2, -18.6], [3.2, -18.6]]) for (let k = 0; k < 3; k++) bush(x + R(-.6, .6), z + R(-.4, .4), 0.7);
-  for (let z = -71; z <= 44; z += 1.6) { bush(-59.5 + R(-.2, .2), z, 1.3); bush(59.5 + R(-.2, .2), z, 1.3); }
-  for (let x = -59; x <= 59; x += 1.6) { if (Math.abs(x) > 6) bush(x, -71.5 + R(-.2, .2), 1.3); }
+  for (let z = -71; z <= 44; z += 1.6) bush(PROP.x1 - 0.5 + R(-.15, .15), z, 0.95);            // seto junto a la barda oriente
+  for (let x = PROP.x0 + 1; x <= PROP.x1 - 1; x += 1.6) { if (Math.abs(x) > 6) bush(x, -71.5 + R(-.2, .2), 1.3); }
   for (let x = -16.5; x <= 8.5; x += 1.3) bush(x + R(-.2, .2), 44.6 + R(-.2, .3), 1.05);   // al pie del borde infinito
   for (let x = 10; x <= 24; x += 1.4) bush(x, 42.6 + R(-.1, .1), 0.7);                    // jardín privado del ala oriente
   for (let z = 22.6; z <= 31.6; z += 1.5) bush(-30.7, z, 0.8);                             // borde poniente del asoleadero
   for (let z = 24.6; z <= 31.4; z += 1.4) plants.push({ x: 7.1 + R(-.25, .25), z, y: 0.55, s: R(0.7, 1.0) });   // jardinera junto a la alberca
-  for (const [x, z] of palmSpots) for (let k = 0; k < 4; k++) { const a = rand() * 6.28; bush(x + Math.cos(a) * 1.2, z + Math.sin(a) * 1.2, 0.8); }
-  for (const [x, z] of palmSpots) if (rand() < 0.7) plants.push({ x: x + R(-1.5, 1.5), z: z + R(-1.5, 1.5), s: R(0.8, 1.3) });
-  for (let i = 0; i < 90; i++) { const x = R(-58, 58), z = R(-70, 44); if (x > -31 && x < 31 && z > -42 && z < 45) continue; if (x > -6 && x < 6 && z < -40) continue; if (x > 30 && x < 48 && z > 11 && z < 29) continue; if (rand() < 0.5) bush(x, z, 1.1); else plants.push({ x, z, s: R(0.9, 1.4) }); }
+  for (let x = -22.4; x <= -12.2; x += 1.0) plants.push({ x, z: 24.75 + R(-.08, .08), y: 0.5, s: R(0.6, 0.85) });   // jardinera de la terraza privada de la Villa 2
+  const curb = (x) => x < PROP.x0 + 2;   // las palmeras de la banqueta van en cajete, sin arbustos sobre la calle
+  for (const [x, z] of palmSpots) if (!curb(x)) for (let k = 0; k < 4; k++) { const a = rand() * 6.28; bush(x + Math.cos(a) * 1.2, z + Math.sin(a) * 1.2, 0.8); }
+  for (const [x, z] of palmSpots) if (!curb(x) && rand() < 0.7) plants.push({ x: x + R(-1.5, 1.5), z: z + R(-1.5, 1.5), s: R(0.8, 1.3) });
+  // matorral del lote baldío vecino (al otro lado de la barda oriente)
+  for (let i = 0; i < 260; i++) { const x = R(LOT.x0 + 1.2, LOT.x1), z = R(LOT.z0, LOT.z1 - 1); if (rand() < 0.72) bush(x, z, R(1.0, 1.7)); else plants.push({ x, z, s: R(0.9, 1.5) }); }
   // rocas y matorral en el talud hacia el golf (como en las aéreas)
   const rocks = [];
   for (let i = 0; i < 46; i++) {
@@ -752,7 +780,12 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
     box(3.2, 0.25, 4.4, tileMat, x + 6.4, 2.7, z, scene); // cochera con teja
     addBox(x - 5.2, z - 4.5, x + 5.2, z + 4.5);
   }
-  flat(rectShape(-69.5, -72, -63.5, 34), road, 0.03, 0.25);
+  // calle del fraccionamiento (no es de Terra) con su banqueta del lado de las casas y autos estacionados
+  flat(rectShape(NSTREET.x0, -76, NSTREET.x1, 42), road, 0.03, 0.25);
+  flat(rectShape(-43.4, -76, NSTREET.x0, 42), std(0xcfc9bc, 0.92), 0.028);
+  for (const x of [NSTREET.x0, NSTREET.x1]) box(0.22, 0.16, 118, std(0xe6e1d6, 0.85), x, 0.08, -17, scene, false);   // guarniciones
+  for (let z = -72; z < 40; z += 6) box(0.14, 0.012, 2.6, std(0xf3efe2, 0.7), (NSTREET.x0 + NSTREET.x1) / 2, 0.04, z, scene, false);
+  car(-39.6, -33, 0, 0xe9e7e2); car(-39.6, -2, Math.PI, 0x7b2d26); car(-39.6, 21, 0, 0x8b8f94);
   // edificio largo de concreto al oriente, con cancha en la azotea (vistas aéreas)
   const lb = heightAt(89, -34);
   box(18, 11, 60, tiled(sideTexBase, 3, 2), 89, lb + 2.5, -34);
@@ -891,28 +924,26 @@ umbrella(-17.4, 30.6, 1.9);
 // Jardín central: sala bajo los árboles
 sofa(0, 10.7, 0); sofa(0, 14.3, Math.PI);
 cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
-// Jardín poniente con pérgola
+// Terraza privada de la Villa 2: jardinera que la separa del asoleadero común
 {
-  const px = -44, pz = 9;
-  for (const sx of [-3, 3]) for (const sz of [-2.2, 2.2]) { box(0.22, 2.8, 0.22, M.woodDark, px + sx, 1.4, pz + sz); addCircle(px + sx, pz + sz, 0.3); }
-  for (const sz of [-2.2, 2.2]) box(6.6, 0.2, 0.18, M.woodDark, px, 2.85, pz + sz);
-  for (let i = -3; i <= 3; i += 0.5) box(0.08, 0.14, 4.8, M.wood, px + i, 2.98, pz);
-  flat(rectShape(px - 4, pz - 3, px + 4, pz + 3), paverMat, 0.03);
-  lounger(px - 1.2, pz + 0.3, Math.PI / 2 + 0.1); lounger(px + 1.4, pz + 0.3, -Math.PI / 2 - 0.1);
+  box(11.2, 0.5, 0.55, M.stone, -17.3, 0.25, 24.75); box(11.0, 0.06, 0.42, M.mulch, -17.3, 0.52, 24.75);
+  addBox(-22.9, 24.45, -11.7, 25.05);
+  lounger(-20.4, 23.1, Math.PI / 2); lounger(-14.2, 23.1, -Math.PI / 2);
 }
-// Área de juegos: columpios, torre con resbaladilla, banca circular
+// Área de juegos en el jardín central (como el render): columpios, casita con resbaladilla y árbol con banca circular
 {
-  const sx = 34, sz = 15.5;
-  for (const dx of [-2, 2]) { const a = box(0.12, 2.8, 0.12, M.woodDark, sx + dx, 1.3, sz - 0.6); a.rotation.x = 0.25; const b = box(0.12, 2.8, 0.12, M.woodDark, sx + dx, 1.3, sz + 0.6); b.rotation.x = -0.25; addCircle(sx + dx, sz, 0.5); }
-  box(4.3, 0.14, 0.14, M.woodDark, sx, 2.65, sz);
-  for (const dx of [-1, 1]) { box(0.55, 0.06, 0.22, M.dark, sx + dx, 0.55, sz); for (const e of [-0.24, 0.24]) box(0.02, 2.1, 0.02, M.metal, sx + dx + e, 1.6, sz, scene, false); }
-  const tx0 = 44, tz0 = 23;
-  for (const dx of [-0.9, 0.9]) for (const dz of [-0.9, 0.9]) box(0.14, 3.2, 0.14, M.woodDark, tx0 + dx, 1.6, tz0 + dz);
-  box(2.0, 0.12, 2.0, M.wood, tx0, 1.5, tz0); box(2.1, 0.9, 2.1, std(0xd9c3a0, 0.8), tx0, 2.4, tz0);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.0, 4), std(0x6b4a2c, 0.8)); roof.position.set(tx0, 3.35, tz0); roof.rotation.y = Math.PI / 4; roof.castShadow = true; scene.add(roof);
-  const slide = box(0.7, 0.06, 3.4, std(0xd0d4d6, 0.4, { metalness: 0.3 }), tx0, 0.8, tz0 - 2.5); slide.rotation.x = -0.5;
-  addCircle(tx0, tz0, 1.6); addCircle(tx0, tz0 - 2.6, 0.7);
-  const bench = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.22, 6, 28), M.wood); bench.rotation.x = Math.PI / 2; bench.position.set(39, 0.45, 20); bench.castShadow = true; scene.add(bench);
+  const edge = new THREE.Mesh(new THREE.TorusGeometry(PG.r, 0.08, 4, 72), M.woodDark); edge.rotation.x = Math.PI / 2; edge.position.set(PG.x, 0.06, PG.z); scene.add(edge);
+  const sx = PG.x - 2.9, sz = PG.z + 1.1;
+  for (const dx of [-1.55, 1.55]) { const a = box(0.12, 2.8, 0.12, M.woodDark, sx + dx, 1.3, sz - 0.6); a.rotation.x = 0.25; const b = box(0.12, 2.8, 0.12, M.woodDark, sx + dx, 1.3, sz + 0.6); b.rotation.x = -0.25; addCircle(sx + dx, sz, 0.5); }
+  box(3.5, 0.14, 0.14, M.woodDark, sx, 2.65, sz);
+  for (const dx of [-0.75, 0.75]) { box(0.55, 0.06, 0.22, M.dark, sx + dx, 0.55, sz); for (const e of [-0.24, 0.24]) box(0.02, 2.1, 0.02, M.metal, sx + dx + e, 1.6, sz, scene, false); }
+  const tx0 = PG.x + 3.0, tz0 = PG.z - 0.9;
+  for (const dx of [-0.85, 0.85]) for (const dz of [-0.85, 0.85]) box(0.14, 3.2, 0.14, M.woodDark, tx0 + dx, 1.6, tz0 + dz);
+  box(1.9, 0.12, 1.9, M.wood, tx0, 1.5, tz0); box(1.9, 0.9, 1.9, std(0xd9c3a0, 0.8), tx0, 2.4, tz0);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.0, 4), std(0x6b4a2c, 0.8)); roof.position.set(tx0, 3.35, tz0); roof.rotation.y = Math.PI / 4; roof.castShadow = true; scene.add(roof);
+  const slide = box(0.7, 0.06, 3.0, std(0xd0d4d6, 0.4, { metalness: 0.3 }), tx0, 0.8, tz0 + 2.25); slide.rotation.x = 0.5;
+  addCircle(tx0, tz0, 1.3); addCircle(tx0, tz0 + 2.3, 0.6);
+  const bench = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.2, 6, 28), M.wood); bench.rotation.x = Math.PI / 2; bench.position.set(PG.x, 0.45, PG.z - 3.2); bench.castShadow = true; scene.add(bench);
 }
 // Barandales con balaustres: borde del asoleadero, terrazas privadas y lindero hacia el golf.
 // Frente a la alberca no hay barandal (borde infinito); el paso al campo queda en x 24.5..29.5.
@@ -926,11 +957,15 @@ cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
     for (let t = 0; t <= len; t += 0.6) addCircle(ax + (dx * t) / len, az + (dz * t) / len, 0.3);
   };
   balustrade(-13.6, 33.4, -20, 39); balustrade(-20, 39, -30, 32);
-  balustrade(-60, 44.2, -17, 44.2); balustrade(29.5, 44.2, 60, 44.2);
+  balustrade(PROP.x0, 44.2, -17, 44.2); balustrade(29.5, 44.2, PROP.x1, 44.2);
   balustrade(9, 38.6, 9, 43.3); balustrade(9, 43.3, 24.5, 43.3); balustrade(24.5, 38, 24.5, 43.3);
   addBox(-17, 43.9, 9, 44.5);   // matorral al pie del borde infinito
   instanced(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 6).translate(0, 0.35, 0), rail, bal);
   for (const [x, z] of [[24.5, 44.2], [29.5, 44.2], [-20, 39], [-30, 32]]) box(0.6, 1.3, 0.6, rail, x, 0.65 + heightAt(x, z), z);
+  // barda oriente: del otro lado está el lote baldío vecino, que no es parte de Terra
+  const bw = std(0xe9e4da, 0.9);
+  box(0.3, 1.8, 116.4, bw, PROP.x1 + 0.15, 0.9, -13.9); box(0.4, 0.08, 116.4, rail, PROP.x1 + 0.15, 1.84, -13.9, scene, false);
+  for (let z = -70; z <= 42; z += 8) box(0.45, 1.9, 0.45, bw, PROP.x1 + 0.15, 0.95, z, scene, false);
 }
 // Acceso: muro con logo, caseta, plumas, autos
 {
@@ -946,7 +981,7 @@ cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
   box(3.4, 2.8, 3.0, M.stucco, 11, 1.4, -67.4); box(3.8, 0.2, 3.4, M.woodDark, 11, 2.9, -67.4); addBox(9.2, -69, 12.8, -65.8);
   const glass = box(3.42, 1.1, 2.2, M.glass, 11, 1.7, -67.4, scene, false); glass.renderOrder = 1;
   for (const [x, z] of [[-5.5, -78], [5.5, -78], [-5.5, -94], [5.5, -94], [-23.6, -41.5], [23.6, -41.5], [-23.6, -62.5], [23.6, -62.5],
-    [-29.6, -12], [-29.6, 12], [30.4, -12], [30.4, 12], [30.4, 38], [-3, -6], [3.2, 2], [-3, 18.6], [-29.4, 22.4]]) lampPost(x, z);
+    [-29.6, -12], [-29.6, 12], [30.4, -12], [30.4, 12], [30.4, 38], [-6.2, -3.2], [3.2, 2], [-3, 18.6], [-29.4, 22.4]]) lampPost(x, z);
 }
 function car(x, z, rot, color) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
@@ -1068,15 +1103,16 @@ const groundSlats = [], roofSlats = [];
   const cp = [[-6.4, -15], [6.6, -11], [-6.2, 4.5], [6.6, 7.5], [-6.4, 16], [6, 19.6]].map(([x, z], i) => ({ x, z, i, s: R(0.9, 1.15), rot: rand() * 6.28 }));
   pv.forEach((v, k) => { const l = cp.filter((c) => c.i % 2 === k); instanced(v.trunk, vegMat, l, { parent: court }); instanced(v.crown, leafMat, l, { parent: court }); });
   cp.forEach((c) => addCircle(c.x, c.z, 0.45));
-  const ct = [[-3.6, -7.5, 1.5], [3.8, -2.6, 1.3], [-3.8, 7, 1.4], [3.6, -16, 1.15], [4.2, 16.5, 1.2]].map(([x, z, s]) => ({ x, z, s }));
+  const ct = [[4.6, 3.4, 1.2], [-3.8, 7, 1.4], [3.6, -16, 1.15], [4.2, 16.5, 1.2]].map(([x, z, s]) => ({ x, z, s }));
   instanced(treeGeo(81, 0), vegMat, ct, { parent: court });
   ct.forEach((t) => addCircle(t.x, t.z, 0.45));
 }
 
 // Colisiones generales
 // el bloque principal se resuelve en blocked() con las zonas caminables (WALK)
-addBox(-61, -73, -59, 46); addBox(59, -73, 61, 46);
-addBox(-61, -73, -5, -71); addBox(5, -73, 61, -71);
+// límites: guarnición de la banqueta poniente (la calle es del fraccionamiento) y barda con el lote baldío oriente
+addBox(PROP.x0 - 0.9, -73, PROP.x0 - 0.1, 46); addBox(PROP.x1, -73, PROP.x1 + 0.7, 46);
+addBox(PROP.x0 - 0.9, -73, -5, -71); addBox(5, -73, PROP.x1 + 0.7, -71);
 addBox(5.6, -52.5, 13.4, -40.6);           // rampa al sótano
 /* =========================================================================
    Recepción con concierge 24/7 (planta baja del núcleo) y co-work del piso 4, Torre B
@@ -1811,6 +1847,7 @@ function openGallery() {
   const items = [...markers,
     { id: 'aerea-1', name: 'Vista aérea del conjunto', img: 'assets/aerea-1.jpg', text: 'Bloque principal al fondo, alas escalonadas alrededor del jardín central y la alberca de borde infinito frente al campo de golf.' },
     { id: 'aerea-2', name: 'Vista aérea desde el golf', img: 'assets/aerea-2.jpg', text: 'El conjunto visto desde el campo de golf, con la alberca, el jardín central y la terraza con jacuzzi del ala oriente.' },
+    { id: 'recepcion', name: 'Recepción', img: 'assets/recepcion.jpg', text: 'Recepción en la planta baja del bloque principal, con mostrador de madera, sala de espera y concierge 24/7.' },
     { id: 'planta', name: 'Planta tipo niveles 1–4', img: 'assets/planta.jpg', text: 'Distribución de los seis departamentos por nivel: Torre B a la izquierda, núcleo de escaleras y elevador al centro, Torre A a la derecha. Todas las terrazas miran al campo de golf.' }];
   openModal(`<div class="gallery"><p class="kicker">Galería</p><h3>Renders de Terra Golf Living</h3><div class="gallery-grid">
     ${items.map((m, i) => `<button data-i="${i}" class="${seen.has(m.id) ? 'seen' : ''}" style="background-image:url('${m.img}')"><span>${m.name}</span></button>`).join('')}</div></div>`);
@@ -1902,10 +1939,10 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   g.drawImage(terrainCanvas, 0, 0, 1024, 1024);
   const rect = (x0, z0, x1, z1, c) => { g.fillStyle = c; g.fillRect(mmx(x0), mmz(z0), (x1 - x0) * MMS, (z1 - z0) * MMS); };
   const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(mmx(x), mmz(z)) : g.moveTo(mmx(x), mmz(z)))); g.closePath(); g.fill(); };
-  poly(DECK_PTS, '#dccaa6'); rect(-4.5, -73, 4.5, -63, '#8f8a80'); rect(-22, -64, 22, -40, '#a39d92'); rect(-69.5, -72, -63.5, 34, '#8f8a80');
+  poly(DECK_PTS, '#dccaa6'); rect(-4.5, -73, 4.5, -63, '#8f8a80'); rect(-22, -64, 22, -40, '#a39d92'); rect(NSTREET.x0, -76, NSTREET.x1, 42, '#8f8a80'); rect(PROP.x0, -72, -28.5, 42, '#d8d3c8');
   rect(-28.5, -40, 29.5, -37.5, '#d8c7a6'); rect(-28.5, -40, -25, 22, '#d8c7a6'); rect(25, -40, 29.5, 44, '#d8c7a6'); rect(-25, -2, 25, 1, '#d8c7a6');
-  rect(29.5, 18, 31.5, 21.5, '#d8c7a6'); rect(-46, 19, -28.5, 22.5, '#d8c7a6');
-  g.fillStyle = '#8a5c3a'; g.beginPath(); g.arc(mmx(39), mmz(20), 8.5 * MMS, 0, 7); g.fill();
+  g.fillStyle = '#8a5c3a'; g.beginPath(); g.arc(mmx(PG.x), mmz(PG.z), PG.r * MMS, 0, 7); g.fill();
+  rect(PROP.x1, -72, PROP.x1 + 0.6, 44.2, '#efe4d0');
   poly(poolPts(0), '#3fc0cf');
   g.strokeStyle = '#c9a86a'; g.lineWidth = 2;
   for (const [x0, z0, x1, z1] of [[-23, BZ - 16, 23, BZ], [-23.5, -20, -9.5, -2], [-24.2, 1, -9.4, 22], [9, -20, 23.5, -2], [9, 1, 24, 38]]) {
@@ -1913,7 +1950,7 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   }
   for (const [x, z] of NEIGHBOR_HOUSES) { g.fillStyle = '#d2693a'; g.fillRect(mmx(x - 5), mmz(z - 4.3), 10 * MMS, 8.6 * MMS); }
   g.fillStyle = '#1e3a2a'; g.font = '600 13px Jost, sans-serif'; g.textAlign = 'center'; g.fillText('TERRA', mmx(0), mmz(BZ - 6));
-  g.fillStyle = '#f1e8d8'; g.fillRect(mmx(-60), mmz(44), 43 * MMS, 1.2); g.fillRect(mmx(29.5), mmz(44), 30.5 * MMS, 1.2);
+  g.fillStyle = '#f1e8d8'; g.fillRect(mmx(PROP.x0), mmz(44), (-17 - PROP.x0) * MMS, 1.2); g.fillRect(mmx(29.5), mmz(44), (PROP.x1 - 29.5) * MMS, 1.2);
 }
 const mm = $('#minimap'), mctx = mm.getContext('2d');
 document.querySelector('.minimap-n').style.display = 'none';
@@ -2328,7 +2365,7 @@ function heliClear(x, z) {
 }
 function canLand(x, z) {
   if (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 6) return true;
-  return !insideProperty(x, z, 3) && !nearNeighbors(x, z, 2) && x > WORLD.x0 + 8 && x < WORLD.x1 - 8 && z > WORLD.z0 + 8 && z < WORLD.z1 - 8 && heliClear(x, z);
+  return !insideProperty(x, z, 3) && !nearNeighbors(x, z, 2) && !inLot(x, z, 2) && x > WORLD.x0 + 8 && x < WORLD.x1 - 8 && z > WORLD.z0 + 8 && z < WORLD.z1 - 8 && heliClear(x, z);
 }
 function boardHeli() {
   if (mode !== 'play' || busy || modalOpen || heli.state !== 'parked') return;
@@ -2484,11 +2521,28 @@ async function shootFullHD() {
   shots++; complete('foto');
   let href = url;
   try { href = URL.createObjectURL(await (await fetch(url)).blob()); } catch (e) { /* se usa el data URL */ }
-  openModal(`<div class="shot"><img src="${href}" alt="Foto aérea de Terra Golf Living"><div class="shot-side">
-    <p class="kicker">Foto aérea · Full HD</p><h3>Tu toma de Terra</h3><p>1920 × 1080 px, lista para guardar o compartir.</p>
-    <div class="shot-actions"><a class="btn btn-gold btn-sm" href="${href}" download="terra-golf-living-aerea-${shots}.jpg">Descargar foto</a>
-    <button class="btn btn-ghost btn-sm" data-close>Seguir tomando fotos</button></div>
-    <p class="render-note">Recorrido ilustrativo: es una simulación 3D, no una fotografía real.</p></div></div>`);
+  openAerial(href);
+}
+/* Indicación del cliente: en la vista desde el helicóptero y en la toma aérea se muestra el render aéreo oficial
+   de Terra (el más parecido al encuadre) en lugar de la imagen del modelo 3D; la toma 3D queda como opción secundaria. */
+const AERIALS = [
+  { img: 'assets/aerea-1-hd.jpg', name: 'Vista aérea desde el golf', file: 'terra-golf-living-render-aereo-golf.jpg', eye: new V3(2, 42, 82) },
+  { img: 'assets/aerea-2-hd.jpg', name: 'Vista aérea del conjunto', file: 'terra-golf-living-render-aereo.jpg', eye: new V3(-6, 62, 118) },
+];
+function nearestAerial() {
+  const p = mode === 'heli' ? (heli.cam ? heli.pos : camera.position) : camera.position;
+  return AERIALS.reduce((a, b) => (p.distanceTo(a.eye) <= p.distanceTo(b.eye) ? a : b));
+}
+function openAerial(shot = null) {
+  const a = nearestAerial();
+  openModal(`<div class="shot"><img class="shot-main" src="${a.img}" alt="Render aéreo oficial de Terra Golf Living"><div class="shot-side">
+    <p class="kicker">Render aéreo oficial</p><h3>${a.name}</h3>
+    <p>Así se ve Terra desde el aire en el render oficial del desarrollador${shot ? ', el más parecido a tu encuadre' : ''}.</p>
+    <div class="shot-actions"><a class="btn btn-gold btn-sm" href="${a.img}" download="${a.file}">Descargar render aéreo</a>
+    ${shot ? `<a class="btn btn-ghost btn-sm" href="${shot}" download="terra-golf-living-toma-3d-${shots}.jpg">Descargar mi toma 3D</a>` : ''}
+    <button class="btn btn-ghost btn-sm" data-close>${shot ? 'Seguir tomando fotos' : 'Seguir volando'}</button></div>
+    ${shot ? `<p class="shot-label">Tu toma del recorrido 3D</p><img class="shot-thumb" src="${shot}" alt="Toma aérea del recorrido 3D">` : ''}
+    <p class="render-note">Imagen ilustrativa; puede no coincidir completamente con la construcción final.</p></div></div>`);
 }
 {
   const hold = (el, on, off) => {
@@ -2507,6 +2561,7 @@ async function shootFullHD() {
   $('#camIn').addEventListener('click', () => setZoom(heli.zoom * 1.3));
   $('#camOut').addEventListener('click', () => setZoom(heli.zoom / 1.3));
   $('#btnHeli').addEventListener('click', boardHeli);
+  $('#hRender').addEventListener('click', () => openAerial());
   hold($('#cUp'), () => (heli.up = true), () => (heli.up = false));
   hold($('#cDown'), () => (heli.down = true), () => (heli.down = false));
   // pellizco para zoom en el modo cámara
@@ -2731,7 +2786,7 @@ function lieAt(x, z) {
   return distToPath(x, z, FAIRWAY) < 17 ? 'fairway' : 'rough';
 }
 const distPin = (p) => Math.hypot(p.x - GREEN.x, p.z - GREEN.z);
-const isOB = (p) => Math.abs(p.x) > 192 || p.z < -140 || p.z > 238 || insideProperty(p.x, p.z, 0.5) || distToPath(p.x, p.z, WEST_ST) < 22;
+const isOB = (p) => Math.abs(p.x) > 192 || p.z < -140 || p.z > 238 || insideProperty(p.x, p.z, 0.5) || inLot(p.x, p.z, 0.5) || (p.x < PROP.x0 && p.x > -88 && p.z > -76 && p.z < 42) || distToPath(p.x, p.z, WEST_ST) < 22;
 function pickClub() {
   const d = distPin(golf.ball);
   if (golf.lie === 'green') return { name: 'Putter', putt: true, max: clamp(d * 1.6 + 1.5, 3, 24) };

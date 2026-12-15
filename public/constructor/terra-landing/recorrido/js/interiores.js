@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODELS } from './interiores-data.js?v=27';
+import { MODELS } from './interiores-data.js?v=29';
 
 const $ = (s) => document.querySelector(s);
 const DEG = Math.PI / 180;
@@ -443,6 +443,12 @@ const BUILD = {
     B(w, 0.04, d + 0.03, MAT.terrazzo, 0, 0.88, 0.015, g, 0.5);
     B(w, 0.62, 0.02, MAT.terrazzo, 0, 1.21, -d / 2 + 0.01, g, 0.5);
     if (f.cooktop != null) B(0.58, 0.008, 0.5, MAT.screen, (f.cooktop - 0.5) * w, 0.905, 0, g);
+    if (f.sink != null) {
+      const sx = (f.sink - 0.5) * w;
+      for (const s of [-1, 1]) B(0.36, 0.01, 0.34, MAT.black, sx + s * 0.2, 0.905, 0.03, g);
+      C(0.015, 0.015, 0.3, MAT.black, sx, 1.05, -d / 2 + 0.08, g, 10);
+      const a = mk(new THREE.TorusGeometry(0.09, 0.012, 8, 20, Math.PI), MAT.black, sx, 1.2, -d / 2 + 0.17, g); a.rotation.y = Math.PI / 2;
+    }
     if (f.shelves) for (const y of [1.6, 2.0]) {
       B(w * 0.7, 0.04, 0.26, MAT.oak, -w * 0.1, y, -d / 2 + 0.13, g);
       const led = B(w * 0.68, 0.008, 0.02, MAT.led, -w * 0.1, y - 0.024, -d / 2 + 0.05, g); led.castShadow = false;

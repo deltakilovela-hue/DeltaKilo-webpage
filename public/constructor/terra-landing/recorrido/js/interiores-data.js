@@ -18,7 +18,7 @@ export const MODELS = {
     renders: [
       { src: 'assets/int-depa-comedor.jpg', cap: 'Comedor del departamento' },
       { src: 'assets/int-recamara.jpg', cap: 'Recámara' },
-      { src: 'assets/int-depa-planta.jpg', cap: 'Planta amueblada' },
+      { src: 'assets/int-depa-planta.jpg', cap: 'Planta amueblada (render previo a la cocina en L)' },
     ],
     floors: [
       { r: [190, 182, 742, 530], m: 'tile' },
@@ -40,8 +40,6 @@ export const MODELS = {
       { r: [60, 182, 66, 530], kind: 'rail', out: 'w' },
       { r: [186, 182, 194, 530], kind: 'glass', mull: 87, open: [356, 443], out: 'w' },
       // interiores
-      { r: [335, 182, 349, 268] },
-      { r: [335, 255, 510, 268], doors: [[412, 466]] },
       { r: [510, 182, 524, 455] },
       { r: [510, 443, 743, 455], doors: [[668, 726]] },
       { r: [728, 168, 743, 455] },
@@ -67,12 +65,11 @@ export const MODELS = {
       { t: 'pendant', at: [276, 457], y: 1.95 },
       { t: 'olive', at: [208, 510], h: 1.9 },
       // cocina
-      { t: 'island', r: [370, 287, 432, 407], face: 'w', top: 'cooktop' },
-      { t: 'stool', at: [356, 312] }, { t: 'stool', at: [356, 347] }, { t: 'stool', at: [356, 382] },
+      // cocina en L sin isla (se retira el muro del antiguo cuarto de lavado, indicación del cliente)
+      { t: 'counter', r: [349, 184, 510, 222], face: 's', cooktop: 0.3, sink: 0.72, shelves: true },
+      { t: 'counter', r: [472, 222, 510, 277], face: 'w' },
       { t: 'column', r: [483, 277, 510, 395], face: 'w' },
       { t: 'pantry', r: [470, 397, 510, 443], face: 'w' },
-      { t: 'washer', at: [404, 236], face: 's' },
-      { t: 'heater', at: [490, 220] },
       // recámara principal
       { t: 'rug', r: [548, 278, 712, 384] },
       { t: 'bed', at: [629, 268], face: 's', w: 1.75, d: 2.1 },
@@ -107,7 +104,7 @@ export const MODELS = {
       { id: 'terraza', name: 'Terraza', r: [66, 182, 186, 530], desc: 'Terraza privada con cancel corredizo de piso a techo hacia la sala.', walk: [140, 470, 25] },
       { id: 'sala', name: 'Sala', r: [194, 182, 345, 380], desc: 'Sala abierta con muro para pantalla, iluminada por el ventanal de la terraza.', walk: [300, 420, -5] },
       { id: 'comedor', name: 'Comedor', r: [194, 380, 345, 530], desc: 'Comedor para 4 junto al ventanal, integrado con la cocina.', render: 0, walk: [420, 470, 270] },
-      { id: 'cocina', name: 'Cocina', r: [349, 268, 510, 455], desc: 'Isla con parrilla y barra para 3, columna de refrigerador y horno, y cuarto de lavado.', walk: [455, 480, 330] },
+      { id: 'cocina', name: 'Cocina en L', r: [345, 182, 510, 455], desc: 'Cocina en L abierta a la sala y al comedor, sin isla: parrilla, tarja, repisas, columna de refrigerador y horno, y alacena.', walk: [455, 480, 330] },
       { id: 'rec1', name: 'Recámara principal', r: [524, 182, 728, 443], desc: 'Cama king, burós, clóset de piso a techo y baño junto a la recámara.', render: 1, walk: [700, 425, 335] },
       { id: 'bano1', name: 'Baño 1', r: [743, 234, 834, 443], desc: 'Regadera con cancel de cristal, lavabo de mármol y piso de terrazo.', walk: [770, 410, 0] },
       { id: 'bano2', name: 'Baño 2', r: [850, 234, 936, 443], desc: 'Regadera con cancel de cristal y lavabo de mármol.', walk: [895, 350, 330] },
@@ -119,15 +116,17 @@ export const MODELS = {
   villa: {
     key: 'villa',
     name: 'Villa',
-    sub: '2 niveles · 3 recámaras · 3 baños',
+    sub: '140 m² · 3 recámaras · 2.5 baños · preventa $6,700,000 MXN',
     s: 0.0155, cx: 375, cy: 295,
     wallH: 2.75, slab: 0.25, levelH: 3.0,
     env: 'jardin',
     sun: [-9, 8, 6],
-    wa: waLink('Hola, vi la villa en 3D de Terra Golf Living (2 niveles, 3 recámaras) y me gustaría saber precio y disponibilidad.'),
+    wa: waLink('Hola, vi la villa en 3D de Terra Golf Living (140 m², 3 recámaras, 2.5 baños, preventa de $6,700,000 MXN) y me gustaría más información y disponibilidad.'),
     renders: [
-      { src: 'assets/int-villa-sala.jpg', cap: 'Sala y comedor a doble altura' },
-      { src: 'assets/int-villa-comedor.jpg', cap: 'Comedor y escalera' },
+      { src: 'assets/int-villa-doble.jpg', cap: 'Sala a doble altura y escalera' },
+      { src: 'assets/int-villa-sala.jpg', cap: 'Sala, comedor y cocina' },
+      { src: 'assets/int-villa-rec1.jpg', cap: 'Recámara' },
+      { src: 'assets/int-villa-rec2.jpg', cap: 'Recámara' },
       { src: 'assets/int-recamara.jpg', cap: 'Recámara' },
       { src: 'assets/int-villa-planta.jpg', cap: 'Planta baja y planta alta amuebladas' },
     ],
@@ -153,7 +152,8 @@ export const MODELS = {
       // planta baja
       { r: [325, 177, 404, 199] },
       { r: [404, 60, 412, 530], doors: [[122, 168]] },
-      { r: [470, 60, 478, 288], doors: [[200, 246]] },
+      { r: [470, 60, 478, 288], doors: [[122, 168], [214, 256]] },
+      { r: [478, 186, 604, 194] },
       { r: [604, 60, 612, 288] },
       { r: [412, 280, 698, 288], doors: [[420, 462], [622, 666]] },
       { r: [612, 139, 660, 143], kind: 'shower' },
@@ -190,14 +190,17 @@ export const MODELS = {
       { t: 'column', r: [366, 372, 404, 470], face: 'w' },
       // recibidor
       { t: 'plantSmall', at: [336, 80] },
-      // lavandería
-      { t: 'washer', at: [500, 82], face: 's' }, { t: 'washer', at: [540, 82], face: 's' },
+      // medio baño de visitas
+      { t: 'vanity', r: [482, 62, 536, 88], face: 's' },
+      { t: 'toilet', at: [578, 90], face: 's' },
+      // vestidor de la recámara principal (PB)
       { t: 'wardrobe', r: [482, 238, 600, 280], face: 'n', louver: true },
-      // baño PB
+      { t: 'wardrobe', r: [566, 196, 600, 236], face: 'w' },
+      // baño de la recámara principal (PB)
       { t: 'shower', at: [655, 66], face: 's' },
       { t: 'toilet', at: [662, 196], face: 'w' },
       { t: 'vanity', r: [664, 222, 698, 280], face: 'w' },
-      // recámara PB
+      // recámara principal (PB)
       { t: 'tvConsole', r: [452, 288, 602, 306], face: 's', h: 0.4 },
       { t: 'tv', at: [527, 288], face: 's', w: 1.2, y: 1.2 },
       { t: 'rug', r: [440, 386, 594, 492] },
@@ -205,7 +208,7 @@ export const MODELS = {
       { t: 'nightBox', at: [440, 514], face: 'n' }, { t: 'nightBox', at: [594, 514], face: 'n' },
       { t: 'wardrobe', r: [660, 300, 698, 400], face: 'w' },
       // ---- planta alta ----
-      // recámara principal
+      // recámara 2
       { t: 'rug', lv: 1, r: [345, 118, 486, 262] },
       { t: 'bed', lv: 1, at: [415, 128], face: 's', w: 1.8, d: 2.0 },
       { t: 'nightRound', lv: 1, at: [340, 82] }, { t: 'nightRound', lv: 1, at: [490, 82] },
@@ -213,11 +216,11 @@ export const MODELS = {
       { t: 'desk', lv: 1, r: [298, 108, 326, 240], face: 'e' },
       { t: 'chairUph', lv: 1, at: [338, 176], face: 'w' },
       { t: 'wardrobe', lv: 1, r: [468, 252, 536, 280], face: 'n' },
-      // baño principal
+      // baño de la recámara 2
       { t: 'vanity', lv: 1, r: [548, 62, 598, 88], face: 's' },
       { t: 'toilet', lv: 1, at: [612, 120], face: 'n' },
       { t: 'shower', lv: 1, at: [680, 66], face: 's' },
-      // baño 2
+      // baño de la recámara 3
       { t: 'vanity', lv: 1, r: [544, 152, 572, 226], face: 'e' },
       { t: 'toilet', lv: 1, at: [596, 168], face: 's' },
       { t: 'shower', lv: 1, at: [680, 156], face: 's' },
@@ -235,17 +238,18 @@ export const MODELS = {
     rooms: [
       { id: 'sala', name: 'Sala a doble altura', r: [53, 60, 290, 270], desc: 'Sala con ventanal de doble altura hacia el jardín y muro para pantalla.', render: 0, walk: [78, 125, 125] },
       { id: 'comedor', name: 'Comedor', r: [53, 270, 240, 470], desc: 'Comedor para 6 bajo la doble altura, junto a la isla de la cocina.', render: 1, walk: [270, 440, 300] },
-      { id: 'cocina', name: 'Cocina', r: [240, 199, 404, 470], desc: 'Isla con tarja y barra para 3, cocina lineal con parrilla, repisas flotantes y columna de refrigerador.', render: 0, walk: [320, 445, 350], cover: true },
+      { id: 'cocina', name: 'Cocina', r: [240, 199, 404, 470], desc: 'Isla con tarja y barra para 3, cocina lineal con parrilla, repisas flotantes y columna de refrigerador.', render: 1, walk: [320, 445, 350], cover: true },
       { id: 'recibidor', name: 'Recibidor', r: [325, 60, 404, 177], desc: 'Entrada principal con vista directa a la sala y al ventanal.', walk: [370, 120, 220], cover: true },
-      { id: 'lavado', name: 'Lavandería', r: [478, 60, 604, 280], desc: 'Cuarto de lavado con espacio para lavadora, secadora y guardado.', walk: [540, 215, 0], cover: true },
-      { id: 'banopb', name: 'Baño PB', r: [612, 60, 698, 280], desc: 'Baño completo en planta baja: regadera con cancel, lavabo de mármol.', walk: [640, 260, 10], cover: true },
-      { id: 'rec1', name: 'Recámara PB', r: [412, 288, 698, 530], desc: 'Recámara en planta baja con pantalla y clóset; ideal para visitas o adultos mayores.', render: 2, walk: [630, 320, 222], cover: true },
-      { id: 'escalera', name: 'Escalera', r: [53, 475, 360, 530], desc: 'Escalera en L con barandal macizo que sube junto al comedor.', render: 1, walk: [76, 505, 90] },
-      { id: 'principal', lv: 1, name: 'Recámara principal', r: [298, 60, 536, 280], desc: 'Cama king, escritorio, clóset y baño privado.', render: 2, walk: [335, 262, 40] },
-      { id: 'banoppal', lv: 1, name: 'Baño principal', r: [544, 60, 698, 140], desc: 'Baño privado de la recámara principal.', walk: [566, 118, 60] },
-      { id: 'bano2', lv: 1, name: 'Baño 2', r: [544, 148, 698, 280], desc: 'Baño completo con regadera amplia de cristal, junto a la recámara 3.', walk: [583, 262, 0] },
+      { id: 'mediobano', name: 'Medio baño de visitas', r: [478, 60, 604, 186], desc: 'Medio baño para visitas en planta baja, con acceso desde el pasillo del recibidor.', walk: [512, 152, 0], cover: true },
+      { id: 'vestidor', name: 'Vestidor', r: [478, 194, 604, 280], desc: 'Vestidor de la recámara principal de planta baja, con clósets de piso a techo.', walk: [530, 216, 0], cover: true },
+      { id: 'banopb', name: 'Baño recámara principal', r: [612, 60, 698, 280], desc: 'Baño completo de la recámara principal: regadera con cancel y lavabo de mármol.', walk: [640, 260, 10], cover: true },
+      { id: 'rec1', name: 'Recámara principal', r: [412, 288, 698, 530], desc: 'Recámara principal en planta baja, con baño completo, vestidor y pantalla.', render: 2, walk: [630, 320, 222], cover: true },
+      { id: 'escalera', name: 'Escalera', r: [53, 475, 360, 530], desc: 'Escalera en L con barandal macizo que sube junto al comedor.', render: 0, walk: [76, 505, 90] },
+      { id: 'rec2', lv: 1, name: 'Recámara 2', r: [298, 60, 536, 280], desc: 'Cama king, escritorio, clóset y baño completo.', render: 3, walk: [335, 262, 40] },
+      { id: 'banoppal', lv: 1, name: 'Baño recámara 2', r: [544, 60, 698, 140], desc: 'Baño de la recámara 2.', walk: [566, 118, 60] },
+      { id: 'bano2', lv: 1, name: 'Baño recámara 3', r: [544, 148, 698, 280], desc: 'Baño completo con regadera amplia de cristal, junto a la recámara 3.', walk: [583, 262, 0] },
       { id: 'estudio', lv: 1, name: 'Estudio / mezzanine', r: [298, 288, 412, 470], desc: 'Mezzanine con vista a la sala a doble altura; espacio para leer o trabajar.', walk: [395, 430, 280] },
-      { id: 'rec3', lv: 1, name: 'Recámara 3', r: [420, 288, 698, 530], desc: 'Recámara con pantalla, cómoda y ventana al jardín.', render: 2, walk: [450, 350, 140] },
+      { id: 'rec3', lv: 1, name: 'Recámara 3', r: [420, 288, 698, 530], desc: 'Recámara con pantalla, cómoda y ventana al jardín.', render: 4, walk: [450, 350, 140] },
     ],
   },
 };

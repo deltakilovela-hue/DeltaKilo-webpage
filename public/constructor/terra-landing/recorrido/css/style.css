@@ -341,6 +341,9 @@ body.cam-mode #hud > *:not(#touch), body.cam-mode .touch-btns, body.cam-mode #he
 .shot-side h3 { margin: 0; font: 400 28px var(--serif, Georgia, serif); color: var(--cream); }
 .shot-side p { margin: 0; color: rgba(244,237,225,.75); font-size: 14px; }
 .shot-actions { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; }
+.shot img.shot-main { aspect-ratio: 4 / 3; object-fit: cover; align-self: center; }
+.shot-label { margin-top: 6px !important; font-size: 11px !important; letter-spacing: .14em; text-transform: uppercase; color: rgba(244,237,225,.55) !important; }
+.shot-side img.shot-thumb { border-radius: 6px; border: 1px solid rgba(201,168,106,.35); aspect-ratio: 16 / 9; }
 
 @media (max-width: 820px) {
   .shot { grid-template-columns: 1fr; }
