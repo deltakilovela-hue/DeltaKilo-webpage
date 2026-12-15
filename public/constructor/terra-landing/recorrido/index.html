@@ -64,6 +64,7 @@
       <button class="hbtn" id="btnDispo" title="Ver disponibilidad (Tab)"><span>▦</span>Disponibilidad</button>
       <button class="hbtn" id="btnGallery" title="Galería de renders (G)"><span>◧</span>Renders</button>
       <button class="hbtn hbtn-heli" id="btnHeli" title="Vuelo en helicóptero sobre el complejo"><span>✈</span>Helicóptero</button>
+      <button class="hbtn hbtn-tod" id="btnTod" title="Hora del día: amanecer, atardecer y noche (T)"><span>☀</span>Hora del día</button>
       <a class="hbtn" href="interiores.html?m=depa" title="El departamento en 3D, por dentro"><span>⌗</span>Depa 3D</a>
       <a class="hbtn" href="interiores.html?m=villa" title="La villa en 3D, por dentro"><span>⌂</span>Villa 3D</a>
       <a class="hbtn hbtn-wa" id="btnWa" target="_blank" rel="noopener"><span>✆</span>WhatsApp</a>
@@ -111,7 +112,7 @@
 <div id="elevPanel" class="elev-panel hidden">
   <div class="elev-now"><b id="elevNow">PB</b><span id="elevSub">Recepción</span></div>
   <div id="elevBtns" class="elev-btns"></div>
-  <p class="elev-hint">Elige un piso<span class="kb"> · teclas 1 a 5</span></p>
+  <p class="elev-hint">Elige un piso<span class="kb"> · teclas 0 (sótano) a 5</span></p>
 </div>
 
 <!-- Depa por dentro (desde su puerta) -->
@@ -130,6 +131,7 @@
   <div class="heli-btns">
     <button id="hCamBtn" class="hb hb-gold"><span>◉</span> Modo cámara <kbd>C</kbd></button>
     <button id="hRender" class="hb"><span>▣</span> Render aéreo oficial</button>
+    <button id="hTod" class="hb"><span>☀</span> Hora <kbd>T</kbd></button>
     <button id="hLand" class="hb">Aterrizar aquí <kbd>E</kbd></button>
     <button id="hPad" class="hb">Volver al helipuerto <kbd>H</kbd></button>
   </div>
@@ -148,6 +150,24 @@
   <p class="cam-keys">Arrastra para encuadrar · rueda o pellizco para el zoom · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover · <kbd>Enter</kbd> foto · <kbd>C</kbd> salir</p>
 </div>
 <div id="flash"></div>
+
+<!-- Hora del día -->
+<div id="todPanel" class="tod hidden" role="dialog" aria-label="Hora del día">
+  <div class="tod-head">
+    <div><p class="kicker">Hora en Terra</p><b id="todTime">16:00</b><span id="todPhase">Tarde</span></div>
+    <button id="todClose" class="tod-x" aria-label="Cerrar">✕</button>
+  </div>
+  <input id="todRange" type="range" min="0" max="24" step="0.05" aria-label="Hora del día">
+  <div class="tod-scale"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+  <div class="tod-presets">
+    <button data-tod="sunrise"><i>◒</i>Amanecer</button>
+    <button data-tod="noon"><i>☀</i>Mediodía</button>
+    <button data-tod="sunset"><i>◓</i>Atardecer</button>
+    <button data-tod="night"><i>☾</i>Noche</button>
+  </div>
+  <button id="todPlay" class="tod-play">▶ Ver pasar el día</button>
+  <p id="todSun" class="tod-sun"></p>
+</div>
 
 <!-- Modo disponibilidad -->
 <div id="dispo" class="hidden">

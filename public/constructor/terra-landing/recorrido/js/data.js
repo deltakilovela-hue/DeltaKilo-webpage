@@ -109,7 +109,7 @@ export const HOTSPOTS = [
     text: 'Terraza privada de la Villa 1, al final del ala oriente con vista al campo de golf. Es de uso exclusivo de la villa; no es un área común.',
     link: 'interiores.html?m=villa', linkText: 'Recorrer la villa por dentro' },
   { id: 'acceso', name: 'Acceso principal', img: 'assets/acceso.jpg', pos: [0, -66],
-    text: 'Acceso controlado con muro de bienvenida, estacionamiento y rampa al sótano, detrás del bloque principal.' },
+    text: 'Acceso controlado con muro de bienvenida, estacionamiento y rampa al sótano, detrás del bloque principal. En el recorrido puedes bajar caminando por la rampa.' },
 ];
 
 export const MISSIONS = [
@@ -125,6 +125,8 @@ export const MISSIONS = [
   { id: 'puerta', text: 'Entra a un depa desde su puerta' },
   { id: 'heli', text: 'Vuela en helicóptero' },
   { id: 'foto', text: 'Toma una foto aérea Full HD' },
+  { id: 'jacuzzi', text: 'Relájate en el jacuzzi de la terraza' },
+  { id: 'atardecer', text: 'Mira un atardecer mazatleco' },
 ];
 
 // Zonas: al entrar aparece el nombre en pantalla.

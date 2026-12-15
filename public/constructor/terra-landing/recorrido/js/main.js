@@ -54,31 +54,42 @@ scene.add(sun, sun.target);
 /* =========================================================================
    Cielo atardecer con nubes
    ========================================================================= */
-const skyUniforms = { sunDir: { value: SUN_DIR }, uTime: { value: 0 } };
+const skyUniforms = { sunDir: { value: SUN_DIR }, uTime: { value: 0 }, uZen: { value: new V3(.30, .50, .80) }, uMid: { value: new V3(.62, .74, .90) },
+  uHor: { value: new V3(1, .80, .62) }, uCloud: { value: new V3(1, .97, .93) }, uGlow: { value: 1 }, uDisk: { value: 1 }, uStars: { value: 0 },
+  uMoonDir: { value: new V3(0.5, 0.6, -0.6).normalize() } };
 const sky = new THREE.Mesh(
   new THREE.SphereGeometry(1500, 48, 24),
   new THREE.ShaderMaterial({
     uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.); gl_Position = p.xyww; }`,
     fragmentShader: `
-      varying vec3 vDir; uniform vec3 sunDir; uniform float uTime;
+      varying vec3 vDir; uniform vec3 sunDir, uZen, uMid, uHor, uCloud, uMoonDir; uniform float uTime, uGlow, uDisk, uStars;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float hash3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
       float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
       float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v; }
       void main(){
         vec3 d = normalize(vDir); float h = d.y;
-        vec3 zen = vec3(.30,.50,.80), mid = vec3(.62,.74,.90), hor = vec3(1.,.80,.62);
-        vec3 c = mix(hor, mid, smoothstep(0.,.22,h)); c = mix(c, zen, smoothstep(.22,.85,h));
-        if(h < 0.) c = mix(hor, vec3(.86,.72,.58), clamp(-h*5.,0.,1.));
+        vec3 c = mix(uHor, uMid, smoothstep(0.,.22,h)); c = mix(c, uZen, smoothstep(.22,.85,h));
+        if(h < 0.) c = mix(uHor, uHor*vec3(.86,.84,.86), clamp(-h*5.,0.,1.));
         float sd = max(dot(d, sunDir), 0.);
-        c += vec3(1.,.62,.32)*pow(sd,6.)*.42 + vec3(1.,.82,.55)*pow(sd,48.)*.7 + vec3(1.,.96,.85)*smoothstep(.9992,.9996,sd)*1.6;
+        c += (vec3(1.,.62,.32)*pow(sd,6.)*.42 + vec3(1.,.82,.55)*pow(sd,48.)*.7)*uGlow + vec3(1.,.96,.85)*smoothstep(.9992,.9996,sd)*1.6*uDisk;
+        if(uStars > 0. && h > 0.){
+          vec3 q = d*380.; vec3 id = floor(q); float r = hash3(id);
+          if(r > .9955){ float s = smoothstep(.45,0.,length(fract(q)-.5)); float tw = .65+.35*sin(uTime*(1.5+r*3.)+r*80.);
+            c += mix(vec3(.75,.82,1.), vec3(1.,.92,.8), fract(r*37.))*s*tw*uStars*smoothstep(0.,.12,h)*(.6+.8*fract(r*91.)); }
+          float band = exp(-pow(dot(d, normalize(vec3(.35,.25,.9))),2.)*14.) * fbm(d.xz*6./(h+.3));
+          c += vec3(.55,.6,.8)*band*.07*uStars*smoothstep(0.,.3,h);
+          float md = max(dot(d, uMoonDir), 0.);
+          c += vec3(.96,.94,.88)*smoothstep(.99955,.9997,md)*1.3*uStars + vec3(.5,.6,.8)*pow(md,90.)*.25*uStars;
+        }
         if(h > 0.){
           vec2 uv = d.xz/(h+.15)*1.1 + vec2(uTime*.006, uTime*.002);
           float n = fbm(uv*1.4);
           float cl = smoothstep(.52,.82,n) * smoothstep(0.,.18,h);
-          vec3 cc = mix(vec3(1.,.83,.70), vec3(1.,.97,.93), smoothstep(.0,.6,h));
-          cc = mix(cc, vec3(1.,.70,.48), pow(sd,3.)*.7);
+          vec3 cc = mix(uCloud*vec3(1.,.86,.75), uCloud, smoothstep(.0,.6,h));
+          cc = mix(cc, vec3(1.,.70,.48), pow(sd,3.)*.7*uGlow);
           c = mix(c, cc, cl*.85);
         }
         gl_FragColor = vec4(c, 1.);
@@ -87,6 +98,90 @@ const sky = new THREE.Mesh(
 );
 sky.renderOrder = -1;
 scene.add(sky);
+
+/* =========================================================================
+   Hora del día: el sol real de Mazatlán (23.2° N, 106.4° O) según la fecha de hoy,
+   con amanecer, atardecer sobre el mar y noche con luna y estrellas
+   ========================================================================= */
+const LAT = 23.22 * Math.PI / 180;
+const DOY = (() => { const d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); })();
+const DECL = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + DOY) / 365);
+const EOT = (() => { const b = 2 * Math.PI * (DOY - 81) / 364; return 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b); })();   // minutos
+// el sitio mira al suroeste: el norte queda entre −z (noreste) y −x (noroeste)
+const NORTH = new V3(-Math.SQRT1_2, 0, -Math.SQRT1_2), EAST = new V3(Math.SQRT1_2, 0, -Math.SQRT1_2);
+function solarDir(h, out = new V3()) {
+  const H = (h + (-106.42 + 105) / 15 + EOT / 60 - 12) * Math.PI / 12;   // hora solar (Mazatlán usa UTC−7 todo el año)
+  const el = Math.asin(Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H));
+  const az = Math.atan2(-Math.cos(DECL) * Math.sin(H), Math.sin(DECL) * Math.cos(LAT) - Math.cos(DECL) * Math.sin(LAT) * Math.cos(H));
+  return out.copy(NORTH).multiplyScalar(Math.cos(az) * Math.cos(el)).addScaledVector(EAST, Math.sin(az) * Math.cos(el)).setY(Math.sin(el));
+}
+function solarCross(elDeg, pm) {
+  const s = Math.sin(elDeg * Math.PI / 180), v = new V3(); let a = pm ? 12 : 2, b = pm ? 22 : 12;
+  for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if ((solarDir(m, v).y > s) === pm) a = m; else b = m; }
+  return (a + b) / 2;
+}
+const SUNRISE = solarCross(-0.83, false), SUNSET = solarCross(-0.83, true), SOLAR_NOON = 12 + 1.42 / 15 - EOT / 60;
+// elevación del sol (grados) → luz del sol, cielo, bruma y exposición
+const TOD_KEYS = [
+  { e: -14, sun: [0.55, 0.66, 0.95], si: 0.5, sky: [0.34, 0.42, 0.66], gnd: [0.09, 0.09, 0.12], hi: 0.5, fog: [0.035, 0.05, 0.10],
+    zen: [0.01, 0.018, 0.05], mid: [0.025, 0.04, 0.10], hor: [0.06, 0.08, 0.17], cloud: [0.10, 0.12, 0.19], glow: 0, exp: 1.0 },
+  { e: -8, sun: [0.55, 0.62, 0.9], si: 0.04, sky: [0.38, 0.40, 0.62], gnd: [0.14, 0.12, 0.14], hi: 0.55, fog: [0.16, 0.15, 0.26],
+    zen: [0.03, 0.05, 0.14], mid: [0.12, 0.10, 0.24], hor: [0.38, 0.22, 0.30], cloud: [0.22, 0.17, 0.25], glow: 0.15, exp: 1.02 },
+  { e: -4, sun: [0.8, 0.5, 0.5], si: 0.1, sky: [0.55, 0.50, 0.70], gnd: [0.26, 0.20, 0.20], hi: 0.68, fog: [0.46, 0.36, 0.46],
+    zen: [0.08, 0.11, 0.30], mid: [0.36, 0.23, 0.42], hor: [0.92, 0.44, 0.32], cloud: [0.55, 0.32, 0.38], glow: 0.55, exp: 1.05 },
+  { e: 0, sun: [1.0, 0.47, 0.24], si: 1.0, sky: [0.86, 0.66, 0.66], gnd: [0.5, 0.38, 0.3], hi: 0.95, fog: [0.95, 0.6, 0.46],
+    zen: [0.20, 0.27, 0.55], mid: [0.78, 0.46, 0.50], hor: [1.0, 0.50, 0.27], cloud: [1.0, 0.56, 0.42], glow: 1.0, exp: 1.05 },
+  { e: 6, sun: [1.0, 0.66, 0.40], si: 1.9, sky: [0.88, 0.80, 0.80], gnd: [0.48, 0.40, 0.29], hi: 1.25, fog: [0.95, 0.74, 0.60],
+    zen: [0.27, 0.42, 0.74], mid: [0.74, 0.66, 0.72], hor: [1.0, 0.66, 0.44], cloud: [1.0, 0.76, 0.6], glow: 0.9, exp: 1.05 },
+  { e: 20, sun: [1.0, 0.83, 0.64], si: 2.35, sky: [0.84, 0.89, 1.0], gnd: [0.48, 0.42, 0.29], hi: 1.55, fog: [0.92, 0.82, 0.73],
+    zen: [0.30, 0.50, 0.80], mid: [0.62, 0.74, 0.90], hor: [1.0, 0.80, 0.62], cloud: [1.0, 0.97, 0.93], glow: 1.0, exp: 1.05 },
+  { e: 45, sun: [1.0, 0.95, 0.87], si: 2.7, sky: [0.80, 0.88, 1.0], gnd: [0.48, 0.44, 0.34], hi: 1.6, fog: [0.84, 0.87, 0.90],
+    zen: [0.20, 0.43, 0.84], mid: [0.50, 0.69, 0.92], hor: [0.84, 0.89, 0.94], cloud: [1.0, 1.0, 1.0], glow: 0.45, exp: 1.0 },
+];
+const TOD = { h: solarCross(20, true), target: null, play: false, dirty: true, el: 20, lamps: 0, night: 0, hemiI: 1.55, ind: 0, touched: false, sunsetT: 0 };
+const LIGHT_DIR = SUN_DIR.clone(), MOON_DIR = new V3();
+const WIN_MATS = [], HILL_MATS = [], GLOW_MATS = [], GLOW_OF = new Map();   // ventanas que se encienden y halos de las lámparas
+const NIGHT_U = { uWin: { value: 0 }, uTint: { value: new V3(1, 1, 1) } };
+const skyC = new THREE.Color(), warmC = new THREE.Color().setRGB(1, 0.93, 0.84, THREE.SRGBColorSpace);
+// fachada con el render: de noche se oscurece y las ventanas (los tonos oscuros del render) se iluminan
+function nightBasic(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWin = NIGHT_U.uWin; sh.uniforms.uTint = NIGHT_U.uTint;
+    sh.fragmentShader = 'uniform float uWin; uniform vec3 uTint;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n{ float lum = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = diffuseColor.rgb * uTint + vec3(1.,.66,.36) * smoothstep(.10,.025,lum) * uWin; }');
+  };
+  mat.customProgramCacheKey = () => 'nightBasic';
+  return mat;
+}
+function todSample(e) {
+  let i = 0; while (i < TOD_KEYS.length - 2 && e > TOD_KEYS[i + 1].e) i++;
+  const A = TOD_KEYS[i], B = TOD_KEYS[i + 1], k = clamp((e - A.e) / (B.e - A.e), 0, 1), o = {};
+  for (const key in A) o[key] = Array.isArray(A[key]) ? A[key].map((v, j) => lerp(v, B[key][j], k)) : lerp(A[key], B[key], k);
+  return o;
+}
+function applyTOD() {
+  solarDir(TOD.h, SUN_DIR);
+  const e = Math.asin(clamp(SUN_DIR.y, -1, 1)) * 180 / Math.PI, k = todSample(e); TOD.el = e;
+  MOON_DIR.copy(SUN_DIR).negate(); MOON_DIR.y = Math.max(MOON_DIR.y, 0.08); MOON_DIR.normalize();   // luna llena: sale cuando se mete el sol
+  LIGHT_DIR.copy(e < -6.5 ? MOON_DIR : SUN_DIR); LIGHT_DIR.y = Math.max(LIGHT_DIR.y, 0.04); LIGHT_DIR.normalize();
+  sun.color.setRGB(...k.sun, THREE.SRGBColorSpace); sun.intensity = k.si;
+  skyC.setRGB(...k.sky, THREE.SRGBColorSpace); hemi.groundColor.setRGB(...k.gnd, THREE.SRGBColorSpace); TOD.hemiI = k.hi;
+  scene.fog.color.setRGB(...k.fog, THREE.SRGBColorSpace);
+  const U = skyUniforms;
+  U.uZen.value.set(...k.zen); U.uMid.value.set(...k.mid); U.uHor.value.set(...k.hor); U.uCloud.value.set(...k.cloud);
+  U.uGlow.value = k.glow; U.uDisk.value = smooth(-1.5, 0.5, e); U.uStars.value = smooth(-4, -12, e); U.uMoonDir.value.copy(MOON_DIR);
+  renderer.toneMappingExposure = k.exp;
+  TOD.lamps = smooth(5, -2, e); TOD.night = smooth(-3, -12, e);
+  M.lamp.emissiveIntensity = 2.2 + 2.8 * TOD.lamps;
+  for (const m of WIN_MATS) m.emissiveIntensity = TOD.lamps * (m.userData.glowK ?? 0.85);
+  for (const m of GLOW_MATS) { m.opacity = TOD.lamps * (m.userData.peak ?? 1); m.visible = TOD.lamps > 0.01; }
+  NIGHT_U.uWin.value = TOD.lamps * 0.75;
+  const dk = clamp(k.si / 2.35 * 0.72 + k.hi / 1.55 * 0.28, 0.13, 1.08);
+  NIGHT_U.uTint.value.set(lerp(1, k.sun[0], 0.3) * dk, lerp(1, k.sun[1], 0.3) * dk, lerp(1, k.sun[2], 0.3) * dk);
+  for (const u of waterUniforms) { u.uFog.value.set(...k.fog); u.uNight.value = TOD.night; }
+  for (const m of HILL_MATS) m.color.copy(m.userData.base).lerp(scene.fog.color, 0.55 * Math.max(0, 1 - dk)).multiplyScalar(Math.min(1, dk * 1.1));
+  TOD.dirty = false;
+}
 
 /* =========================================================================
    Carga de texturas
@@ -157,6 +252,20 @@ const PROP = { x0: -33, x1: 32.5, z0: -72, z1: 46 };              // terreno de 
 const LOT = { x0: 32.5, x1: 66, z0: -76, z1: 46 };                // lote baldío vecino, sin amenidades
 const NSTREET = { x0: -41, x1: -33.2 };                           // calle del fraccionamiento poniente
 const PG = { x: 0, z: -9, r: 5.2 };                               // área de juegos, en el jardín central
+// Sótano: estacionamiento bajo el bloque principal. La rampa baja desde la plaza de acceso, del lado poniente como en el render
+const BASE_Y = -3.6, BASE_H = 3.25;
+const RAMP = { x0: -13.6, x1: -7.0, z0: -58, z1: -41 };
+const BASE = { x0: -22.8, x1: 22.8, z0: -41, z1: -25.6 };
+const RAMP_SW = -49.5;                                             // a media rampa se pasa del nivel de la plaza al del sótano
+const rampY = (z) => BASE_Y * clamp((z - RAMP.z0) / (RAMP.z1 - RAMP.z0), 0, 1);
+// recorta el suelo (terreno y plano lejano) en la rampa y, bajo la plaza, dentro del volumen del sótano
+const HOLE_VS = (sh) => sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWh;')
+  .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWh = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+const HOLE_FS = (sh) => sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWh;')
+  .replace('void main() {', `void main() {
+  if (vWh.x > ${(-13.6).toFixed(2)} && vWh.x < ${(-7.0).toFixed(2)} && vWh.z > -58.0 && vWh.z < -41.0) discard;
+  if (vWh.x > -23.4 && vWh.x < 23.4 && vWh.z > -41.6 && vWh.z < -25.0 && vWh.y < -0.25) discard;`);
+const inRampXZ = (x, z, m = 0) => x > RAMP.x0 - m && x < RAMP.x1 + m && z > RAMP.z0 - m && z < RAMP.z1 + m;
 /* Entorno según la vista satelital (Google Maps, dic 2026). El desarrollo mira al suroeste:
    −z = noreste (C. del Flamenco y Av. del Delfín), +z = suroeste (campo de golf),
    −x = noroeste (Green Drive), +x = sureste (edificio largo y Mazatlán International Center). */
@@ -320,7 +429,9 @@ const detailTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, meshH(x, z)); uv.setXY(i, (x + 200) / 400, 1 - (z + 155) / 400); }
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ map: terrainTex, roughness: 0.95 });
+  // la rampa al sótano abre un hueco en el terreno
   mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = HOLE_VS(sh); sh.fragmentShader = HOLE_FS(sh);
     sh.uniforms.detail = { value: detailTex };
     sh.fragmentShader = 'uniform sampler2D detail;\n' + sh.fragmentShader.replace('#include <map_fragment>',
       '#include <map_fragment>\n diffuseColor.rgb *= 0.72 + 0.56 * texture2D(detail, vMapUv * 110.).r;');
@@ -332,17 +443,18 @@ const detailTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.
 const waterUniforms = [];
 function waterMat(deep, shallow, caustic) {
   const u = { uTime: { value: 0 }, uDeep: { value: new V3(...deep) }, uShallow: { value: new V3(...shallow) }, uCaustic: { value: caustic },
-    uFog: { value: new V3(FOG.r, FOG.g, FOG.b) } };
+    uFog: { value: new V3(0.92, 0.82, 0.73) }, uNight: { value: 0 } };
   waterUniforms.push(u);
   return new THREE.ShaderMaterial({ uniforms: u, toneMapped: false,
     vertexShader: `varying vec2 vW; varying float vD; void main(){ vec4 wp = modelMatrix*vec4(position,1.); vW = wp.xz; vD = distance(wp.xyz, cameraPosition); gl_Position = projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: `uniform float uTime, uCaustic; uniform vec3 uDeep, uShallow; varying vec2 vW; varying float vD;
+    fragmentShader: `uniform float uTime, uCaustic, uNight; uniform vec3 uDeep, uShallow, uFog; varying vec2 vW; varying float vD;
       float c(vec2 p){ return sin(p.x)+sin(p.y)+sin((p.x+p.y)*.7); }
       void main(){ vec2 p = vW*2.1; float t = uTime*.7;
         float a = c(p + vec2(t, t*.6)); float b = c(p*1.7 - vec2(t*.7, -t*.4) + a*.4);
         float k = pow(1. - abs(sin(a*1.5 + b)), 9.);
         vec3 col = mix(uDeep, uShallow, .5 + .5*sin(b*.5)) + k*uCaustic;
-        col = mix(col, vec3(1.,.86,.72), smoothstep(70., 360., vD));
+        col *= 1. - uNight*.55;
+        col = mix(col, uFog, smoothstep(70., 360., vD));
         gl_FragColor = vec4(col, 1.); }` });
 }
 function shapeFromPts(pts) { const s = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); s.closePath(); return s; }
@@ -414,9 +526,9 @@ DECK_PTS.push([-20, 39], [-30, 32], [-30, 22]);
   flat(rectShape(-33, -72, -28.5, 22), std(0xd8d3c8, 0.92), 0.028);
   flat(rectShape(-33, 22, -30, 42), std(0xd8d3c8, 0.92), 0.028);
   // plaza y calle de acceso (detrás del bloque principal)
-  flat(rectShape(-22, -64, 22, -40, 3), greyMat, 0.03, 0.25);
+  const plaza = rectShape(-22, -64, 22, -40, 3); plaza.holes.push(rectShape(RAMP.x0, RAMP.z0, RAMP.x1, RAMP.z1));
+  flat(plaza, greyMat, 0.03, 0.25);
   flat(rectShape(-4.5, -73, 4.5, -63), greyMat, 0.03, 0.25);
-  flat(rectShape(6, -52, 13, -41), std(0x3a3835, 0.9), 0.04);
   // área de juegos en el jardín central: piso de corteza
   const pg = new THREE.Shape(); pg.absellipse(PG.x, -PG.z, PG.r, PG.r, 0, Math.PI * 2, false, 0);
   flat(pg, std(0xffffff, 1, { map: canvasTex(128, 128, (g) => { g.fillStyle = '#8a5c3a'; g.fillRect(0, 0, 128, 128); speckle(g, 128, 128, 1500, ['#6e4529', '#a5774f', '#5d3b22'], [1, 3]); }, { repeat: true }) }), 0.035, 0.4);
@@ -449,7 +561,16 @@ const ELEV = { z: BZ - 11, x0: -6.9, x1: LOBBY.x0 };   // eje de la puerta del e
 const FLOORS = [0, 2, 3, 4, 5];
 const FLOOR_NAME = { 0: 'PB', 2: '2', 3: '3', 4: '4', 5: 'PH' };
 const FLOOR_SUB = { 0: 'Recepción', 2: 'Departamentos', 3: 'Departamentos', 4: 'Co-work · Depas', 5: 'Penthouses' };
-const floorY = (l) => (l === 0 ? 0 : LEVEL_H * (l - 1));
+const floorY = (l) => (l === -1 ? BASE_Y : l === 0 ? 0 : LEVEL_H * (l - 1));
+const ELEV_L = [-1, ...FLOORS];   // paradas del elevador: sótano, recepción y pisos
+FLOOR_NAME[-1] = 'S'; FLOOR_SUB[-1] = 'Estacionamiento'; FLOOR_SUB[3] = 'Depas · Terraza jacuzzi';
+// pasillo del nivel 3 hacia la terraza con jacuzzi del ala oriente
+const CORR = { x0: 8.2, x1: 9.8 };
+const T3 = LEVEL_H * 2;
+const TERR = { x0: 9.35, x1: 23.6, z0: 25, z1: 37.6, y: 7.25 };
+const STAIR = { z0: 21.7, z1: 25.1 };
+const terraceY = (z) => (z < STAIR.z0 ? T3 : z < STAIR.z1 ? lerp(T3, TERR.y, (z - STAIR.z0) / (STAIR.z1 - STAIR.z0)) : TERR.y);
+const JAC = { x: 20.4, z: 34.6 };
 const CAB = { x0: -6.8, x1: -4.7, z0: BZ - 12.1, z1: BZ - 9.9 };     // cabina del elevador
 const HALL = { x0: -21.4, x1: 21.4, z0: BZ - 15.2, z1: BZ - 12.2 };   // pasillo de cada piso
 const HALL_H = 2.85;
@@ -459,7 +580,7 @@ const CW_DOOR = { x: -8.4, hw: 0.8 };                                  // entrad
 const HIDE = new THREE.MeshBasicMaterial({ visible: false });
 
 function stuccoTex(bands) {
-  return canvasTex(256, 256, (g, w, h) => {
+  const t = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#e4d6bf'; g.fillRect(0, 0, w, h);
     speckle(g, w, h, 2500, ['rgba(120,100,70,.07)', 'rgba(255,255,255,.12)']);
     g.fillStyle = '#efe6d6'; g.fillRect(0, 0, w, 22);
@@ -471,16 +592,31 @@ function stuccoTex(bands) {
       if (kind === 'wood') for (let x = x0 * w; x < x1 * w; x += 9) { g.fillStyle = '#8f6239'; g.fillRect(x, 40, 6, h - 54); }
     }
   }, { repeat: true });
+  // luz de las ventanas de noche: misma retícula, solo el vidrio
+  GLOW_OF.set(t, canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    for (const [x0, x1, kind] of bands) if (kind === 'glass') {
+      const gr = g.createLinearGradient(0, 60, 0, h); gr.addColorStop(0, '#ffcf8e'); gr.addColorStop(1, '#d98a42');
+      g.fillStyle = gr; g.fillRect(x0 * w, 60, (x1 - x0) * w, h - 74);
+      g.fillStyle = '#000'; for (let x = x0 * w; x <= x1 * w; x += (x1 - x0) * w / 3) g.fillRect(x - 2, 60, 5, h - 74);
+    }
+  }, { repeat: true }));
+  return t;
 }
 const sideTexBase = stuccoTex([[0.32, 0.68, 'glass']]);
 const backTexBase = stuccoTex([[0.06, 0.62, 'glass'], [0.68, 0.94, 'wood']]);
-function tiled(base, rx, ry) { const t = base.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return std(0xffffff, 0.9, { map: t }); }
+function tiled(base, rx, ry) {
+  const t = base.clone(); t.repeat.set(rx, ry); t.needsUpdate = true;
+  const m = std(0xffffff, 0.9, { map: t }), glow = GLOW_OF.get(base);
+  if (glow) { const gt = glow.clone(); gt.repeat.set(rx, ry); gt.needsUpdate = true; m.emissive.setHex(0xffffff); m.emissiveMap = gt; m.emissiveIntensity = 0; WIN_MATS.push(m); }
+  return m;
+}
 function facadeMat(px0, py0, px1, py1, extra = {}) {
   const t = facadeTex.clone();
   t.repeat.set((px1 - px0) / FW, (py1 - py0) / FH);
   t.offset.set((px0 - FACADE_PX.x0) / FW, (FACADE_PX.y1 - py1) / FH);
   t.needsUpdate = true;
-  return new THREE.MeshBasicMaterial({ map: t, toneMapped: false, ...extra });
+  return nightBasic(new THREE.MeshBasicMaterial({ map: t, toneMapped: false, ...extra }));
 }
 const roofMat = std(0xcfc6b8, 0.95);
 // Bloque principal: coordenadas locales con la fachada en z = 0; el grupo se recorre al fondo del terreno
@@ -504,7 +640,7 @@ const nucleoSides = nucleo.material.slice(0, 2);   // se ocultan cuando caminas 
 {
   // pérgola: frente con el render recortado + techo de duelas
   const w = (1382 - 218) * S, h = (200 - 122) * S;
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: pergolaTex, transparent: true, alphaTest: 0.5, toneMapped: false, side: THREE.DoubleSide }));
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), nightBasic(new THREE.MeshBasicMaterial({ map: pergolaTex, transparent: true, alphaTest: 0.5, toneMapped: false, side: THREE.DoubleSide })));
   front.position.set(0, wy(161), 0.02); building.add(front);
   const slat = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = '#7d5532'; g.fillRect(0, 0, 64, 26); }, { repeat: true, srgb: true });
   slat.repeat.set(1, 60);
@@ -513,11 +649,6 @@ const nucleoSides = nucleo.material.slice(0, 2);   // se ocultan cuando caminas 
   for (const x of [wx(218) + 0.2, wx(470), wx(1130), wx(1382) - 0.2]) for (const z of [-0.4, -13.2]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, 0.3), M.stucco); post.position.set(x, wy(161), z); post.castShadow = true; building.add(post);
   }
-}
-// rótulo dorado en la parte trasera del núcleo
-{
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2 * 0.344), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, toneMapped: false }));
-  sign.position.set(0, 18, -16.62); sign.rotation.y = Math.PI; building.add(sign);
 }
 
 /* Unidades: recuadros sobre la fachada */
@@ -752,6 +883,7 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   // silueta suave de cerros al oriente, teñida con la bruma del atardecer
   const mat = new THREE.MeshBasicMaterial({ color: 0xd4b8a8, fog: false, toneMapped: false });
   const mat2 = new THREE.MeshBasicMaterial({ color: 0xc8afa6, fog: false, toneMapped: false });
+  for (const m of [mat, mat2]) { m.userData.base = m.color.clone(); HILL_MATS.push(m); }
   for (let i = 0; i < 34; i++) {
     const a = -2.8 + i * 0.075 + R(-.03, .03), d = R(900, 1100), h = R(28, 70);   // cerros detrás del desarrollo
     const g = new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -760,12 +892,14 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
     m.position.set(Math.cos(a) * d, -4, 45 + Math.sin(a) * d); m.rotation.y = -a; scene.add(m);
   }
   // suelo lejano para que el horizonte no quede vacío
-  const far = new THREE.Mesh(new THREE.CircleGeometry(1300, 48), std(0x58783a, 1));
+  const farMat = std(0x58783a, 1); farMat.onBeforeCompile = (sh) => { sh.vertexShader = HOLE_VS(sh); sh.fragmentShader = HOLE_FS(sh); };
+  const far = new THREE.Mesh(new THREE.CircleGeometry(1300, 48), farMat);
   far.rotation.x = -Math.PI / 2; far.position.set(0, FAR_GROUND - 0.15, 45); far.receiveShadow = false; scene.add(far);
   const FS = isTouch ? 1536 : 2048, FPX = FS / 1600, fc = document.createElement('canvas'); fc.width = fc.height = FS;
   paintWorld(fc.getContext('2d'), (x) => (x + 700) * FPX, (z) => (z + 900) * FPX, FPX, FS);
   const ftex = new THREE.CanvasTexture(fc); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
-  const fplane = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), std(0xffffff, 1, { map: ftex }));
+  const fMat = std(0xffffff, 1, { map: ftex }); fMat.onBeforeCompile = farMat.onBeforeCompile;
+  const fplane = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), fMat);
   fplane.rotation.x = -Math.PI / 2; fplane.position.set(100, FAR_GROUND, -100); scene.add(fplane);
 }
 
@@ -909,10 +1043,32 @@ function sofa(x, z, rot, y = 0, parent = scene, coll = true) {
   for (let k = 0; k < 3; k++) { const p = box(0.45, 0.4, 0.12, k === 1 ? std(0xcfc3ad, 0.95) : M.cushion, -0.6 + k * 0.6, 0.78, -0.15, g); p.rotation.x = -0.25; }
   if (coll && y < 1) addCircle(x, z, 1.2);
 }
+const poolTex = canvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,205,140,1)'); gr.addColorStop(0.3, 'rgba(255,175,100,.5)'); gr.addColorStop(1, 'rgba(255,150,70,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const washTex = canvasTex(64, 128, (g, w, h) => {
+  const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,200,130,.95)'); gr.addColorStop(0.45, 'rgba(255,180,110,.35)'); gr.addColorStop(1, 'rgba(255,170,100,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const r = g.createRadialGradient(w / 2, h, 0, w / 2, h, w * 0.9); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = r; g.fillRect(0, 0, w, h);
+});
+const glowMat = (map, peak = 1) => { const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0 }); m.userData.peak = peak; m.visible = false; GLOW_MATS.push(m); return m; };
+const poolMat = glowMat(poolTex, 0.85), washMat = glowMat(washTex, 0.9);
+// halo de luz en el piso (de noche)
+function lightPool(x, z, r = 3.4, y = null, parent = scene) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), poolMat); m.rotation.x = -Math.PI / 2;
+  m.position.set(x, (y ?? heightAt(x, z)) + 0.07, z); m.renderOrder = 3; parent.add(m); return m;
+}
+// luz rasante sobre un muro (de noche): plano vertical frente al muro
+function wallWash(x, y, z, w, h, ry = 0, parent = scene) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), washMat); m.position.set(x, y + h / 2, z); m.rotation.y = ry; m.renderOrder = 3; parent.add(m); return m;
+}
 function lampPost(x, z) {
   cyl(0.05, 0.07, 3.2, M.bronze, x, 1.6, z, scene, 8);
   const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), M.lamp); l.position.set(x, 3.25, z); scene.add(l);
-  addCircle(x, z, 0.25);
+  addCircle(x, z, 0.25); lightPool(x, z, 3.2);
 }
 // Alberca: camastros y sombrillas en el asoleadero (frente al ala poniente y detrás de la alberca)
 for (const x of [-7.6, -5, 2.6, 5.2]) lounger(x, 23.4, Math.PI);
@@ -967,29 +1123,22 @@ cyl(0.55, 0.4, 0.42, M.stone, 0, 0.21, 12.5); addCircle(0, 12.5, 0.7);
   box(0.3, 1.8, 116.4, bw, PROP.x1 + 0.15, 0.9, -13.9); box(0.4, 0.08, 116.4, rail, PROP.x1 + 0.15, 1.84, -13.9, scene, false);
   for (let z = -70; z <= 42; z += 8) box(0.45, 1.9, 0.45, bw, PROP.x1 + 0.15, 0.95, z, scene, false);
 }
-// Acceso: muro con logo, caseta, plumas, autos
+// Acceso desde la calle: pilares, caseta y luminarias (el muro de bienvenida está junto al edificio)
 {
-  const wall = new THREE.Group(); wall.position.set(-14, 0, -68.6); scene.add(wall);
-  box(11, 0.6, 1.0, M.stone, 0, 0.3, 0, wall);
-  const wm = std(0xffffff, 0.75, { map: (() => { const t = woodSlats.clone(); t.repeat.set(6, 1); t.needsUpdate = true; return t; })() });
-  box(10.4, 3.4, 0.7, wm, 0, 2.3, 0, wall);
-  box(11, 0.25, 1.0, M.stone, 0, 4.1, 0, wall);
-  for (const s of [-1, 1]) { const lg = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 6.2 * 0.344), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, toneMapped: false }));
-    lg.position.set(0, 2.35, s * 0.37); if (s < 0) lg.rotation.y = Math.PI; wall.add(lg); }
-  addBox(-19.6, -69.2, -8.4, -68);
   for (const x of [-6, 6]) { box(1.0, 3.0, 1.0, M.stone, x, 1.5, -70.6); addBox(x - 0.6, -71.2, x + 0.6, -70); }
   box(3.4, 2.8, 3.0, M.stucco, 11, 1.4, -67.4); box(3.8, 0.2, 3.4, M.woodDark, 11, 2.9, -67.4); addBox(9.2, -69, 12.8, -65.8);
   const glass = box(3.42, 1.1, 2.2, M.glass, 11, 1.7, -67.4, scene, false); glass.renderOrder = 1;
   for (const [x, z] of [[-5.5, -78], [5.5, -78], [-5.5, -94], [5.5, -94], [-23.6, -41.5], [23.6, -41.5], [-23.6, -62.5], [23.6, -62.5],
     [-29.6, -12], [-29.6, 12], [30.4, -12], [30.4, 12], [30.4, 38], [-6.2, -3.2], [3.2, 2], [-3, 18.6], [-29.4, 22.4]]) lampPost(x, z);
 }
-function car(x, z, rot, color) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+function car(x, z, rot, color, y = 0, parent = scene, coll = addBox) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; parent.add(g);
   const paint = std(color, 0.25, { metalness: 0.6 });
   box(1.9, 0.75, 4.5, paint, 0, 0.7, 0, g); box(1.7, 0.6, 2.4, paint, 0, 1.35, -0.2, g);
   box(1.72, 0.48, 2.3, M.glass, 0, 1.38, -0.2, g, false);
   for (const sx of [-0.88, 0.88]) for (const sz of [-1.45, 1.45]) { const w = cyl(0.36, 0.36, 0.28, M.rubber, sx, 0.36, sz, g, 14); w.rotation.z = Math.PI / 2; }
-  addBox(x - 1.6, z - 2.6, x + 1.6, z + 2.6);
+  const side = Math.abs(Math.sin(rot)) > 0.5, ex = side ? 2.6 : 1.6, ez = side ? 1.6 : 2.6;
+  coll(x - ex, z - ez, x + ex, z + ez);
 }
 car(16.5, -47, 0, 0xe9e7e2); car(19.5, -47, 0, 0x2a2f36); car(-16.5, -56, 0, 0x8b8f94);
 // Bandera del hoyo 1
@@ -1076,19 +1225,50 @@ const groundSlats = [], roofSlats = [];
   // azotea: deck de madera, barandal de vidrio, pérgola, jacuzzi, jardineras y camastros
   flat(rectShape(9.3, 25, 23.7, 37.7), woodDeckMat, Y + 0.05, 0.6, wings);
   box(14.6, 1.0, 0.06, M.glass, 16.5, Y + 0.55, 37.8, wings, false);
-  box(0.06, 1.0, 12.8, M.glass, 9.2, Y + 0.55, 31.4, wings, false);
+  box(0.06, 1.0, 10.3, M.glass, 9.2, Y + 0.55, 32.65, wings, false);
   box(0.06, 1.0, 12.8, M.glass, 23.8, Y + 0.55, 31.4, wings, false);
   pergola(12, 23.4, 25.6, 31.4, Y + 3.0, { base: Y, parent: wings, posts: [[12, 31.4], [23.4, 31.4]] });
   box(3.0, 0.75, 3.0, M.stone, 20.4, Y + 0.38, 34.6, wings);
   const jac = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), waterMat([0.10, 0.58, 0.66], [0.32, 0.8, 0.84], 0.22));
   jac.rotation.x = -Math.PI / 2; jac.position.set(20.4, Y + 0.77, 34.6); wings.add(jac);
-  box(0.9, 0.55, 11, M.stucco, 9.8, Y + 0.28, 31.4, wings); box(10, 0.55, 0.9, M.stucco, 14.6, Y + 0.28, 37.1, wings);
+  box(0.9, 0.55, 9.2, M.stucco, 9.8, Y + 0.28, 32.3, wings); box(10, 0.55, 0.9, M.stucco, 14.6, Y + 0.28, 37.1, wings);
   const roofPlants = [];
-  for (let z = 26.5; z <= 36.5; z += 1.1) roofPlants.push({ x: 9.8, z, y: Y + 0.55, s: R(0.7, 1.0) });
+  for (let z = 28.2; z <= 36.5; z += 1.1) roofPlants.push({ x: 9.8, z, y: Y + 0.55, s: R(0.7, 1.0) });
   for (let x = 10.5; x <= 19; x += 1.1) roofPlants.push({ x, z: 37.1, y: Y + 0.55, s: R(0.7, 1.0) });
   instanced(plantGeo(9), leafMat, roofPlants, { parent: wings });
   lounger(13.6, 34.2, Math.PI, Y + 0.05, wings); lounger(16.2, 34.2, Math.PI, Y + 0.05, wings);
   sofa(17.6, 28.4, 0, Y + 0.05, wings);   // sala bajo la pérgola
+  lightPool(JAC.x, JAC.z, 2.6, Y + 0.05, wings); lightPool(17.4, 30.6, 3, Y + 0.05, wings);
+
+  // Pasarela del nivel 3: sale del bloque principal y corre junto al ala oriente hasta la terraza con jacuzzi
+  {
+    const xc = (CORR.x0 + CORR.x1) / 2, w = CORR.x1 - CORR.x0, z0 = BZ, z1 = STAIR.z0, L = z1 - z0, zc = (z0 + z1) / 2;
+    box(w, 0.22, L, woodDeckMat, xc, T3 - 0.11, zc, wings);
+    box(w + 0.1, 0.3, L, M.stucco, xc, T3 - 0.37, zc, wings);
+    for (const x of [CORR.x0 + 0.03, CORR.x1 - 0.03]) {
+      box(0.05, 1.0, L + 3.4, M.glass, x, T3 + 0.5, zc + 1.7, wings, false);
+      box(0.06, 0.05, L, M.bronze, x, T3 + 1.03, zc, wings, false);
+      box(0.12, 0.2, L, M.woodDark, x, T3 + 2.72, zc, wings);
+      for (let z = z0 + 0.3; z <= z1 + 0.01; z += (L - 0.3) / 7) box(0.13, 2.75, 0.13, M.woodDark, x, T3 + 1.37, z, wings);
+    }
+    for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.45) roofSlats.push({ x: xc, y: T3 + 2.86, z, rot: Math.PI / 2, sx: 1, sy: 1, sz: w + 0.35 });
+    // columnas esbeltas desde el jardín (la pasarela vuela junto al ala)
+    for (const z of [-15.5, -8, 0.2, 8.5, 16.5]) { cyl(0.09, 0.09, T3 - 0.5, M.bronze, CORR.x0 + 0.18, (T3 - 0.5) / 2, z, scene, 10); addCircle(CORR.x0 + 0.18, z, 0.2); }
+    // escalera hacia la terraza
+    const n = 7, dz = (STAIR.z1 - STAIR.z0) / n;
+    for (let i = 0; i < n; i++) {
+      const top = T3 - ((i + 1) * (T3 - TERR.y)) / n, bot = TERR.y - 0.25;
+      box(w, top - bot, dz + 0.02, woodDeckMat, xc, (top + bot) / 2, STAIR.z0 + (i + 0.5) * dz, wings);
+    }
+    box(w + 0.1, 0.3, STAIR.z1 - STAIR.z0 + 2.4, M.stucco, xc, TERR.y - 0.4, (STAIR.z0 + STAIR.z1) / 2 + 1.2, wings);
+    flat(rectShape(CORR.x0, STAIR.z1 - 0.05, 9.4, 27.5), woodDeckMat, TERR.y, 0.6, wings);
+    box(1.15, 1.0, 0.05, M.glass, (CORR.x0 + 9.2) / 2, TERR.y + 0.55, 27.5, wings, false);
+    box(0.05, 1.0, 2.4, M.glass, CORR.x0 + 0.03, TERR.y + 0.55, 26.3, wings, false);
+    // marco de la puerta en la fachada del bloque principal
+    for (const x of [CORR.x0 - 0.06, CORR.x1 + 0.06]) box(0.12, 2.6, 0.18, M.bronze, x, T3 + 1.3, BZ + 0.06, wings, false);
+    box(w + 0.24, 0.14, 0.18, M.bronze, xc, T3 + 2.6, BZ + 0.06, wings, false);
+    lightPool(xc, 2, 2.2, T3, wings); lightPool(xc, 12, 2.2, T3, wings); lightPool(xc, -10, 2.2, T3, wings);
+  }
 
   // jardinera curva entre la alberca y el ala oriente
   box(1.6, 0.55, 8, M.stone, 7.1, 0.28, 28); box(1.3, 0.06, 7.7, M.mulch, 7.1, 0.57, 28); addBox(6.3, 24, 7.9, 32);
@@ -1113,7 +1293,6 @@ const groundSlats = [], roofSlats = [];
 // límites: guarnición de la banqueta poniente (la calle es del fraccionamiento) y barda con el lote baldío oriente
 addBox(PROP.x0 - 0.9, -73, PROP.x0 - 0.1, 46); addBox(PROP.x1, -73, PROP.x1 + 0.7, 46);
 addBox(PROP.x0 - 0.9, -73, -5, -71); addBox(5, -73, PROP.x1 + 0.7, -71);
-addBox(5.6, -52.5, 13.4, -40.6);           // rampa al sótano
 /* =========================================================================
    Recepción con concierge 24/7 (planta baja del núcleo) y co-work del piso 4, Torre B
    ========================================================================= */
@@ -1287,7 +1466,7 @@ function ceilingLights(x0, x1, z0, z1, y, parent) {
 const floorG = {};
 for (const l of FLOORS) { const g = new THREE.Group(); g.position.y = floorY(l); g.visible = false; scene.add(g); floorG[l] = g; }
 const collUp = { boxes: [], circles: [] };   // pisos 2, 3 y PH (sin muebles)
-const collFor = (l) => (l === 0 ? colliders : l === 4 ? coll4 : collUp);
+const collFor = (l) => (l === 0 ? colliders : l === -1 ? collB : l === 4 ? coll4 : collUp);
 // muro con vanos. Muro paralelo a z (en x = xw) o a x (en z = zw); holes: [a, b, alto, base]
 function wallAlong(axis, w, y0, a0, a1, h, ry, parent, holes = [], mat = wallMat) {
   const hs = holes.map(([a, b, top, base = 0]) => [Math.max(a0, a), Math.min(a1, b), top, base]).sort((p, q) => p[0] - q[0]);
@@ -1348,6 +1527,7 @@ for (const l of FLOORS) {
     const holes = [];
     if (l !== 0) holes.push([ELEVN.x - ELEVN.hw, ELEVN.x + ELEVN.hw, 2.4]);
     if (l === 4) holes.push([CW_DOOR.x - CW_DOOR.hw, CW_DOOR.x + CW_DOOR.hw, 2.45]);
+    if (l === 3) holes.push([CORR.x0, CORR.x1, 2.45]);
     wallAlong('z', z1, 0, a, b, H, Math.PI, G, holes);                                  // muro de los departamentos
     box(w, 0.08, 0.04, frameBronze, cx, 0.06, z1 - 0.02, G, false);
   }
@@ -1424,6 +1604,226 @@ let cabShow = null;
   box(0.04, 0.32, 0.12, steel, fx, 1.15, ELEV.z - 1.15, lobbyG, false);
 }
 function setCabLabel(l) { cabShow.userData.label = FLOOR_NAME[l]; const c = cabShow.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); cabShow.userData.draw(g, c.width, c.height); cabShow.needsUpdate = true; }
+
+/* =========================================================================
+   Acceso principal según el render: fachada trasera del bloque, muro de bienvenida,
+   pabellón de aletas, rampa y sótano de estacionamiento
+   ========================================================================= */
+const ZB = BZ - 16;                                                   // cara trasera de las torres, hacia la plaza de acceso
+const trav = std(0xe7ddcc, 0.86), travDk = std(0xd6cab5, 0.9), vineMat = std(0x3f6b2c, 0.9);
+const slatMat = (w, h) => std(0xffffff, 0.72, { map: rep(woodSlats, Math.max(1, w / 1.2), Math.max(1, h / 2.5)) });
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const baseG = new THREE.Group(); scene.add(baseG);                    // sótano: solo se dibuja cerca de la rampa o estando abajo
+const collB = { boxes: [], circles: [] };                            // colisiones del sótano
+const addBoxB = (x0, z0, x1, z1) => collB.boxes.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+const RAMP_C = new V3((RAMP.x0 + RAMP.x1) / 2, BASE_Y / 2, (RAMP.z0 + RAMP.z1) / 2);
+{
+  // ---- fachada trasera: muros macizos de travertino alternados con celosías de aletas y ventanas
+  const W = 46, Hh = wy(367), CW = 2048, CH = 768;
+  const px = (x) => ((23 - x) / W) * CW, py = (y) => CH - (y / Hh) * CH;
+  // bahías de cada torre, de la orilla hacia el núcleo: p = muro macizo, f = aletas con ventanas (la última va sobre la recepción)
+  const BAYS = [[0.7, 'p'], [2.4, 'f'], [3.2, 'p'], [2.4, 'f'], [2.2, 'p'], [2.4, 'f'], [3.0, 'p'], [2.1, 'f'], [2.5, 'f']];
+  const bays = [];
+  for (const s of [-1, 1]) {
+    let x = 23;
+    BAYS.forEach(([w, k], i) => { const a = x - w; bays.push({ x0: s > 0 ? a : -x, x1: s > 0 ? x : -a, k, y0: i === BAYS.length - 1 ? LOBBY.h : 0 }); x = a; });
+  }
+  const lit = bays.map(() => [0, 1, 2, 3].map(() => rand() < 0.7));
+  const draw = (glow) => (g) => {
+    if (glow) { g.fillStyle = '#000'; g.fillRect(0, 0, CW, CH); }
+    else { g.fillStyle = '#e2d7c4'; g.fillRect(0, 0, CW, CH); speckle(g, CW, CH, 26000, ['rgba(120,100,70,.06)', 'rgba(255,255,255,.10)']); }
+    bays.forEach((b, i) => {
+      if (b.k !== 'f') return;
+      for (let l = 0; l < 4; l++) {
+        const y0 = Math.max(b.y0, l * LEVEL_H) + 0.45, y1 = (l + 1) * LEVEL_H - 0.12;
+        if (y1 <= y0) continue;
+        const X0 = px(b.x1), X1 = px(b.x0), Y0 = py(y1), Y1 = py(y0), gr = g.createLinearGradient(0, Y0, 0, Y1);
+        if (glow) { if (!lit[i][l]) continue; gr.addColorStop(0, '#ffd194'); gr.addColorStop(1, '#e0964c'); g.fillStyle = gr; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
+        else {
+          gr.addColorStop(0, '#26333a'); gr.addColorStop(1, '#4f6065'); g.fillStyle = gr; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+          g.fillStyle = 'rgba(255,214,150,.16)'; g.fillRect(X0 + 4, Y0 + 6, (X1 - X0) * 0.35, Y1 - Y0 - 12);
+        }
+      }
+    });
+    if (!glow) { g.fillStyle = 'rgba(90,70,45,.18)'; for (let l = 1; l < 4; l++) g.fillRect(0, py(l * LEVEL_H) - 2, CW, 3); }
+  };
+  const baseTex = canvasTex(CW, CH, draw(false)), glowTex = canvasTex(CW, CH, draw(true));
+  const backMat = (x0, x1, y0, y1) => {
+    const t = baseTex.clone(), e = glowTex.clone();
+    for (const k of [t, e]) { k.repeat.set((x1 - x0) / W, (y1 - y0) / Hh); k.offset.set((23 - x1) / W, y0 / Hh); k.needsUpdate = true; }
+    const m = std(0xffffff, 0.88, { map: t, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0 }); WIN_MATS.push(m); return m;
+  };
+  buildingMeshes[0].material[5] = backMat(-23, wx(pxAt(LOBBY.x0)), 0, Hh);
+  buildingMeshes[1].material[5] = backMat(wx(pxAt(LOBBY.x1)), 23, 0, Hh);
+  buildingMeshes[2].material[5] = backMat(LOBBY.x0, LOBBY.x1, LOBBY.h, Hh);
+  const fins = [], panels = [], slabs = [];
+  for (const b of bays) {
+    const w = b.x1 - b.x0, top = Hh + 0.35;
+    if (b.k === 'p') { panels.push({ x: (b.x0 + b.x1) / 2, y: top / 2, z: ZB - 0.17, rot: 0, sx: w - 0.06, sy: top, sz: 0.34 }); continue; }
+    const n = Math.max(3, Math.round(w / 0.62));
+    for (let i = 0; i < n; i++) fins.push({ x: b.x0 + ((i + 0.5) * w) / n, y: (b.y0 + top) / 2, z: ZB - 0.27, rot: 0, sx: 0.2, sy: top - b.y0, sz: 0.54 });
+    for (let l = 1; l <= 4; l++) if (l * LEVEL_H > b.y0 + 0.1) slabs.push({ x: (b.x0 + b.x1) / 2, y: l * LEVEL_H - 0.02, z: ZB - 0.2, rot: 0, sx: w, sy: 0.16, sz: 0.4 });
+  }
+  instanced(unitBox, trav, fins); instanced(unitBox, trav, panels); instanced(unitBox, travDk, slabs, { shadow: false });
+  // jardineras con plantas colgantes en las dos azoteas
+  const plantsL = [], vines = [];
+  const planterRow = (x0, x1, y, z) => {
+    box(x1 - x0, 0.5, 0.8, trav, (x0 + x1) / 2, y + 0.25, z);
+    for (let x = x0 + 0.35; x < x1 - 0.2; x += 0.7) plantsL.push({ x: x + R(-0.12, 0.12), y: y + 0.42, z: z + R(-0.1, 0.1), s: R(0.55, 0.8) });
+    for (let x = x0 + 0.2; x < x1; x += 0.3) if (rand() < 0.8) { const L = R(0.4, 1.8); vines.push({ x, y: y + 0.35 - L / 2, z: z - 0.45, rot: 0, sx: R(0.18, 0.32), sy: L, sz: 0.08 }); }
+  };
+  for (const s of [-1, 1]) {
+    planterRow(s > 0 ? 2.3 : -23, s > 0 ? 23 : -2.3, Hh, ZB - 0.15);
+    planterRow(s > 0 ? 2.3 : wx(160), s > 0 ? wx(1440) : -2.3, wy(200), ZB + 0.45);
+  }
+  instanced(plantGeo(31), leafMat, plantsL); instanced(unitBox, vineMat, vines, { shadow: false });
+  // núcleo: celosía vertical de madera entre dos muros altos de piedra
+  const cz = BZ - 16.6, yb = LOBBY.h + 3.6, yt = wy(78) - 1.2, hh = yt - yb;
+  box(2.6, hh, 0.1, slatMat(2.6, hh), 0, yb + hh / 2, cz - 0.05);
+  const sl = []; for (let x = -1.2; x <= 1.21; x += 0.2) sl.push({ x, y: yb + hh / 2, z: cz - 0.2, rot: 0, sx: 0.06, sy: hh, sz: 0.22 });
+  instanced(unitBox, M.wood, sl);
+  for (const s of [-1, 1]) { box(0.9, wy(78) + 0.6, 0.7, trav, s * 1.75, (wy(78) + 0.6) / 2, cz - 0.35); addBox(s * 1.75 - 0.45, cz - 0.7, s * 1.75 + 0.45, cz); }
+  wallWash(0, LOBBY.h + 3.6, cz - 0.4, 2.6, 7, Math.PI);
+
+  // ---- muro de bienvenida: duela con el logo, jardinera colgante y duela iluminada abajo
+  const P0 = { x0: -4.6, x1: 5.6, z0: -43.2, z1: -41.0, h: 7.2 }, pw = P0.x1 - P0.x0, pcx = (P0.x0 + P0.x1) / 2, zf = P0.z0;
+  box(pw, P0.h, P0.z1 - P0.z0, trav, pcx, P0.h / 2, (P0.z0 + P0.z1) / 2);
+  box(pw - 1.0, 3.3, 0.12, slatMat(pw - 1, 3.3), pcx, 5.3, zf - 0.06);
+  ipl(4.8, 4.8 * 0.344, basic(logoTex), pcx, 5.4, zf - 0.13, 0, Math.PI, scene);
+  box(pw - 1.0, 0.5, 0.6, trav, pcx, 3.4, zf - 0.3);
+  const pp = [], vv = [], lav = [];
+  for (let x = P0.x0 + 0.7; x < P0.x1 - 0.5; x += 0.55) pp.push({ x: x + R(-0.1, 0.1), y: 3.6, z: zf - 0.3, s: R(0.5, 0.75) });
+  for (let x = P0.x0 + 0.6; x < P0.x1 - 0.5; x += 0.22) if (rand() < 0.85) { const L = R(0.3, 1.1); vv.push({ x, y: 3.25 - L / 2, z: zf - 0.62, rot: 0, sx: R(0.14, 0.26), sy: L, sz: 0.07 }); }
+  box(pw - 1.0, 2.75, 0.08, slatMat(pw - 1, 2.75), pcx, 1.75, zf - 0.04);
+  wallWash(pcx, 0.38, zf - 0.12, pw - 1.0, 2.9, Math.PI);
+  wallWash(pcx, 3.7, zf - 0.16, pw - 1.0, 3.2, Math.PI);
+  box(0.8, 9.6, 5.4, trav, P0.x0 - 0.4, 4.8, -40.7);                 // muro alto de piedra
+  addBox(P0.x0 - 0.8, -43.4, P0.x1, P0.z1);
+  box(pw - 1.4, 0.35, 1.5, trav, pcx, 0.18, zf - 1.0); addBox(P0.x0 + 0.7, zf - 1.75, P0.x1 - 0.7, zf);
+  for (let x = P0.x0 + 1.1; x < P0.x1 - 0.9; x += 0.8) pp.push({ x: x + R(-0.2, 0.2), y: 0.36, z: zf - 1.0 + R(-0.35, 0.35), s: R(0.6, 0.95) });
+  for (let x = P0.x0 + 1.0; x < P0.x1 - 0.8; x += 0.4) lav.push({ x: x + R(-0.15, 0.15), y: 0.36, z: zf - 0.55 - rand() * 0.9, s: R(0.26, 0.4) });
+  instanced(plantGeo(57), leafMat, pp); instanced(unitBox, vineMat, vv, { shadow: false });
+  instanced(plantGeo(77), std(0x8a6fb8, 0.8, { side: THREE.DoubleSide }), lav);
+  for (const [x, s] of [[-2.7, 0.55], [3.0, 0.7], [0.5, 0.42]]) {
+    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), std(0xbdb6aa, 0.9)); r.position.set(x, 0.35 + s * 0.3, zf - 1.0); r.scale.y = 0.6; r.castShadow = true; scene.add(r);
+  }
+  car(-1.8, -46.4, Math.PI, 0x4a4f55);
+
+  // ---- pabellón de aletas (lado oriente): acceso peatonal iluminado
+  box(8.5, 5.2, 2.9, trav, 11.25, 2.6, -38.05);
+  box(1.2, 5.2, 4.6, trav, 14.9, 2.6, -38.9);
+  for (const x of [7.25, 8.35, 9.45]) box(0.42, 5.2, 1.7, trav, x, 2.6, -40.35);
+  box(8.5, 0.45, 1.7, trav, 11.25, 4.98, -40.35);
+  box(3.9, 0.12, 1.7, M.wood, 12.3, 2.62, -40.35);
+  ipl(3.7, 2.5, basic(null, { color: 0xc9a273, transparent: false }), 12.3, 1.27, -39.53, 0, Math.PI, scene);
+  box(3.7, 2.5, 0.05, M.glass, 12.3, 1.27, -39.6, scene, false);
+  for (const x of [10.45, 12.3, 14.15]) box(0.06, 2.5, 0.08, M.bronze, x, 1.27, -39.64, scene, false);
+  ipl(2.4, 0.3, sign('ACCESO PEATONAL', null, 2.4, 0.3, '#c9a86a'), 12.3, 3.2, -41.21, 0, Math.PI, scene);
+  lightPool(12.3, -41.4, 2.4, 0);
+  addBox(7.0, -41.2, 15.5, -36.6);
+
+  // ---- rampa al sótano: losa con estrías, muros de piedra con luces rasantes y portal con letrero
+  const Rp = RAMP, rw = Rp.x1 - Rp.x0, rl = Rp.z1 - Rp.z0, rcx = (Rp.x0 + Rp.x1) / 2, rcz = (Rp.z0 + Rp.z1) / 2;
+  const groove = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#8d8a84'; g.fillRect(0, 0, w, h); speckle(g, w, h, 900, ['rgba(0,0,0,.08)', 'rgba(255,255,255,.08)']);
+    g.fillStyle = 'rgba(40,38,35,.45)'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 4);
+  }, { repeat: true });
+  groove.repeat.set(rw / 2, rl / 1.2);
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.Float32BufferAttribute([Rp.x0, 0.025, Rp.z0, Rp.x1, 0.025, Rp.z0, Rp.x0, BASE_Y + 0.01, Rp.z1, Rp.x1, BASE_Y + 0.01, Rp.z1], 3));
+  rg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
+  rg.setIndex([0, 2, 1, 1, 2, 3]); rg.computeVertexNormals();
+  const rampMesh = new THREE.Mesh(rg, std(0xffffff, 0.9, { map: groove })); rampMesh.receiveShadow = true; scene.add(rampMesh);
+  for (const [x, s] of [[Rp.x0 - 0.15, 1], [Rp.x1 + 0.15, -1]]) {
+    box(0.3, 1.0 - BASE_Y, rl, trav, x, (1.0 + BASE_Y) / 2, rcz);
+    box(0.42, 0.08, rl, M.stone, x, 1.04, rcz, scene, false);
+    addBox(x - 0.15, Rp.z0, x + 0.15, Rp.z1);
+    for (let z = Rp.z0 + 1.5; z < Rp.z1 - 0.5; z += 3) {
+      const y = rampY(z);
+      box(0.1, 0.07, 0.22, M.lamp, x + s * 0.2, y + 0.06, z, scene, false);
+      wallWash(x + s * 0.16, y, z, 1.4, 1.9, s > 0 ? Math.PI / 2 : -Math.PI / 2);
+      wallWash(x - s * 0.16, 0.03, z, 1.4, 1.0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+    }
+  }
+  box(rw + 0.6, 1.65, 0.3, trav, rcx, 0.175, Rp.z1 - 0.15);          // pretil sobre el portal (de −0.65 a 1.0)
+  addBox(Rp.x0 - 0.3, Rp.z1 - 0.3, Rp.x1 + 0.3, Rp.z1 + 0.05);
+  ipl(4.6, 0.42, sign('S · ESTACIONAMIENTO', null, 4.6, 0.42, '#e3c992', '#121412'), rcx, -0.33, Rp.z1 - 0.31, 0, Math.PI, scene);
+
+  // ---- sótano: estacionamiento con cajones, columnas, bodegas y el elevador a todos los pisos
+  const B = BASE, Y0 = BASE_Y, H = BASE_H, bw = B.x1 - B.x0, bd = B.z1 - B.z0, bcx = (B.x0 + B.x1) / 2, bcz = (B.z0 + B.z1) / 2;
+  const sx = 1024 / bw, sz = 512 / bd, X = (x) => (x - B.x0) * sx, Z = (z) => (z - B.z0) * sz;
+  const ROWA = { z0: B.z0 + 0.1, z1: -36 }, ROWB = { z0: -30.6, z1: B.z1 - 0.1 };
+  const stallsA = [], stallsB = [];
+  for (let x = B.x0 + 0.4; x + 2.6 < RAMP.x0 - 0.2; x += 2.7) stallsA.push(x);
+  for (let x = -5.4; x + 2.6 < B.x1 - 0.2; x += 2.7) stallsA.push(x);
+  for (let x = B.x0 + 0.4; x + 2.6 < -7.5; x += 2.7) stallsB.push(x);
+  for (let x = -3.9; x + 2.6 < B.x1 - 0.2; x += 2.7) stallsB.push(x);
+  const floorTex = canvasTex(1024, 512, (g, cw, ch) => {
+    g.fillStyle = '#6a6b69'; g.fillRect(0, 0, cw, ch); speckle(g, cw, ch, 9000, ['rgba(255,255,255,.05)', 'rgba(0,0,0,.09)']);
+    g.fillStyle = 'rgba(30,35,40,.2)'; g.fillRect(0, Z(ROWA.z1), cw, Z(ROWB.z0) - Z(ROWA.z1));
+    g.strokeStyle = '#ece6d6'; g.lineWidth = 3; g.font = '600 15px Jost, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ece6d6';
+    let n = 1;
+    const stall = (x, za, zb, lz) => {
+      g.beginPath(); g.moveTo(X(x), Z(za)); g.lineTo(X(x), Z(zb)); g.moveTo(X(x + 2.7), Z(za)); g.lineTo(X(x + 2.7), Z(zb)); g.stroke();
+      g.fillText(`S-${String(n++).padStart(2, '0')}`, X(x + 1.35), Z(lz));
+    };
+    stallsA.forEach((x) => stall(x, ROWA.z0, ROWA.z1, ROWA.z0 + 1.1));
+    stallsB.forEach((x) => stall(x, ROWB.z0, ROWB.z1, ROWB.z1 - 0.7));
+    const arrow = (x, dir) => {
+      const y = Z(-33.3), L = 2.2 * sx, a = X(x);
+      g.beginPath(); g.moveTo(a + (dir * L) / 2, y); g.lineTo(a - dir * L * 0.05, y - 14); g.lineTo(a - dir * L * 0.05, y - 5); g.lineTo(a - (dir * L) / 2, y - 5);
+      g.lineTo(a - (dir * L) / 2, y + 5); g.lineTo(a - dir * L * 0.05, y + 5); g.lineTo(a - dir * L * 0.05, y + 14); g.closePath(); g.fill();
+    };
+    arrow(-18, 1); arrow(4, 1); arrow(15, 1);
+    g.fillStyle = 'rgba(232,196,90,.85)';
+    for (let z = ROWA.z1 + 0.25; z < CAB.z0 - 0.4; z += 0.6) g.fillRect(X(ELEVN.x - 1.0), Z(z), 2.0 * sx, 0.3 * sz);
+  });
+  const fl = ipl(bw, bd, std(0xffffff, 0.7, { map: floorTex }), bcx, Y0 + 0.01, bcz, -Math.PI / 2, 0, baseG); fl.receiveShadow = true;
+  ipl(bw, bd, std(0xb9b6b0, 0.95), bcx, Y0 + H, bcz, Math.PI / 2, 0, baseG);
+  const bWall = std(0xd9d5cd, 0.95), bBand = std(0x2f5a3c, 0.8), bCol = std(0xcfcac2, 0.9), yel = std(0xe0b43c, 0.7);
+  wallAlong('z', B.z0, Y0, B.x0, B.x1, H, 0, baseG, [[RAMP.x0, RAMP.x1, H]], bWall);
+  wallAlong('x', B.x0, Y0, B.z0, B.z1, H, Math.PI / 2, baseG, [], bWall);
+  wallAlong('x', B.x1, Y0, B.z0, B.z1, H, -Math.PI / 2, baseG, [], bWall);
+  ipl(bw, H, bWall, bcx, Y0 + H / 2, B.z1, 0, Math.PI, baseG);
+  ipl(bw, 0.2, bBand, bcx, Y0 + 1.1, B.z1 - 0.01, 0, Math.PI, baseG);
+  ipl(bd, 0.2, bBand, B.x0 + 0.01, Y0 + 1.1, bcz, 0, Math.PI / 2, baseG);
+  ipl(bd, 0.2, bBand, B.x1 - 0.01, Y0 + 1.1, bcz, 0, -Math.PI / 2, baseG);
+  // bodegas al fondo
+  const bodDoor = std(0x55595c, 0.45, { metalness: 0.4 });
+  let nb = 1;
+  for (let x = -20.5; x < 21; x += 5.4) {
+    if (x > -8.4 && x < -3.4) continue;
+    box(1.0, 2.2, 0.05, bodDoor, x, Y0 + 1.1, B.z1 - 0.03, baseG, false);
+    ipl(0.9, 0.22, sign(`BODEGA ${String(nb++).padStart(2, '0')}`, null, 0.9, 0.22, '#1e3a2a', '#f1ece2'), x, Y0 + 2.45, B.z1 - 0.04, 0, Math.PI, baseG);
+  }
+  // columnas con base amarilla
+  for (const [x, z] of [[-17.0, -36.3], [0, -36.3], [8.1, -36.3], [16.2, -36.3], [-17.0, -30.3], [1.5, -30.3], [9.6, -30.3], [17.7, -30.3]]) {
+    box(0.5, H, 0.5, bCol, x, Y0 + H / 2, z, baseG); box(0.53, 0.6, 0.53, yel, x, Y0 + 0.3, z, baseG, false); collB.circles.push([x, z, 0.38]);
+  }
+  // luminarias del techo
+  const lights = [];
+  for (const z of [-38.6, -33.3, -28.1]) for (let x = B.x0 + 1.8; x < B.x1 - 1; x += 3.6) lights.push({ x, y: Y0 + H - 0.04, z, rot: 0, sx: 1.4, sy: 0.05, sz: 0.14 });
+  instanced(unitBox, new THREE.MeshBasicMaterial({ color: 0xfff4e2, toneMapped: false }), lights, { shadow: false, parent: baseG });
+  // núcleo del elevador (la cabina sube y baja con el jugador)
+  const cc = std(0xcfc9bf, 0.9);
+  const coreBox = (x0, z0, x1, z1) => { box(x1 - x0, H, z1 - z0, cc, (x0 + x1) / 2, Y0 + H / 2, (z0 + z1) / 2, baseG); addBoxB(x0, z0, x1, z1); };
+  coreBox(-7.3, -32.35, -6.85, B.z1); coreBox(-4.65, -32.35, -4.2, B.z1); coreBox(-6.85, CAB.z1 + 0.05, -4.65, B.z1);
+  coreBox(-6.85, -32.35, ELEVN.x - ELEVN.hw, CAB.z0); coreBox(ELEVN.x + ELEVN.hw, -32.35, -4.65, CAB.z0);
+  box(ELEVN.hw * 2, H - 2.45, 0.25, cc, ELEVN.x, Y0 + 2.45 + (H - 2.45) / 2, -32.22, baseG);
+  const ez = -32.4;
+  for (const s of [-1, 1]) box(0.1, 2.5, 0.1, frameBronze, ELEVN.x + s * (ELEVN.hw + 0.05), Y0 + 1.25, ez, baseG, false);
+  box(ELEVN.hw * 2 + 0.2, 0.12, 0.1, frameBronze, ELEVN.x, Y0 + 2.46, ez, baseG, false);
+  ipl(0.42, 0.21, sign('S', null, 0.42, 0.21, '#e3c992', '#121412'), ELEVN.x, Y0 + 2.75, ez - 0.06, 0, Math.PI, baseG);
+  box(0.12, 0.3, 0.03, steel, ELEVN.x + ELEVN.hw + 0.4, Y0 + 1.15, ez - 0.02, baseG, false);
+  ipl(2.4, 0.6, sign('ELEVADOR', 'Recepción · pisos 2 a PH · terraza', 2.4, 0.6, '#1e3a2a', '#f1ece2'), -7.31, Y0 + 1.75, -29.4, 0, -Math.PI / 2, baseG);
+  ipl(3.6, 0.85, sign('ESTACIONAMIENTO', 'Sótano · Terra Golf Living', 3.6, 0.85, '#1e3a2a', '#f1ece2'), B.x0 + 0.02, Y0 + 1.9, -33.3, 0, Math.PI / 2, baseG);
+  ipl(2.0, 0.42, sign('SALIDA ↑', null, 2.0, 0.42, '#ffffff', '#2f5a3c'), rcx, Y0 + H - 0.42, B.z0 + 0.03, 0, 0, baseG);
+  // autos estacionados
+  const colors = [0xe9e7e2, 0x2a2f36, 0x8b8f94, 0x7b2d26, 0x1f3550, 0xd8d2c4, 0x3b3f42];
+  [0, 2, 3, 5, 7, 9, 12].forEach((i, k) => { if (stallsA[i] != null) car(stallsA[i] + 1.35, -38.6, Math.PI, colors[k % 7], Y0, baseG, addBoxB); });
+  [1, 2, 4, 6, 8, 10, 13].forEach((i, k) => { if (stallsB[i] != null) car(stallsB[i] + 1.35, -28.0, 0, colors[(k + 3) % 7], Y0, baseG, addBoxB); });
+  baseG.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; });
+}
 
 // Concierge 24/7 detrás del mostrador
 const concierge = makeCharacter({ skin: 0x8d5a3b, shirt: 0x1f2b3d, pants: 0x1a1e26, shoe: 0x111111, hair: 0x15100c, noShades: true });
@@ -1601,9 +2001,11 @@ let modalOpen = false;
 
 addEventListener('keydown', (e) => {
   if (e.code === 'Tab') { e.preventDefault(); if (mode === 'play') enterDispo(); else if (mode === 'dispo') exitDispo(); return; }
+  if (e.code === 'Escape' && !todPanel.classList.contains('hidden') && !modalOpen && !depaOpen) { toggleTod(false); return; }
   if (e.code === 'Escape') { if (depaOpen) closeDepa(); else if (modalOpen) closeModal(); else if (mode === 'heli' && heli.cam) exitCam(); else if (mode === 'dispo') exitDispo(); else if (mode === 'golf') exitGolf(); return; }
   if (modalOpen || depaOpen) return;
   keys.add(e.code);
+  if (e.code === 'KeyT' && !e.repeat && (mode === 'play' || mode === 'heli')) { toggleTod(); return; }
   if (mode === 'heli') {
     if (e.code === 'Space') e.preventDefault();
     if (e.repeat) return;
@@ -1615,7 +2017,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') setZoom(heli.zoom / 1.25);
     return;
   }
-  if (mode === 'play' && /^(Digit|Numpad)[1-5]$/.test(e.code) && inCab(player.pos)) { const n = +e.code.slice(-1); rideTo(n === 1 ? 0 : n); return; }
+  if (mode === 'play' && /^(Digit|Numpad)[0-5]$/.test(e.code) && inCab(player.pos)) { const n = +e.code.slice(-1); rideTo(n === 0 ? -1 : n === 1 ? 0 : n); return; }
   if (mode === 'golf') { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) golfCharge(true); } return; }
   if (e.code === 'KeyE' && mode === 'play') doAction();
   if (e.code === 'KeyG' && mode === 'play') openGallery();
@@ -1709,6 +2111,7 @@ function blocked(x, z, r) {
   if (x < WORLD.x0 || x > WORLD.x1 || z < WORLD.z0 || z > WORLD.z1) return true;
   if (collSet !== colliders) { if (!inWalk(WALK[player.level], x, z, r)) return true; }
   else if (x > FOOT[0] - r && x < FOOT[2] + r && z > FOOT[1] - r && z < FOOT[3] + r && (r > 1 || !inWalk(WALK[0], x, z, r))) return true;
+  if (r > 1 && collSet === colliders && inRampXZ(x, z, r)) return true;   // el carrito no baja al sótano
   if (collSet === colliders && heli.state === 'parked') { const d = 2.3 + r; if ((x - heli.pos.x) ** 2 + (z - heli.pos.z) ** 2 < d * d) return true; }
   if (r > 1) { if (inPool(x, z, r + 0.15)) return true; }
   else if (collSet === colliders && poolFrontArc(x, z) && inPool(x, z, r + 1.75) && !inPool(x, z, -r)) return true;
@@ -1772,13 +2175,14 @@ function updateAction() {
     if (player.level !== 0) {
       if (!inCab(P)) cand(dd(ELEVN.x, CAB.z0 - 0.9), 1.6, { kind: 'cab', label: 'Tomar el elevador' });
       if (player.level === 4) for (const k of DESKS) cand(dd(k.x, k.z - 1.0), 1.3, { kind: 'sit', desk: k, label: 'Sentarte a trabajar' });
+      if (player.level === 3 && inRect(TERR_R, P)) cand(dd(JAC.x, JAC.z), 2.7, { kind: 'jacuzzi', label: 'Meterte al jacuzzi' });
     } else {
       cand(dd(cart.pos.x, cart.pos.z), 3.2, { kind: 'cart', label: 'Subirte al carrito de golf' });
       for (const m of markers) cand(dd(m.x, m.z), 2.6, { kind: 'render', label: `Ver render · ${m.name}`, m });
       if (player.wet) cand(0.5, 9, { kind: 'splash', label: 'Chapotear' });
       cand(dd(STAND.x + 1.1, STAND.z), 2.0, { kind: 'flyer', label: 'Tomar un flyer de Terra' });
       cand(dd(CDESK.x - 1.2, CDESK.z), 1.9, { kind: 'concierge', label: 'Hablar con el concierge' });
-      if (!inCab(P)) cand(dd(CAB.x1 + 0.9, ELEV.z), 1.6, { kind: 'cab', label: 'Tomar el elevador · Pisos 2 a PH' });
+      if (!inCab(P)) cand(dd(CAB.x1 + 0.9, ELEV.z), 1.6, { kind: 'cab', label: 'Tomar el elevador · Sótano, pisos y terraza' });
       if (heli.state === 'parked') cand(dd(heli.pos.x, heli.pos.z), 6, { kind: 'heli', label: 'Subirte al helicóptero' });
       cand(dd(TEE.x, TEE.z), 4, { kind: 'golf', label: `Jugar el hoyo 1 · Par ${PAR}` });
     }
@@ -1806,6 +2210,7 @@ function doAction() {
   else if (k === 'golf') startGolf();
   else if (k === 'splash') bigSplash();
   else if (k === 'sit') sitAt(action.desk);
+  else if (k === 'jacuzzi') enterJacuzzi();
   else if (k === 'standUp') standUp();
 }
 function enterCart() {
@@ -2000,7 +2405,9 @@ function updateFollowCam(dt) {
   if (hit && !room) dist = Math.max(1.2, hit.distance - 0.4);
   const want = tgt.clone().addScaledVector(off, dist);
   if (room) { want.x = clamp(want.x, room[0], room[3]); want.y = clamp(want.y, room[1], room[4]); want.z = clamp(want.z, room[2], room[5]); }
-  else want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.4);
+  else want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.4, player.level === 3 ? player.pos.y + 0.5 : -99);
+  // en la terraza la cámara se queda bajo la pérgola para no taparse con las duelas
+  if (player.level === 3 && player.pos.z > 24 && want.x > 11.3 && want.x < 24.1 && want.z > 24.9 && want.z < 32.1) want.y = Math.min(want.y, TERR.y + 2.55);
   camera.position.lerp(want, 1 - Math.exp(-dt * 12));
   camLook.lerp(tgt, 1 - Math.exp(-dt * 14));
   camera.lookAt(camLook);
@@ -2050,6 +2457,11 @@ function updatePlayer(dt) {
   if (player.speed > 0.05) {
     const dir = new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
     tryMove(player.pos, dir.x * player.speed * dt, dir.z * player.speed * dt, 0.35);
+  }
+  // a media rampa se cambia del nivel de la plaza al del sótano
+  if (inRampXZ(player.pos.x, player.pos.z, 0.6)) {
+    if (player.level === 0 && player.pos.z > RAMP_SW) { player.level = -1; collSet = collB; showBanner('Estacionamiento', 'Sótano'); }
+    else if (player.level === -1 && player.pos.z < RAMP_SW) { player.level = 0; collSet = colliders; }
   }
   const ground = groundAt(player.pos.x, player.pos.z);
   player.vy -= 16 * dt; player.pos.y += player.vy * dt;
@@ -2168,22 +2580,38 @@ const WALK = {
 };
 for (const l of [2, 3, 4, 5]) WALK[l] = [HALL_R, CAB_R, [ELEVN.x - 0.75, HALL.z1 - 1.5, ELEVN.x + 0.75, CAB.z0 + 1.4]];
 WALK[4].push(COWORK_R, [CW_DOOR.x - 0.75, HALL.z1 - 1.5, CW_DOOR.x + 0.75, COWORK.z0 + 1.5]);
+// sótano (nivel −1): estacionamiento, rampa y elevador
+const BASE_R = [BASE.x0 + 0.15, BASE.z0 + 0.15, BASE.x1 - 0.15, BASE.z1 - 0.15];
+WALK[-1] = [BASE_R, [RAMP.x0 + 0.02, RAMP.z0 - 0.3, RAMP.x1 - 0.02, BASE.z0 + 1.6], CAB_R, [ELEVN.x - 0.75, CAB.z0 - 1.5, ELEVN.x + 0.75, CAB.z0 + 1.4]];
+// nivel 3: pasillo, pasarela, escalera y terraza con jacuzzi del ala oriente
+const CORR_R = [CORR.x0 + 0.08, HALL.z1 - 1.3, CORR.x1 - 0.08, BZ + 0.3];
+const TERR_R = [TERR.x0 + 0.1, TERR.z0 + 0.05, TERR.x1 - 0.05, TERR.z1 - 0.05];
+WALK[3].push(CORR_R, [CORR.x0 + 0.08, BZ - 0.6, CORR.x1 - 0.08, STAIR.z1 + 0.95], [CORR.x0 + 0.08, STAIR.z1 - 0.2, 12.5, 27.45], TERR_R);
+collUp.boxes.push([JAC.x - 1.5, JAC.z - 1.5, JAC.x + 1.5, JAC.z + 1.5], [9.35, 27.7, 10.25, 36.9], [9.6, 36.65, 19.6, 37.55],
+  [13.2, 33.2, 14.0, 35.2], [15.8, 33.2, 16.6, 35.2], [16.5, 27.95, 18.7, 28.85]);
+collUp.circles.push([12, 31.4, 0.3], [23.4, 31.4, 0.3]);
 function inWalk(list, x, z, r) { for (const q of list) if (x > q[0] + r && x < q[2] - r && z > q[1] + r && z < q[3] - r) return true; return false; }
 const ROOMS = { 0: [[CAB_R, CAB_H], [LOBBY_R, LOBBY.h], [WALK[0][5], HALL_H], [WALK[0][6], HALL_H]], 4: [[CAB_R, CAB_H], [COWORK_R, 3.2], [HALL_R, HALL_H]] };
 for (const l of [2, 3, 5]) ROOMS[l] = [[CAB_R, CAB_H], [HALL_R, HALL_H]];
+ROOMS[3].push([CORR_R, HALL_H]); ROOMS[-1] = [[CAB_R, CAB_H], [BASE_R, BASE_H]];
 const rectDist = (q, x, z) => Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - z, 0, z - q[3]));
 const inRect = (q, p) => p.x > q[0] && p.x < q[2] && p.z > q[1] && p.z < q[3];
 function roomOf(p) {
   if (cart.occupied) return null;
   const l = player.level;
   if (l === 0 && !(p.x > FOOT[0] && p.x < FOOT[2] && p.z > FOOT[1] && p.z < FOOT[3])) return null;
+  if (l === -1 && p.z < BASE.z0 + 0.3) return null;   // en la rampa: al aire libre
+  if (l === 3 && p.z > BZ - 0.25) return null;        // en la pasarela y la terraza
   let best = ROOMS[l][0], bd = 1e9;
   for (const r of ROOMS[l]) { const d = rectDist(r[0], p.x, p.z); if (d < bd) { bd = d; best = r; } }
   const [q, h] = best, y0 = floorY(l);
   return [q[0] + 0.2, y0 + 0.35, q[1] + 0.2, q[2] - 0.2, y0 + h - 0.2, q[3] - 0.2];
 }
 function groundAt(x, z) {
+  if (player.level === -1) return z < BASE.z0 ? rampY(z) : BASE_Y;
+  if (player.level === 3 && z > BZ - 0.3) return terraceY(z);
   if (player.level !== 0) return floorY(player.level);
+  if (inRampXZ(x, z)) return rampY(z);
   if (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 7.2) return PAD_Y;
   if (inPool(x, z, -0.15)) return POOL_FLOOR;
   return heightAt(x, z);
@@ -2194,12 +2622,12 @@ const inCab = (p) => inRect(CAB_R, p);
 let busy = false, ride = null, paused = false;
 const fadeEl = $('#fade');
 const elevPanel = $('#elevPanel');
-$('#elevBtns').innerHTML = [...FLOORS].reverse().map((l) => `<button data-l="${l}"><b>${FLOOR_NAME[l]}</b><span>${FLOOR_SUB[l]}</span></button>`).join('');
+$('#elevBtns').innerHTML = [...ELEV_L].reverse().map((l) => `<button data-l="${l}"><b>${FLOOR_NAME[l]}</b><span>${FLOOR_SUB[l]}</span></button>`).join('');
 elevPanel.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => rideTo(+b.dataset.l)));
 function updateElevPanel(showL) {
   const cur = showL ?? player.level;
   $('#elevNow').textContent = FLOOR_NAME[cur];
-  $('#elevSub').textContent = ride ? (FLOORS.indexOf(ride.to) > FLOORS.indexOf(ride.from) ? 'Subiendo…' : 'Bajando…') : FLOOR_SUB[cur];
+  $('#elevSub').textContent = ride ? (ELEV_L.indexOf(ride.to) > ELEV_L.indexOf(ride.from) ? 'Subiendo…' : 'Bajando…') : FLOOR_SUB[cur];
   elevPanel.querySelectorAll('[data-l]').forEach((b) => {
     const l = +b.dataset.l;
     b.classList.toggle('on', !ride && l === player.level); b.classList.toggle('dest', !!ride && l === ride.to); b.disabled = !!ride;
@@ -2215,7 +2643,7 @@ function enterCab() {
 function rideTo(l) {
   if (ride || busy || l === player.level || !inCab(player.pos) || mode !== 'play') return;
   ride = { from: player.level, to: l, t: 0, moved: false };
-  ride.travel = 1.1 + 0.45 * Math.abs(FLOORS.indexOf(l) - FLOORS.indexOf(player.level));
+  ride.travel = 1.1 + 0.45 * Math.abs(ELEV_L.indexOf(l) - ELEV_L.indexOf(player.level));
   busy = true; keys.clear(); player.speed = 0; input.x = input.y = 0;
   updateElevPanel();
 }
@@ -2224,7 +2652,7 @@ function updateRide(dt) {
   const r = ride; r.t += dt;
   const tm = r.t - 0.75;
   if (tm > 0 && tm < r.travel) {
-    const k = tm / r.travel, lab = FLOORS[Math.round(lerp(FLOORS.indexOf(r.from), FLOORS.indexOf(r.to), smooth(0, 1, k)))];
+    const k = tm / r.travel, lab = ELEV_L[Math.round(lerp(ELEV_L.indexOf(r.from), ELEV_L.indexOf(r.to), smooth(0, 1, k)))];
     if (cabShow.userData.label !== FLOOR_NAME[lab]) { setCabLabel(lab); updateElevPanel(lab); }
     camera.position.y += Math.sin(r.t * 38) * 0.003;
     if (!r.moved && k >= 0.5) {
@@ -2237,7 +2665,7 @@ function updateRide(dt) {
   }
   if (r.t > 0.75 + r.travel + 0.7) {
     ride = null; busy = false; setCabLabel(r.to); updateElevPanel();
-    const t = r.to === 0 ? ['Recepción', 'Concierge 24/7'] : r.to === 5 ? ['Penthouses', 'Nivel 5'] : [`Nivel ${r.to}`, r.to === 4 ? 'Co-work · Torre B' : 'Departamentos'];
+    const t = r.to === 0 ? ['Recepción', 'Concierge 24/7'] : r.to === -1 ? ['Estacionamiento', 'Sótano'] : r.to === 3 ? ['Nivel 3', 'Pasillo a la terraza con jacuzzi'] : r.to === 5 ? ['Penthouses', 'Nivel 5'] : [`Nivel ${r.to}`, r.to === 4 ? 'Co-work · Torre B' : 'Departamentos'];
     showBanner(t[0], t[1]);
     if (r.to === 4) complete('cowork');
   }
@@ -2364,6 +2792,7 @@ function heliClear(x, z) {
   return !inPool(x, z, 3);
 }
 function canLand(x, z) {
+  if (inRampXZ(x, z, 3)) return false;
   if (Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < 6) return true;
   return !insideProperty(x, z, 3) && !nearNeighbors(x, z, 2) && !inLot(x, z, 2) && x > WORLD.x0 + 8 && x < WORLD.x1 - 8 && z > WORLD.z0 + 8 && z < WORLD.z1 - 8 && heliClear(x, z);
 }
@@ -2581,14 +3010,26 @@ function sitAt(k) {
   player.sit = k; player.speed = 0; complete('cowork');
   toast('Wi-Fi 24/7', 'Ya estás conectado');
 }
+function enterJacuzzi() {
+  player.sit = { jac: true }; player.speed = 0; complete('jacuzzi');
+  toast('Jacuzzi con vista al golf', 'Terraza del ala oriente · nivel 3');
+}
 function standUp() {
   const k = player.sit; player.sit = null;
-  player.pos.set(k.x, L4_Y, k.z - 1.55); player.yaw = Math.PI;
+  if (k.jac) { player.pos.set(JAC.x, TERR.y, JAC.z - 2.1); player.yaw = 0; }
+  else { player.pos.set(k.x, L4_Y, k.z - 1.55); player.yaw = Math.PI; }
   resetPose();
 }
 function updateSit() {
   if (Math.hypot(input.x, input.y) > 0.4) return standUp();
   const k = player.sit;
+  if (k.jac) {   // sentado en el jacuzzi, mirando al campo de golf
+    hero.root.position.set(JAC.x, TERR.y - 0.26, JAC.z + 0.25); hero.root.rotation.y = 0;
+    hero.legL.rotation.set(-1.5, 0, 0.12); hero.legR.rotation.set(-1.5, 0, -0.12);
+    hero.body.position.y = Math.sin(elapsed * 1.3) * 0.015; hero.body.rotation.x = -0.12;
+    hero.armL.rotation.set(-0.1, 0, -1.35); hero.armR.rotation.set(-0.1, 0, 1.35);
+    return;
+  }
   hero.root.position.set(k.x, L4_Y - 0.43, k.z - 0.9); hero.root.rotation.y = 0;
   hero.legL.rotation.set(-1.5, 0, 0); hero.legR.rotation.set(-1.5, 0, 0);
   hero.body.position.y = 0; hero.body.rotation.x = 0;
@@ -2600,13 +3041,15 @@ function resetPose() {
   hero.armL.rotation.z = -0.08; hero.armR.rotation.z = 0.08;
   hero.body.rotation.set(0, 0, 0); hero.body.position.y = 0;
 }
-let npcWaved = false, npcWaveT = 0;
+let npcWaved = false, npcWaveT = 0, terrSeen = false;
 function updateInterior(dt) {
   const P = player.pos;
   lobbyG.visible = mode !== 'dispo' && player.level === 0 && Math.hypot(P.x, P.z - (LOBBY.z0 + LOBBY.z1) / 2) < 70;
   coworkG.visible = player.level === 4 && mode !== 'dispo';
   for (const l of FLOORS) floorG[l].visible = mode !== 'dispo' && (l === 0 ? lobbyG.visible : player.level === l);
   cabG.visible = mode !== 'dispo' && mode !== 'heli' && (player.level !== 0 || lobbyG.visible);
+  baseG.visible = mode !== 'dispo' && (player.level === -1 || camera.position.distanceTo(RAMP_C) < 50);
+  if (player.level === 3 && !terrSeen && inRect(TERR_R, P)) { terrSeen = true; showBanner('Terraza con jacuzzi', 'Vista al campo de golf'); }
   const indoors = mode === 'play' && player.level !== 0 && !!roomOf(P);
   if ((nucleo.material[0] === HIDE) !== indoors) { nucleo.material[0] = indoors ? HIDE : nucleoSides[0]; nucleo.material[1] = indoors ? HIDE : nucleoSides[1]; }
   if (!ride) cabG.position.y = floorY(player.level);
@@ -2982,6 +3425,12 @@ function tick() {
 }
 function frame(dt) {
   elapsed += dt;
+  updateTod(dt);
+  // adentro (recepción, pasillos, sótano) la luz es artificial aunque afuera sea de noche
+  const ind = mode === 'play' && roomOf(player.pos) ? 1 : 0;
+  TOD.ind = lerp(TOD.ind, ind, 1 - Math.exp(-dt * 5));
+  hemi.intensity = lerp(TOD.hemiI, Math.max(TOD.hemiI, 1.45), TOD.ind);
+  hemi.color.copy(skyC).lerp(warmC, TOD.ind * (1 - clamp(TOD.hemiI / 1.55, 0, 1)));
   skyUniforms.uTime.value = elapsed; beamMat.uniforms.uTime.value = elapsed;
   for (const u of waterUniforms) u.uTime.value = elapsed;
   flagMesh.rotation.y = Math.sin(elapsed * 2.3) * 0.25 + 0.3;
@@ -3028,11 +3477,41 @@ function frame(dt) {
 
   // sol y sombras siguen al jugador
   const focus = mode === 'play' ? player.pos : mode === 'heli' ? heliFocus() : mode === 'golf' ? golf.ball : new V3(0, 0, 0);
-  sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 120);
+  sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(LIGHT_DIR, 120);
   sky.position.copy(camera.position);
 
   if ((mode === 'play' || mode === 'heli') && (mmTick++ % 2 === 0)) drawMinimap();
   renderView();
+}
+
+/* =========================================================================
+   Hora del día: panel con deslizador, momentos del día y time-lapse
+   ========================================================================= */
+const todPanel = $('#todPanel'), todRange = $('#todRange'), todPlay = $('#todPlay');
+const fmtH = (h) => { h = ((h % 24) + 24) % 24; let H = Math.floor(h), m = Math.round((h - H) * 60); if (m === 60) { H = (H + 1) % 24; m = 0; } return `${H}:${String(m).padStart(2, '0')}`; };
+$('#todSun').textContent = `Hoy en Mazatlán: amanecer ${fmtH(SUNRISE)} · atardecer ${fmtH(SUNSET)}`;
+const TOD_PRESETS = { sunrise: SUNRISE + 0.3, noon: SOLAR_NOON, sunset: SUNSET - 0.2, night: 21.5 };
+function todPhase() {
+  const e = TOD.el, am = TOD.h < 12;
+  return e > 12 ? (am ? 'Mañana' : 'Tarde') : e > -1 ? (am ? 'Amanecer' : 'Atardecer') : e > -10 ? (am ? 'Alba' : 'Crepúsculo') : 'Noche';
+}
+function syncTodUI() { todRange.value = TOD.h; $('#todTime').textContent = fmtH(TOD.h); $('#todPhase').textContent = todPhase(); }
+function setTod(h) { TOD.h = ((h % 24) + 24) % 24; TOD.dirty = true; }
+function setPlay(on) { TOD.play = on; todPlay.textContent = on ? '❚❚ Pausar' : '▶ Ver pasar el día'; todPlay.classList.toggle('on', on); }
+function toggleTod(show = todPanel.classList.contains('hidden')) { todPanel.classList.toggle('hidden', !show); if (show) syncTodUI(); }
+todRange.addEventListener('input', () => { TOD.target = null; TOD.touched = true; setPlay(false); setTod(+todRange.value); syncTodUI(); });
+$('#todClose').addEventListener('click', () => toggleTod(false));
+$('#btnTod').addEventListener('click', () => toggleTod());
+$('#hTod').addEventListener('click', () => toggleTod());
+todPanel.querySelectorAll('[data-tod]').forEach((b) => b.addEventListener('click', () => { setPlay(false); TOD.touched = true; TOD.target = TOD_PRESETS[b.dataset.tod]; }));
+todPlay.addEventListener('click', () => { TOD.target = null; TOD.touched = true; setPlay(!TOD.play); });
+function updateTod(dt) {
+  if (TOD.target != null) {   // siempre hacia adelante, como un time-lapse
+    const d = (((TOD.target - TOD.h) % 24) + 24) % 24;
+    if (d < 0.01 || d > 23.99) { setTod(TOD.target); TOD.target = null; } else setTod(TOD.h + Math.min(d, dt * Math.max(2.5, d * 2.2)));
+  } else if (TOD.play) setTod(TOD.h + dt / 3);   // una hora cada 3 segundos
+  if (TOD.dirty) { applyTOD(); if (!todPanel.classList.contains('hidden')) syncTodUI(); }
+  if (TOD.touched && TOD.h > 12 && TOD.el > -3 && TOD.el < 4) { TOD.sunsetT += dt; if (TOD.sunsetT > 1.2) complete('atardecer'); } else TOD.sunsetT = 0;
 }
 
 /* =========================================================================
