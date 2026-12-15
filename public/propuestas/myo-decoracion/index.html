@@ -53,8 +53,8 @@ a{color:var(--gold2)}
 .hero h1{max-width:15ch}
 .hero .sub{font-size:18px;color:var(--soft);max-width:44ch;margin-top:20px}
 .place{font-size:14px;color:var(--gold2);font-weight:600;margin-bottom:16px}
-.hero figure{margin:0;position:relative}
-.hero figure img{width:100%;height:100%;object-fit:cover}
+.hero figure{margin:0;position:relative;overflow:hidden}
+.hero figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
 .hero figcaption{position:absolute;left:16px;bottom:16px;background:rgba(13,59,44,.82);padding:6px 12px;border-radius:999px;font-size:13px}
 nav.scroll{display:flex;gap:8px;padding:14px max(5vw,18px);background:var(--g2);border-block:1px solid var(--g3)}
 nav.scroll a{flex:none;color:var(--cream);text-decoration:none;font-size:14px;padding:10px 14px;border-radius:999px;border:1px solid var(--g3)}
@@ -231,7 +231,7 @@ footer{padding:26px max(5vw,18px) 40px;font-size:13px;color:var(--soft);text-ali
  nav.scroll{display:none}
  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .band,.r,.plan,.fact,.phone,.col,.k{break-inside:avoid}
- .hero{min-height:0}
+ .hero{min-height:640px}
 }
 </style>
 </head>
@@ -301,7 +301,7 @@ footer{padding:26px max(5vw,18px) 40px;font-size:13px;color:var(--soft);text-ali
         <article class="r"><img src="assets/pisos.jpg" alt="Recámara con piso laminado" loading="lazy"><div><h3>Que ninguna cotización se enfríe</h3><p>Recordatorio un día antes de la visita y tres seguimientos personalizados a quien recibió cotización y no ha respondido.</p></div></article>
         <article class="r"><img src="assets/follajes.jpg" alt="Jardín vertical junto a una alberca" loading="lazy"><div><h3>Que los encuentren en Google</h3><p>Alta y verificación de su ficha en Google Maps con fotos, horario y servicios, y reseñas de clientes al terminar cada instalación.</p></div></article>
       </div>
-      <p class="note"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e3c77d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span><b>El agente de IA no da precios.</b> Atiende, pregunta y entrega cada oportunidad lista al asesor de MyO. Los precios, la medición y la venta siguen en sus manos.</span></p>
+      <p class="note"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e3c77d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span><b>El agente se entrena con la información concreta de su negocio.</b> Será uno más de su equipo: responde con la información que ustedes le den.</span></p>
     </div>
   </section>
 
