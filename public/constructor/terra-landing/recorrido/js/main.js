@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ENV } from './entorno-data.js';
 import {
   UNITS, HOTSPOTS, MISSIONS, ZONES, FACADE_PX, STATUS_LABEL, STATUS_COLOR,
   fmtMXN, unitTitle, unitSub, unitWa, WA_GENERAL, WA_VISITA, AS_OF, waLink, WHATSAPP, POIS, poiMaps,
@@ -288,38 +289,77 @@ function accessY(x, z) {
   return lerp(0, PLZ, clamp((z - PLAZA.z0) / (PLAZA.apron - PLAZA.z0), 0, 1));
 }
 const surfY = (x, z) => accessY(x, z) ?? heightAt(x, z);
-/* Entorno según la vista satelital (Google Maps, dic 2026). El desarrollo mira al suroeste:
-   −z = noreste (C. del Flamenco y Av. del Delfín), +z = suroeste (campo de golf),
-   −x = noroeste (Green Drive), +x = sureste (edificio largo y Mazatlán International Center). */
+/* Orientación: el desarrollo mira al suroeste. −z = noreste (Privada del Pelícano detrás del acceso y, más allá,
+   Av. del Delfín y el Centro de Convenciones), +z = suroeste (campo de golf), −x = noroeste, +x = sureste.
+   El entorno lejano sale de datos abiertos (js/entorno-data.js), ubicado con el pin de Terra en Google Maps. */
 const GREEN = { x: 4, z: 196, r: 13 };   // hoyo 1: sale junto a la salida al campo por el pasillo derecho (poniente)
 const TEE = { x: -34, z: 60 };
 const FAIRWAY = [[-34, 60], [-30, 96], [-20, 130], [-8, 164], [4, 196]];
-const HOLE_W = { tee: { x: -128, z: -4 }, green: { x: -54, z: 146, r: 12 }, fairway: [[-128, -4], [-112, 40], [-86, 86], [-62, 128], [-54, 146]] };   // hoyo vecino, sale junto a Green Drive
 const CARTPATH = [[-30.5, 44], [-40, 72], [-48, 104], [-44, 134], [-32, 166], [-20, 188], [-4, 214]];   // sale del pasillo derecho
 const CARTPATH2 = [[-30.5, 44], [0, 66], [50, 60], [120, 48], [168, 24], [232, 6]];
 const HOLE2 = { tee: { x: 172, z: -8 }, green: { x: 300, z: 104, r: 14 }, fairway: [[172, -8], [205, 20], [245, 52], [282, 86], [300, 104]] };
-const FAR_FAIRWAYS = [[[-390, 160], [-300, 236], [-200, 336], [-96, 428], [-20, 470]], [[410, -50], [462, 4], [520, 64]]];
-const BUNKERS = [[30, 169, 7, 4, 0.5], [-18, 208, 6, 3.5, -0.3], [-100, 62, 8, 4, 1.1], [-58, 122, 6, 3.5, 0.9],
-  [229, 75, 8, 4, 0.7], [314, 90, 6, 3.5, -0.4], [-250, 292, 7, 4, 0.6], [-120, 410, 6, 3.5, 0.2]];
-const FLAMENCO_Z = -77;                                            // C. del Flamenco, detrás del acceso
-const WEST_ST = [[-250, 62], [-186, 126], [-81, 233], [30, 333], [130, 425]];   // fraccionamiento al poniente del golf
-const DELFIN = [[-520, -196], [920, -240]];                         // Av. del Delfín (dos cuerpos con camellón)
-const MIC = { x: 249, z: -458, w: 220, d: 120, h: 26 };            // Mazatlán International Center
-const MIC_PLAZA = { x: 305, z: -333, r: 50 };
+const BUNKERS = [[30, 169, 7, 4, 0.5], [-18, 208, 6, 3.5, -0.3], [229, 75, 8, 4, 0.7], [314, 90, 6, 3.5, -0.4]];
+const FLAMENCO_Z = -77;                                            // Privada del Pelícano, detrás del acceso
 const FAR_Y = -0.6 - DROP, FAR_GROUND = FAR_Y - 0.2;               // nivel del suelo lejano
+/* Entorno real (OpenStreetMap y Overture Maps): de decímetros a metros */
+const dec = (a, o = 0) => { const p = []; for (let i = o; i < a.length; i += 2) p.push([a[i] / 10, a[i + 1] / 10]); return p; };
+const ROAD_W = { a: 14, b: 11, c: 9, d: 7, e: 4.5, f: 3.5, g: 2 };
+const ROADS = Object.entries(ENV.roads).flatMap(([c, list]) => list.map((a) => ({ c, w: ROAD_W[c], pts: dec(a) })));
+const AREAS = Object.fromEntries(Object.entries(ENV.areas).map(([k, list]) => [k, list.map((a) => dec(a))]));
+const BLD = ENV.bld.map((a, i) => ({ h: a[0] / 10, pts: dec(a, 1), mic: i === ENV.mic }));
+for (const b of BLD) { let x = 0, z = 0; for (const q of b.pts) { x += q[0]; z += q[1]; } b.x = x / b.pts.length; b.z = z / b.pts.length;
+  b.x0 = Math.min(...b.pts.map((q) => q[0])); b.x1 = Math.max(...b.pts.map((q) => q[0])); b.z0 = Math.min(...b.pts.map((q) => q[1])); b.z1 = Math.max(...b.pts.map((q) => q[1])); }
+const inNear = (x, z) => Math.abs(x) < 199 && Math.abs(z - 45) < 199;
+/* Rejillas de ocupación pintadas en canvas: calles y edificios. La cercana (2 m) aplana el terreno bajo calles y casas
+   y evita árboles encima; la lejana (5 m) acomoda el arbolado del suelo lejano. */
+function occGrid(x0, z0, size, cell, draw, blur = 0) {
+  const n = Math.round(size / cell), c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'), X = (x) => (x - x0) / cell, Z = (z) => (z - z0) / cell;
+  g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
+  const line = (pts, w) => { g.lineWidth = w / cell; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
+  const poly = (pts, m = 0) => { g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill(); if (m) { g.lineWidth = m * 2 / cell; g.stroke(); } };
+  draw(line, poly);
+  const d = g.getImageData(0, 0, n, n).data; let v = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) v[i] = d[i * 4 + 3] / 255;
+  for (let pass = 0; pass < 2 && blur; pass++) {   // desenfoque de caja (horizontal y vertical) para bordes suaves
+    const o = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0, k = 0; for (let t = -blur; t <= blur; t++) { const ii = i + t; if (ii >= 0 && ii < n) { s += v[j * n + ii]; k++; } } o[j * n + i] = s / k; }
+    const o2 = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0, k = 0; for (let t = -blur; t <= blur; t++) { const jj = j + t; if (jj >= 0 && jj < n) { s += o[jj * n + i]; k++; } } o2[j * n + i] = s / k; }
+    v = o2;
+  }
+  return (x, z) => {
+    const fx = (x - x0) / cell - 0.5, fz = (z - z0) / cell - 0.5, i = Math.floor(fx), j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= n - 1 || j >= n - 1) return 0;
+    const a = fx - i, b = fz - j, at = (ii, jj) => v[jj * n + ii];
+    return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+  };
+}
+const flatW = occGrid(-200, -155, 400, 2, (line, poly) => {        // el golf se aplana bajo calles y lotes del vecindario
+  for (const r of ROADS) if (r.c !== 'g') line(r.pts, r.w + 10);
+  for (const b of BLD) if (b.x1 > -210 && b.x0 < 210 && b.z1 > -165 && b.z0 < 255) poly(b.pts, 6);
+}, 3);
+const busyNear = occGrid(-200, -155, 400, 2, (line, poly) => {
+  for (const r of ROADS) line(r.pts, r.w + (r.c === 'g' ? 2 : 4));
+  for (const b of BLD) if (b.x1 > -210 && b.x0 < 210 && b.z1 > -165 && b.z0 < 255) poly(b.pts, 3);
+});
+const busyFar = occGrid(-1300, -1255, 2600, 5, (line, poly) => {
+  for (const r of ROADS) line(r.pts, r.w + 6);
+  for (const b of BLD) poly(b.pts, 4);
+  for (const k of ['water', 'pool', 'pitch', 'parking', 'fairway', 'green', 'bunker']) for (const a of AREAS[k] || []) poly(a, 2);
+});
 
 function golfNoise(x, z) { return 1.8 * Math.sin(x * 0.031 + 1.3) * Math.cos(z * 0.026 + 0.4) + 0.8 * Math.sin(x * 0.067 + z * 0.043 + 2) + 0.45 * Math.cos(z * 0.085 - x * 0.031); }
 // Talud hacia el golf: frente a la alberca empieza justo después del borde infinito
 function dropAt(x, z) { const z0 = 44 - 3.2 * (1 - smooth(8.5, 12.5, Math.abs(x - POOL.x))); return DROP * smooth(z0, z0 + 4.5, z); }
 function rawH(x, z) {
   const dx = Math.max((z < 36 ? -92 : -60) - x, 0, x - 60), dz = Math.max(-72 - z, 0, z - 46);   // al poniente sigue plano: vecinos
-  return (golfNoise(x, z) + 1.0) * smooth(0, 26, Math.hypot(dx, dz)) - dropAt(x, z);
+  return (golfNoise(x, z) + 1.0) * smooth(0, 26, Math.hypot(dx, dz)) * (1 - Math.min(1, flatW(x, z) * 1.6)) - dropAt(x, z);
 }
 const GREEN_H = rawH(GREEN.x, GREEN.z);
 function heightAt(x, z) {
   let h = rawH(x, z);
   h = lerp(0, h, smooth(7, 22, Math.abs(z - FLAMENCO_Z)));                 // C. del Flamenco al nivel del acceso
-  h = lerp(-2.6, h, smooth(26, 44, distToPath(x, z, WEST_ST)));            // calle y lotes del fraccionamiento poniente
   const gd = Math.hypot(x - GREEN.x, z - GREEN.z);
   h = lerp(GREEN_H, h, smooth(GREEN.r, GREEN.r + 12, gd));
   const e = Math.max(Math.abs(x), Math.abs(z - 45)) / 200;                 // el borde baja al suelo lejano
@@ -359,19 +399,6 @@ function layer(main, shape, base, stripe, stripeW, angle) {
   g.restore();
   main.drawImage(c, 0, 0);
 }
-// Casas del fraccionamiento poniente: lotes a ambos lados de la calle, algunos todavía baldíos
-const WEST_HOUSES = [];
-{
-  const rr = mulberry32(4242);
-  for (let i = 0; i < WEST_ST.length - 1; i++) {
-    const [ax, az] = WEST_ST[i], [bx, bz] = WEST_ST[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
-    for (let t = 10; t < L - 6; t += 19) for (const side of [-1, 1]) {
-      if (rr() < 0.28) continue;
-      const x = ax + ux * t - uz * side * 16, z = az + uz * t + ux * side * 16;
-      WEST_HOUSES.push({ x, z, rot: Math.atan2(uz * side, -ux * side), w: 10 + rr() * 3, d: 11 + rr() * 3, v: (rr() * 4) | 0, pool: rr() < 0.45, k: rr() });
-    }
-  }
-}
 function stripes(g, size, shape, base, stripe, w, angle) {
   const c = document.createElement('canvas'); c.width = c.height = size; const k = c.getContext('2d');
   k.fillStyle = base; k.strokeStyle = base; shape(k);
@@ -389,39 +416,41 @@ function paintWorld(g, X, Z, S, size) {
   g.fillStyle = '#58783a'; g.fillRect(0, 0, size, size);
   // manchones de pasto seco y de matorral, como en la imagen satelital
   const rr = mulberry32(77);
-  for (let i = 0; i < 300; i++) {
-    const x = -700 + rr() * 1600, z = -900 + rr() * 1600, dry = rr() < 0.5;
+  for (let i = 0; i < 760; i++) {
+    const x = -1300 + rr() * 2600, z = -1255 + rr() * 2600, dry = rr() < 0.5;
     for (let k = 0; k < 7; k++) { const a = 5 + rr() * 16;
       g.fillStyle = dry ? 'rgba(160,142,96,.16)' : 'rgba(58,86,36,.2)'; ell(g, x + (rr() - 0.5) * 50, z + (rr() - 0.5) * 50, a, a * (0.5 + rr() * 0.5), rr() * 3); }
   }
-  // campo de golf: rough, fairways con franjas de corte, tees, greens, bunkers y camino de carritos
-  const fws = [FAIRWAY, HOLE2.fairway, HOLE_W.fairway, ...FAR_FAIRWAYS];
+  // áreas reales (OSM): pasto, campos de golf, lagos, albercas, canchas y estacionamientos
+  const poly = (pts) => { g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); };
+  const fillA = (k, c) => { g.fillStyle = c; for (const a of AREAS[k] || []) { poly(a); g.fill(); } };
+  const stripeA = (k, base, stripe, w, ang) => { for (const a of AREAS[k] || []) {
+    g.save(); poly(a); g.fillStyle = base; g.fill(); g.clip(); g.translate(X(a[0][0]), Z(a[0][1])); g.rotate(ang); g.fillStyle = stripe;
+    for (let i = -900; i < 900; i += w * 2) g.fillRect(i * S, -900 * S, w * S, 1800 * S); g.restore(); } };
+  fillA('grass', '#6c9446'); fillA('rough', '#5f893b');
+  stripeA('fairway', '#6ea842', '#79b24c', 5, 0.6); stripeA('green', '#86c157', '#90c960', 1.4, 0.9);
+  g.strokeStyle = 'rgba(120,100,60,.5)'; g.lineWidth = Math.max(1, 0.5 * S); fillA('bunker', '#e6d6a8');
+  g.strokeStyle = '#8db0a6'; g.lineWidth = 3 * S; g.lineCap = 'round'; for (const a of AREAS.waterway || []) { path(g, a); g.stroke(); }
+  g.fillStyle = '#9db08a'; for (const a of AREAS.water || []) { poly(a); g.lineWidth = 3 * S; g.strokeStyle = '#c7b98f'; g.stroke(); g.fill(); }
+  fillA('water', '#4f8ea4'); fillA('pool', '#4fb7c4'); fillA('pitch', '#5d9a4a'); fillA('parking', '#8f8b83');
+  // campo de golf del recorrido: rough, fairways con franjas de corte, tees, greens, bunkers y camino de carritos
+  const fws = [FAIRWAY, HOLE2.fairway];
   g.strokeStyle = '#5f893b'; for (const fw of fws) stroke(g, fw, 74);
   for (const fw of fws) stripes(g, size, (k) => stroke(k, fw, 34), '#6ea842', '#79b24c', 5 * S, 0.6);
-  for (const t of [TEE, HOLE2.tee, HOLE_W.tee]) stripes(g, size, (k) => { k.beginPath(); k.arc(X(t.x), Z(t.z), 6 * S, 0, 7); k.fill(); }, '#80b955', '#89c05c', 1.2 * S, 0);
-  for (const gr of [GREEN, HOLE2.green, HOLE_W.green]) stripes(g, size, (k) => ell(k, gr.x, gr.z, gr.r, gr.r * 0.85, 0.3), '#86c157', '#90c960', 1.4 * S, 0.9);
+  for (const t of [TEE, HOLE2.tee]) stripes(g, size, (k) => { k.beginPath(); k.arc(X(t.x), Z(t.z), 6 * S, 0, 7); k.fill(); }, '#80b955', '#89c05c', 1.2 * S, 0);
+  for (const gr of [GREEN, HOLE2.green]) stripes(g, size, (k) => ell(k, gr.x, gr.z, gr.r, gr.r * 0.85, 0.3), '#86c157', '#90c960', 1.4 * S, 0.9);
   g.fillStyle = '#e6d6a8'; g.strokeStyle = 'rgba(120,100,60,.5)'; g.lineWidth = Math.max(1, 0.5 * S);
   for (const [x, z, a, b2, r] of BUNKERS) { ell(g, x, z, a, b2, r); g.stroke(); }
   g.strokeStyle = '#cdc5b0'; stroke(g, CARTPATH, 2.6); stroke(g, CARTPATH2, 2.6);
-  // calles con banqueta
-  const road = (pts, w) => { g.strokeStyle = '#cdc6b6'; stroke(g, pts, w + 4); g.strokeStyle = '#6d6a64'; stroke(g, pts, w); };
-  road([[-700, FLAMENCO_Z], [900, FLAMENCO_Z]], 8);
-  road(WEST_ST, 9);
-  g.strokeStyle = '#cdc6b6'; stroke(g, DELFIN, 34); g.strokeStyle = '#66635d'; stroke(g, DELFIN, 30); g.strokeStyle = '#6f8f4a'; stroke(g, DELFIN, 7);
-  road([[MIC_PLAZA.x - 20, -228], [MIC_PLAZA.x - 30, MIC.z + 70]], 12);
-  // lotes del fraccionamiento: cochera al frente y jardín atrás
-  for (const h of WEST_HOUSES) {
-    quad(h.x, h.z, h.w + 6, h.d + 12, h.rot, 'rgba(118,148,74,.9)');
-    const fx = Math.sin(h.rot), fz = Math.cos(h.rot);
-    quad(h.x + fx * (h.d / 2 + 3), h.z + fz * (h.d / 2 + 3), 4, 6, h.rot, '#c9c2b4');
-  }
-  // Mazatlán International Center: explanada circular y estacionamientos
-  g.fillStyle = '#d9cba6'; ell(g, MIC_PLAZA.x, MIC_PLAZA.z, MIC_PLAZA.r, MIC_PLAZA.r, 0);
-  g.fillStyle = '#c7b88f'; ell(g, MIC_PLAZA.x, MIC_PLAZA.z, MIC_PLAZA.r * 0.55, MIC_PLAZA.r * 0.55, 0);
-  quad(MIC.x - 60, MIC.z + 95, 150, 60, 0.03, '#8f8b83'); quad(MIC.x + 160, MIC.z - 20, 90, 170, 0.03, '#8f8b83');
-  quad(MIC.x, MIC.z, MIC.w + 16, MIC.d + 16, 0.03, '#b9b4aa');
-  quad(230, -148, 50, 36, 0, '#a39d92');                                   // explanada del edificio junto a la avenida
-  quad(317, 13, 80, 56, 0.72, '#a8a092');                                  // obra al sur
+  // calles reales (OSM): banqueta o acotamiento y luego el asfalto, para que los cruces se fundan
+  g.strokeStyle = '#d8cfbc'; for (const r of ROADS) if (r.c === 'g') stroke(g, r.pts, r.w);
+  g.strokeStyle = '#a8946c'; for (const r of ROADS) if (r.c === 'f') stroke(g, r.pts, r.w);
+  g.strokeStyle = '#cdc6b6'; for (const r of ROADS) if ('abcde'.includes(r.c)) stroke(g, r.pts, r.w + (r.c === 'e' ? 1.5 : 4));
+  for (const c of 'edcba') { g.strokeStyle = c === 'e' ? '#77736c' : '#6d6a64'; for (const r of ROADS) if (r.c === c) stroke(g, r.pts, r.w); }
+  // patio o banqueta alrededor de cada edificio
+  g.fillStyle = 'rgba(205,198,182,.75)';
+  for (const b of BLD) { g.beginPath(); b.pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.lineWidth = 3 * S; g.strokeStyle = 'rgba(205,198,182,.75)'; g.stroke(); g.fill(); }
+  quad(317, 13, 80, 56, 0.72, '#a8a092');                                  // obra al sur (vistas aéreas)
 }
 const terrainCanvas = document.createElement('canvas'); terrainCanvas.width = terrainCanvas.height = 2048;
 {
@@ -800,6 +829,20 @@ function distToPath(x, z, pts) {
   }
   return best;
 }
+// recorre una calle cada `step` metros y entrega puntos a ambos lados (a `off` metros de la orilla) y el rumbo hacia la calle
+function alongRoad(r, step, fn, off = 1.5) {
+  let carry = step / 2, side = 1;
+  for (let i = 0; i < r.pts.length - 1; i++) {
+    const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.01) continue;
+    const ux = (bx - ax) / L, uz = (bz - az) / L;
+    for (let t = carry; t < L; t += step) {
+      const d = r.w / 2 + off, nx = -uz * side, nz = ux * side;
+      fn(ax + ux * t + nx * d, az + uz * t + nz * d, Math.atan2(-nx, -nz)); side = -side;
+      carry = t + step - L;
+    }
+    if (carry >= L) carry -= L;
+  }
+}
 function insideProperty(x, z, m = 0) { return x > PROP.x0 - m && x < PROP.x1 + m && z > PROP.z0 - m && z < PROP.z1 + m; }
 function inLot(x, z, m = 0) { return x > LOT.x0 - m && x < LOT.x1 + m && z > LOT.z0 - m && z < LOT.z1 + m; }
 
@@ -816,10 +859,9 @@ const palmSpots = [
 const NEIGHBOR_HOUSES = []; for (let i = 0; i < 10; i++) NEIGHBOR_HOUSES.push([-51, -64 + i * 10.4]);
 function nearNeighbors(x, z, m = 0) {
   return (x > -88 - m && x < NSTREET.x1 + m && z > -76 - m && z < 42 + m) || (x > 78 - m && x < 100 + m && z > -66 - m && z < -2 + m) ||
-    Math.abs(z - FLAMENCO_Z) < 7 + m || distToPath(x, z, WEST_ST) < 26 + m;
+    Math.abs(z - FLAMENCO_Z) < 7 + m || busyNear(x, z) > 0.05;
 }
 const onGolf = (x, z, m = 0) => distToPath(x, z, FAIRWAY) < 21 + m || distToPath(x, z, HOLE2.fairway) < 21 + m || Math.hypot(x - GREEN.x, z - GREEN.z) < 24 + m ||
-  distToPath(x, z, HOLE_W.fairway) < 21 + m || Math.hypot(x - HOLE_W.green.x, z - HOLE_W.green.z) < 20 + m || Math.hypot(x - HOLE_W.tee.x, z - HOLE_W.tee.z) < 10 + m ||
   distToPath(x, z, CARTPATH) < 4 + m || distToPath(x, z, CARTPATH2) < 4 + m || Math.hypot(x - TEE.x, z - TEE.z) < 10 + m || Math.hypot(x - HOLE2.tee.x, z - HOLE2.tee.z) < 10 + m;
 // Palmeras y árboles del campo de golf
 const golfPalms = [], golfTrees = [];
@@ -853,16 +895,14 @@ for (let i = 0; i < 1400 && (golfPalms.length < 150 || golfTrees.length < 340); 
   tv.forEach((g, k) => tb[k].length && instanced(g, vegMat, tb[k]));
   // más allá del terreno cercano: arbolado y palmeras sobre el suelo lejano (sin sombras ni colisiones)
   const ft = [[], [], []], fp = [[], [], []];
-  const busy = (x, z) => distToPath(x, z, DELFIN) < 20 || distToPath(x, z, WEST_ST) < 26 || Math.abs(z - FLAMENCO_Z) < 8 || onGolf(x, z, 6) ||
-    FAR_FAIRWAYS.some((f) => distToPath(x, z, f) < 26) || (Math.abs(x - MIC.x) < 190 && z < -270 && z > -560) || Math.hypot(x - 317, z - 13) < 50 || Math.hypot(x - 230, z - 148) < 30;
-  for (let i = 0; i < 2600 && ft[0].length + ft[1].length + ft[2].length < 420; i++) {
-    const x = R(-650, 850), z = R(-850, 650);
-    if (Math.abs(x) < 205 && Math.abs(z - 45) < 205) continue;
-    if (busy(x, z)) continue;
-    (rand() < 0.3 ? fp : ft)[i % 3].push({ x, z, y: FAR_GROUND, s: R(1.2, 2.2) });
+  const busy = (x, z) => busyFar(x, z) > 0.02 || Math.abs(z - FLAMENCO_Z) < 8 || onGolf(x, z, 6) || Math.hypot(x - 317, z - 13) < 50;
+  for (let i = 0; i < 9000 && ft[0].length + ft[1].length + ft[2].length < 560; i++) {
+    const a = rand() * Math.PI * 2, rr = 200 + Math.sqrt(rand()) * 1050, x = Math.cos(a) * rr, z = 45 + Math.sin(a) * rr;
+    if (inNear(x, z) || busy(x, z)) continue;
+    (rand() < 0.15 ? fp : ft)[i % 3].push({ x, z, y: FAR_GROUND, s: R(1.2, 2.2) });
   }
-  // palmeras en el camellón de la Av. del Delfín y en la calle del fraccionamiento
-  for (let t = 0; t <= 1; t += 0.018) { const x = lerp(DELFIN[0][0], DELFIN[1][0], t), z = lerp(DELFIN[0][1], DELFIN[1][1], t); fp[(t * 1000 | 0) % 3].push({ x, z, y: FAR_GROUND, s: R(1.0, 1.25) }); }
+  // palmeras a los lados de las avenidas (OSM)
+  for (const r of ROADS) if ('abc'.includes(r.c)) alongRoad(r, 34, (x, z) => { if (!inNear(x, z) && Math.hypot(x, z) < 750 && busyFar(x, z) < 0.6) fp[Math.abs(x * 7 | 0) % 3].push({ x, z, y: FAR_GROUND, s: R(1.0, 1.25) }); }, 3);
   tv.forEach((g, k) => ft[k].length && instanced(g, vegMat, ft[k], { shadow: false }));
   variants.forEach((v, k) => { if (!fp[k].length) return; instanced(v.trunk, vegMat, fp[k], { shadow: false }); instanced(v.crown, leafMat, fp[k], { shadow: false }); });
 }
@@ -929,15 +969,13 @@ const hillsG = new THREE.Group();
     m.position.set(Math.cos(a) * d, -4, Math.sin(a) * d); m.rotation.y = -a; hillsG.add(m);
   }
   // suelo lejano para que el horizonte no quede vacío
-  const farMat = std(0x58783a, 1); farMat.onBeforeCompile = (sh) => { sh.vertexShader = HOLE_VS(sh); sh.fragmentShader = HOLE_FS(sh); };
-  const far = new THREE.Mesh(new THREE.CircleGeometry(1300, 48), farMat);
-  far.rotation.x = -Math.PI / 2; far.position.set(0, FAR_GROUND - 0.15, 45); far.receiveShadow = false; scene.add(far);
-  const FS = isTouch ? 1536 : 2048, FPX = FS / 1600, fc = document.createElement('canvas'); fc.width = fc.height = FS;
-  paintWorld(fc.getContext('2d'), (x) => (x + 700) * FPX, (z) => (z + 900) * FPX, FPX, FS);
+  // suelo lejano: círculo de 1.3 km pintado con las calles, el golf y el agua reales
+  const FS = isTouch ? 2048 : 3072, FPX = FS / 2600, fc = document.createElement('canvas'); fc.width = fc.height = FS;
+  paintWorld(fc.getContext('2d'), (x) => (x + 1300) * FPX, (z) => (z - 45 + 1300) * FPX, FPX, FS);
   const ftex = new THREE.CanvasTexture(fc); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
-  const fMat = std(0xffffff, 1, { map: ftex }); fMat.onBeforeCompile = farMat.onBeforeCompile;
-  const fplane = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), fMat);
-  fplane.rotation.x = -Math.PI / 2; fplane.position.set(100, FAR_GROUND, -100); scene.add(fplane);
+  const fMat = std(0xffffff, 1, { map: ftex }); fMat.onBeforeCompile = (sh) => { sh.vertexShader = HOLE_VS(sh); sh.fragmentShader = HOLE_FS(sh); };
+  const far = new THREE.Mesh(new THREE.CircleGeometry(1300, 96), fMat);
+  far.rotation.x = -Math.PI / 2; far.position.set(0, FAR_GROUND, 45); far.receiveShadow = false; scene.add(far);
 }
 
 /* Vecindario: casas blancas de teja naranja (poniente) y edificio institucional (oriente) */
@@ -965,8 +1003,8 @@ const hillsG = new THREE.Group();
   for (const sx of [-1, 1]) box(0.08, 3, 26.4, std(0x2b2f2c, 0.7, { transparent: true, opacity: 0.35 }), 89 + sx * 6.7, lb + 9.5, -40, scene, false);
 }
 
-/* Entorno construido según la imagen satelital: fraccionamiento al poniente, C. del Flamenco,
-   Av. del Delfín, Mazatlán International Center y la obra al sur. Lo lejano lleva bruma propia. */
+/* Entorno construido con datos abiertos: edificios de Overture Maps (huellas reales; la altura se estima por tamaño
+   cuando no viene en los datos), alumbrado sobre las avenidas de OSM y la obra al sur de las vistas aéreas. */
 function boxBatch(mat, shadow = false) {
   const list = [];
   return {
@@ -982,26 +1020,38 @@ function boxBatch(mat, shadow = false) {
 }
 const haze = (hex, k = 0.25, rough = 0.9, extra = {}) => std(col(hex).lerp(FOG, k).getHex(), rough, { fog: false, ...extra });
 {
-  // casas modernas de 2 niveles (muros claros, losa plana, ventanales y madera)
-  const walls = [boxBatch(std(0xf1eee8, 0.85)), boxBatch(std(0xe4ddd0, 0.85)), boxBatch(std(0xcfcac2, 0.85))];
-  const slab = boxBatch(std(0xfaf8f4, 0.8)), glassB = boxBatch(std(0x37444a, 0.2, { metalness: 0.5 })), wood = boxBatch(M.wood);
-  const pool = boxBatch(std(0x4fb7c4, 0.25)), wall = boxBatch(std(0xe9e4da, 0.9));
-  for (const h of WEST_HOUSES) {
-    const y = groundY(h.x, h.z), c = Math.cos(h.rot), sn = Math.sin(h.rot);
-    const put = (b, lx, ly, lz, sx, sy, sz) => b.add(h.x + lx * c + lz * sn, y + ly, h.z - lx * sn + lz * c, sx, sy, sz, h.rot);
-    const W = walls[h.v % 3], up = h.v === 3 ? 0.62 : 0.8;
-    put(W, 0, 1.6, 0, h.w, 3.2 + 0.6, h.d);                                   // planta baja (entra un poco en el terreno)
-    put(W, (h.k - 0.5) * 2, 4.7, -h.d * 0.12, h.w * up, 3.0, h.d * 0.7);      // planta alta
-    put(slab, (h.k - 0.5) * 2, 6.28, -h.d * 0.12, h.w * up + 0.6, 0.18, h.d * 0.7 + 0.6);
-    put(slab, 0, 3.28, 0, h.w + 0.4, 0.16, h.d + 0.4);
-    put(glassB, -h.w * 0.15, 1.5, h.d / 2 + 0.03, h.w * 0.45, 2.2, 0.06);     // ventanal hacia la calle
-    put(glassB, (h.k - 0.5) * 2, 4.7, -h.d * 0.12 + h.d * 0.35 + 0.03, h.w * up * 0.6, 1.6, 0.06);
-    if (h.k > 0.4) put(wood, h.w * 0.32, 1.6, h.d / 2 + 0.05, h.w * 0.22, 3.0, 0.08);
-    put(wall, 0, 0.9, -h.d / 2 - 6, h.w + 5, 1.8, 0.2);                       // barda del jardín trasero
-    if (h.pool) put(pool, 0, 0.06, -h.d / 2 - 3, h.w * 0.5, 0.12, 2.6);
+  // edificios: muros con ventanas (textura repetida por metro) y azotea plana o de teja, en una sola malla
+  const winTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d9d3c8'; g.fillRect(0, 0, w, 16);                                  // losa de entrepiso
+    g.fillStyle = '#4a5458'; g.fillRect(44, 70, 168, 120);                             // ventana
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(44, 70, 168, 26);
+  }, { repeat: true });
+  const bpos = [], buv = [], bcol = [], cc = new THREE.Color();
+  const house = ['#f2efe8', '#ece4d6', '#e6dccb', '#f4f1ea', '#ddd6ca'], big = ['#e8e6e1', '#d8d6d0', '#cfd3d6', '#e3ddd2'];
+  for (const b of BLD) {
+    const near = inNear(b.x, b.z), hs = b.pts.map(([x, z]) => (near ? heightAt(x, z) : FAR_GROUND));
+    const y0 = Math.min(...hs) - 0.3, y1 = Math.max(...hs) + b.h, small = b.h < 7.5 && !b.mic;
+    const k = Math.abs(Math.sin(b.x * 12.9898 + b.z * 78.233) * 43758.5453) % 1;
+    cc.set(b.mic ? '#f3f1ec' : small ? house[(k * house.length) | 0] : big[(k * big.length) | 0]);
+    const n = b.pts.length; let per = 0;
+    for (let i = 0; i < n; i++) {
+      const [ax, az] = b.pts[i], [bx, bz] = b.pts[(i + 1) % n], L = Math.hypot(bx - ax, bz - az), u0 = per / 6, u1 = (per + L) / 6, v0 = 0, v1 = (y1 - y0 - 0.25) / 3.2;
+      bpos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
+      buv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+      for (let q = 0; q < 6; q++) bcol.push(cc.r, cc.g, cc.b);
+      per += L;
+    }
+    const tri = THREE.ShapeUtils.triangulateShape(b.pts.map(([x, z]) => new THREE.Vector2(x, z)), []);
+    cc.set(b.mic ? '#e9e6df' : small && k < 0.45 ? '#c8683f' : small ? '#efebe3' : '#bdb9b0');
+    for (const t of tri) for (const v of t) { bpos.push(b.pts[v][0], y1, b.pts[v][1]); buv.push(0.03, 0.03); bcol.push(cc.r, cc.g, cc.b); }
+    if (near) addBox(b.x0, b.z0, b.x1, b.z1);
   }
-  [...walls, slab, glassB, wood, pool, wall].forEach((b) => b.build());
-  for (const h of WEST_HOUSES) if (Math.abs(h.x) < 199 && Math.abs(h.z - 45) < 199) addBox(h.x - 6.5, h.z - 6.5, h.x + 6.5, h.z + 6.5);
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(buv, 2));
+  bg.setAttribute('color', new THREE.Float32BufferAttribute(bcol, 3)); bg.computeVertexNormals();
+  const bm = new THREE.Mesh(bg, std(0xffffff, 0.88, { map: winTex, vertexColors: true, side: THREE.DoubleSide }));
+  bm.receiveShadow = true; scene.add(bm);
 
   // alumbrado: C. del Flamenco y camellón de la Av. del Delfín
   const poles = [], heads = [];
@@ -1010,36 +1060,13 @@ const haze = (hex, k = 0.25, rough = 0.9, extra = {}) => std(col(hex).lerp(FOG, 
     const arm = new THREE.BoxGeometry(0.08, 0.08, 1.6); arm.translate(0, 0, 0.8); arm.rotateY(rot); arm.translate(x, y + hgt - 0.1, z); poles.push(arm);
     const hd = new THREE.BoxGeometry(0.3, 0.14, 0.55); hd.translate(0, 0, 1.55); hd.rotateY(rot); hd.translate(x, y + hgt - 0.2, z); heads.push(hd);
   };
-  for (let x = -190; x <= 190; x += 30) if (Math.abs(x) > 12) lamp(x, FLAMENCO_Z - 5.2, groundY(x, FLAMENCO_Z - 5.2), 0);
-  for (let t = 0.009; t <= 1; t += 0.026) { const x = lerp(DELFIN[0][0], DELFIN[1][0], t), z = lerp(DELFIN[0][1], DELFIN[1][1], t); lamp(x, z, FAR_GROUND, 0, 9); lamp(x, z, FAR_GROUND, Math.PI, 9); }
-  for (let i = 0; i < WEST_ST.length - 1; i++) for (let t = 0.2; t < 1; t += 0.33) {
-    const [ax, az] = WEST_ST[i], [bx, bz] = WEST_ST[i + 1]; const x = lerp(ax, bx, t) + 4.6, z = lerp(az, bz, t) - 4.6; lamp(x, z, groundY(x, z), Math.atan2(-1, 1), 6);
-  }
+  for (let x = -160; x <= 140; x += 30) if (Math.abs(x) > 12) lamp(x, FLAMENCO_Z - 5.2, groundY(x, FLAMENCO_Z - 5.2), 0);
+  for (const r of ROADS) if ('abc'.includes(r.c)) alongRoad(r, 38, (x, z, rot) => { if (!inNear(x, z) && Math.hypot(x, z) < 1100) lamp(x, z, FAR_GROUND, rot, 9); }, 0.8);
   scene.add(new THREE.Mesh(mergeGeometries(poles), std(0x3a3b3a, 0.6, { metalness: 0.4 })));
   scene.add(new THREE.Mesh(mergeGeometries(heads), M.lamp));
-  for (let x = -190; x <= 190; x += 30) if (Math.abs(x) > 12) addCircle(x, FLAMENCO_Z - 5.2, 0.25);
+  for (let x = -160; x <= 140; x += 30) if (Math.abs(x) > 12) addCircle(x, FLAMENCO_Z - 5.2, 0.25);
 
-  // Mazatlán International Center: volumen blanco con fachada de cristal hacia la avenida y explanada circular
-  const G = FAR_GROUND, mic = new THREE.Group(); mic.position.set(MIC.x, G, MIC.z); mic.rotation.y = -0.03; scene.add(mic);
-  const micW = haze(0xf1efea, 0.22), micG = haze(0x9db4bf, 0.18, 0.15, { metalness: 0.3 }), micR = haze(0xd6d2ca, 0.22);
-  const mb = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); mic.add(o); return o; };
-  mb(MIC.w, MIC.h, MIC.d, micW, 0, MIC.h / 2, 0);
-  mb(MIC.w * 0.62, MIC.h * 0.62, 1, micG, -MIC.w * 0.12, MIC.h * 0.5, MIC.d / 2 + 0.3);
-  mb(MIC.w * 0.66, 1.4, 9, micW, -MIC.w * 0.12, MIC.h * 0.84, MIC.d / 2 + 4.5);
-  mb(MIC.w * 0.3, MIC.h * 0.4, MIC.d * 0.5, micR, MIC.w * 0.32, MIC.h * 1.2, -MIC.d * 0.1);
-  mb(70, 9, 50, micW, MIC.w / 2 + 35, 4.5, MIC.d * 0.15);
-  const pav = new THREE.Group(); pav.position.set(MIC_PLAZA.x, G, MIC_PLAZA.z); scene.add(pav);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 7, 40, 1, true), haze(0xece8e0, 0.2, 0.9, { side: THREE.DoubleSide })); ring.position.y = 3.5; pav.add(ring);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(19, 40, 10, 0, Math.PI * 2, 0, Math.PI / 2), haze(0xf3f0ea, 0.2)); dome.scale.y = 0.28; dome.position.y = 7; pav.add(dome);
-  // torre blanca con antenas al fondo (vistas aéreas)
-  const tw = new THREE.Mesh(new THREE.BoxGeometry(13, 46, 13), haze(0xeeebe5, 0.3)); tw.position.set(430, G + 23, -585); scene.add(tw);
-  const an = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 14, 6), haze(0x9a9a9a, 0.3)); an.position.set(430, G + 53, -585); scene.add(an);
-  // edificio junto a la avenida (Lake El Salto Fishing Lodge)
-  const lodge = new THREE.Group(); lodge.position.set(230, G, -148); lodge.rotation.y = -0.03; scene.add(lodge);
-  const lw = haze(0xf3f1ec, 0.12), lg = haze(0x3e4a50, 0.12, 0.2, { metalness: 0.5 });
-  for (const [w, h, d, m, x, y, z] of [[30, 7, 20, lw, 0, 3.5, 0], [22, 1.6, 0.4, lg, 0, 3, 10.2], [22, 1.6, 0.4, lg, 0, 6, 10.2], [12, 3, 12, lw, -6, 8.5, -2]]) {
-    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); lodge.add(o);
-  }
+  const G = FAR_GROUND;
   // obra en proceso al sur (estructura de concreto)
   const conc = boxBatch(haze(0xb9b4ab, 0.12)), cols = [];
   for (let l = 0; l < 4; l++) conc.add(317, G + l * 3.4 + 0.2, 13, 58, 0.35, 36, 0.72);
@@ -1197,13 +1224,6 @@ for (const dx of [-2, 2]) { const tm = new THREE.Mesh(new THREE.SphereGeometry(0
   f.geometry.translate(0.45, 0, 0); f.position.set(x + 0.04, FAR_GROUND + 2.3, z); f.rotation.y = 0.4; scene.add(f);
 }
 
-// Bandera del hoyo vecino (Green Drive)
-{
-  const { x, z } = HOLE_W.green, y = heightAt(x, z);
-  cyl(0.03, 0.03, 2.6, M.white, x, y + 1.3, z, scene, 6);
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.56), std(0xd9443c, 0.8, { side: THREE.DoubleSide }));
-  f.geometry.translate(0.45, 0, 0); f.position.set(x + 0.02, y + 2.3, z); f.rotation.y = -0.5; scene.add(f);
-}
 
 /* =========================================================================
    Alas bajas, jardín central y azotea con jacuzzi (vistas aéreas 1-7 y 3-4)
@@ -2474,6 +2494,7 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
     g.fillStyle = '#efe4d0'; g.fillRect(mmx(x0), mmz(z0), (x1 - x0) * MMS, (z1 - z0) * MMS); g.strokeRect(mmx(x0), mmz(z0), (x1 - x0) * MMS, (z1 - z0) * MMS);
   }
   for (const [x, z] of NEIGHBOR_HOUSES) { g.fillStyle = '#d2693a'; g.fillRect(mmx(x - 5), mmz(z - 4.3), 10 * MMS, 8.6 * MMS); }
+  for (const b of BLD) if (b.x1 > -205 && b.x0 < 205 && b.z1 > -160 && b.z0 < 250) poly(b.pts, '#e4ddd0');
   g.fillStyle = '#1e3a2a'; g.font = '600 13px Jost, sans-serif'; g.textAlign = 'center'; g.fillText('TERRA', mmx(0), mmz(BZ - 6));
   g.fillStyle = '#f1e8d8'; g.fillRect(mmx(PROP.x0), mmz(44), (-17 - PROP.x0) * MMS, 1.2); g.fillRect(mmx(29.5), mmz(44), (PROP.x1 - 29.5) * MMS, 1.2);
 }
@@ -3428,7 +3449,7 @@ function lieAt(x, z) {
   return distToPath(x, z, FAIRWAY) < 17 ? 'fairway' : 'rough';
 }
 const distPin = (p) => Math.hypot(p.x - GREEN.x, p.z - GREEN.z);
-const isOB = (p) => Math.abs(p.x) > 192 || p.z < -140 || p.z > 238 || insideProperty(p.x, p.z, 0.5) || inLot(p.x, p.z, 0.5) || (p.x < PROP.x0 && p.x > -88 && p.z > -76 && p.z < 42) || distToPath(p.x, p.z, WEST_ST) < 22;
+const isOB = (p) => Math.abs(p.x) > 192 || p.z < -140 || p.z > 238 || insideProperty(p.x, p.z, 0.5) || inLot(p.x, p.z, 0.5) || (p.x < PROP.x0 && p.x > -88 && p.z > -76 && p.z < 42) || busyNear(p.x, p.z) > 0.3;
 function pickClub() {
   const d = distPin(golf.ball);
   if (golf.lie === 'green') return { name: 'Putter', putt: true, max: clamp(d * 1.6 + 1.5, 3, 24) };

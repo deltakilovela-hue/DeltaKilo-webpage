@@ -142,17 +142,17 @@ export const ZONES = [
 
 // Lugares de interés para el modo helicóptero. Distancia y tiempo en auto desde Terra: estimados con OSRM sobre la red
 // de OpenStreetMap, sin tráfico (a la hora pico puede ser más). Ubicación: OpenStreetMap; las marcadas approx se ubicaron
-// por su dirección. x/z: posición en el recorrido (escala real hasta 1.3 km de Terra; más lejos, comprimida a la cuarta parte).
+// por su dirección. x/z: posición en el recorrido (origen en el pin de Terra en Google Maps) (escala real hasta 1.3 km de Terra; más lejos, comprimida a la cuarta parte).
 export const POIS = [
-  { id: 'mic', name: 'Centro de Convenciones', kind: 'Convenciones · MIC', addr: 'Av. del Delfín 6303', km: 1.0, min: 3, x: 248.8, z: -458.3 },
-  { id: 'galerias', name: 'Galerías Mazatlán', kind: 'Centro comercial', addr: 'Av. de la Marina 64', km: 2.0, min: 4, x: 1356.7, z: -75.5 },
-  { id: 'sams', name: "Sam's Club y Walmart", kind: 'Supermercado', addr: 'Blvd. Marina Mazatlán 6023', km: 2.5, min: 5, x: 1375.5, z: -389.9 },
-  { id: 'medica', name: 'Hospital Médica Marina', kind: 'Hospital', addr: 'Blvd. Marina Mazatlán 2207', km: 3.6, min: 6, x: 1398.5, z: 652.3, approx: true },
-  { id: 'cerritos', name: 'Playa Cerritos', kind: 'Playa', addr: '7GRC+R9 Mazatlán', km: 3.6, min: 7, x: -1212.9, z: 806.1 },
-  { id: 'hmarina', name: 'Hospital La Marina', kind: 'Hospital', addr: 'Av. Dr. Carlos Canseco 6048', km: 3.8, min: 6, x: 1499.6, z: 123.5, approx: true },
-  { id: 'panama', name: 'Restaurante Panamá', kind: 'Restaurante', addr: 'Blvd. Marina Mazatlán 2218, local A', km: 4.4, min: 8, x: 1353.1, z: 684.9, approx: true },
-  { id: 'estadio', name: 'Estadio Teodoro Mariscal', kind: 'Estadio', addr: 'Justo Sierra S/N', km: 7.5, min: 13, x: 2467.1, z: 833.4 },
-  { id: 'acuario', name: 'Acuario Mazatlán', kind: 'Acuario', addr: 'Av. de los Deportes 111', km: 9.4, min: 14, x: 2694.4, z: 881.5 },
-  { id: 'malecon', name: 'Malecón de Mazatlán', kind: 'Malecón', addr: 'Tellería, 82149', km: 10.2, min: 16, x: 2842.9, z: 1005.0 },
+  { id: 'mic', name: 'Centro de Convenciones', kind: 'Convenciones · MIC', addr: 'Av. del Delfín 6303', km: 1.0, min: 3, x: 150.2, z: -357.8 },
+  { id: 'galerias', name: 'Galerías Mazatlán', kind: 'Centro comercial', addr: 'Av. de la Marina 64', km: 2.0, min: 4, x: 1333.5, z: 14.2 },
+  { id: 'sams', name: "Sam's Club y Walmart", kind: 'Supermercado', addr: 'Blvd. Marina Mazatlán 6023', km: 2.5, min: 5, x: 1361.0, z: -326.0 },
+  { id: 'medica', name: 'Hospital Médica Marina', kind: 'Hospital', addr: 'Blvd. Marina Mazatlán 2207', km: 3.6, min: 6, x: 1347.8, z: 729.3, approx: true },
+  { id: 'cerritos', name: 'Playa Cerritos', kind: 'Playa', addr: '7GRC+R9 Mazatlán', km: 3.6, min: 7, x: -1229.8, z: 842.7 },
+  { id: 'hmarina', name: 'Hospital La Marina', kind: 'Hospital', addr: 'Av. Dr. Carlos Canseco 6048', km: 3.8, min: 6, x: 1469.3, z: 200.3, approx: true },
+  { id: 'panama', name: 'Restaurante Panamá', kind: 'Restaurante', addr: 'Blvd. Marina Mazatlán 2218, local A', km: 4.4, min: 8, x: 1298.9, z: 764.0, approx: true },
+  { id: 'estadio', name: 'Estadio Teodoro Mariscal', kind: 'Estadio', addr: 'Justo Sierra S/N', km: 7.5, min: 13, x: 2436.1, z: 876.6 },
+  { id: 'acuario', name: 'Acuario Mazatlán', kind: 'Acuario', addr: 'Av. de los Deportes 111', km: 9.4, min: 14, x: 2664.4, z: 922.5 },
+  { id: 'malecon', name: 'Malecón de Mazatlán', kind: 'Malecón', addr: 'Tellería, 82149', km: 10.2, min: 16, x: 2813.0, z: 1044.5 },
 ];
 export const poiMaps = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.id === 'cerritos' ? p.addr : `${p.name}, ${p.addr}, Mazatlán`}, Sinaloa`)}`;
